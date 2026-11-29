@@ -698,11 +698,10 @@ function bkExportWord(){
  '<br>- Địa chỉ (6): '+p('bkDiaChi')+
  (p('bkSdt')?'<br>- Số điện thoại: '+p('bkSdt'):'')+
  (p('bkEmail')?'; Địa chỉ email: '+p('bkEmail'):'')+'</p>';
- var buyerBlock=buyerPresent?'<p><b>2. Thông tin tổ chức, cá nhân mua/nhận chuyển giao quyền sở hữu:</b><br>- Tên tổ chức, cá nhân (4): '+p('bkBenTen')+
- '<br>- Số GCN/MSDN/GPTL/ĐKHĐ/CCCD/CMND/HC (5): '+p('bkBenGiayTo')+
- '<br>- Địa chỉ (6): '+p('bkBenDiaChi')+
- (p('bkBenSdt')?'<br>- Số điện thoại: '+p('bkBenSdt'):'')+
- (p('bkBenEmail')?'; Địa chỉ email: '+p('bkBenEmail'):'')+'</p>':'';
+ var buyerBlock='<p><b>2. Thông tin tổ chức, cá nhân mua/nhận chuyển giao quyền sở hữu:</b><br>- Tên tổ chức, cá nhân (4): '+(p('bkBenTen')||'........................................................')+
+ '<br>- Số GCN/MSDN/GPTL/ĐKHĐ/CCCD/CMND/HC (5): '+(p('bkBenGiayTo')||'................................')+
+ '<br>- Địa chỉ (6): '+(p('bkBenDiaChi')||'........................................................')+
+ '<br>- Số điện thoại: '+(p('bkBenSdt')||'....................')+'; Địa chỉ email: '+(p('bkBenEmail')||'........................')+'</p>';
  var productBlock='<p><b>3. Thông tin về lâm sản:</b><br>- Tên loài (tên khoa học, tên tiếng Việt hoặc tên thương mại): '+p('bkLoai')+
  '<br>- Nhóm loài: '+p('bkNhom')+'<br>- Nguồn gốc (7): '+p('bkNguonGoc')+
  (p('bkHS')?'<br>- Mã HS: '+p('bkHS'):'')+(p('bkGiaTri')?'<br>- Giá trị: '+p('bkGiaTri'):'')+
@@ -710,7 +709,7 @@ function bkExportWord(){
  '<br>- Số lượng (bằng số và chữ): '+rows.reduce(function(a,r){return a+r.sl},0)+'; bằng chữ: '+p('bkSLChu')+'; đơn vị tính: '+p('bkDVTSoLuong')+
  (p('bkLoKhaiThac')?'<br>- Thông tin về lô khai thác (8): '+p('bkLoKhaiThac'):'')+
  (p('bkKhac')?'<br>- Thông tin khác có liên quan: '+p('bkKhac'):'')+'</p>';
- var detailBlock='<p><b>4. Thông tin chi tiết tại Bảng kê khai kèm theo:</b> '+(needDetail?'Có bảng kê chi tiết kèm theo.':'Không lập bảng kê chi tiết kèm theo.')+'</p>';
+ var detailBlock='<p><b>4. Thông tin chi tiết tại Bảng kê khai kèm theo:</b> '+(needDetail?'Có Bảng kê chi tiết kèm theo.':'Không thuộc trường hợp lập Bảng kê chi tiết hoặc không phát sinh yêu cầu lập phụ lục.')+'</p>';
  var transportVals=[p('bkPhuongTien'),p('bkSoNgayVC'),p('bkTuNgayVC'),p('bkDenNgayVC'),p('bkTu'),p('bkDen')];
  var hasTransport=transportVals.some(Boolean);
  var transportBlock='<p><b>5. Thông tin vận chuyển (nếu có):</b>'+
