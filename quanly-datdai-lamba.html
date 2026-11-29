@@ -1293,6 +1293,7 @@ function docVP(table){
       }
     }
     var tieuKhu=val('tieuKhu'),phanTruong=val('phanTruong');
+    if(!tieuKhu&&wide)tieuKhu=cell(r,15);
     if(!tieuKhu){var mt=String(diaChi||blob).match(/\\bTK\\s*([0-9]{2,4}[A-Za-z]?)\\b/i);if(mt)tieuKhu='TK '+mt[1].toUpperCase();}
     if(!phanTruong){
       var pts=['Trản Táo','Gia Huynh','Lán Cát','Đầm Voi','Núi Le','Gia Phu'];
@@ -1763,7 +1764,7 @@ function taiLai(silent){
     vpOld.forEach(function(v){v._source='Lưu trữ 2019–2025';});
     var vpSeen={};
     vpList=vpNow.concat(vpOld).filter(function(v){
-      var k=[normHD(v.soHD),normNgay(v.ngayHD),stripVN(v.hoTen),stripVN(v.doiTuong),stripVN(v.hanhVi),stripVN(v.diaChi)].join('||');
+      var k=[normHD(v.soHD),normNgay(v.ngayHD),stripVN(v.hoTen),stripVN(v.doiTuong),stripVN(v.hanhVi),stripVN(v.hanhViChiTiet),normNgay(v.ngayVP),stripVN(v.loaiCay),stripVN(v.diaChi)].join('||');
       if(vpSeen[k])return false;vpSeen[k]=1;return true;
     });
     daTaiVP=res[3].ok||res[5].ok;
@@ -2223,6 +2224,19 @@ window.xemHD=function(ma){
   if(c0.dtHD&&Math.abs(c0.tongHT-c0.dtHD)>0.05) html+=' <span style="color:#d97706">(chênh '+fmt(c0.tongHT-c0.dtHD)+')</span>';
   html+='</p>';
   html+='<p style="font-size:12px;color:#64748b">Phân trường: '+Object.keys(c0.pt).map(esc).join(', ')+' · Tiểu khu: '+Object.keys(c0.tk).map(esc).join(', ')+'</p>';
+
+  // Trích xuất chi tiết vi phạm theo đúng cấu trúc dữ liệu của module QLBVR.
+  html+='<div class="vp-card '+(dc.tt==='CO'?'vp-co':dc.tt==='KHONG'?'vp-kh':'vp-cd')+'" style="margin:10px 0;padding:10px;border:1px solid #e2e8f0;border-radius:10px">';
+  html+='<div class="vp-head"><b><i class="fa-solid fa-scale-balanced"></i> ĐỐI CHIẾU VI PHẠM QLBVR</b>'+badgeVP(dc.tt)+'</div>';
+  html+='<div class="vp-meta">'+esc(dc.msg||'')+'</div>';
+  if(dc.hits&&dc.hits.length){
+    dc.hits.forEach(function(v,i){
+      html+='<div class="vp-hit"><b>'+(i+1)+'. '+esc(v.hoTen||v.doiTuong||c0.ho||'Đối tượng chưa xác định')+'</b><br>'+moTaVPHit(v)+'</div>';
+    });
+  }else{
+    html+='<div class="vp-empty" style="padding:10px">Không có bản ghi chi tiết khớp hợp đồng trong nguồn QLBVR đã tải.</div>';
+  }
+  html+='</div>';
 
   if(trList.length){
     html+='<div style="margin-top:10px"><b>Hợp đồng trồng rừng</b></div>';
