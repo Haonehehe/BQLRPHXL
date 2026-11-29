@@ -490,7 +490,22 @@ function toast(m){var el=document.getElementById('toast');el.textContent=m;el.cl
 function showTab(btn){document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on')});document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('on')});btn.classList.add('on');document.getElementById('tab-'+btn.getAttribute('data-tab')).classList.add('on');var t=btn.getAttribute('data-tab');if(t==='dientich')setTimeout(areaEnsureMap,80);if(t==='phuongan')setTimeout(paEnsureMap,80)}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 var _pdf=false;
-function downloadText(fn,text,mime){if(_pdf&&/\.doc$/.test(fn)){var w=window.open('','_blank');if(!w){toast('Trình duyệt chặn cửa sổ in');return}w.document.write(text);w.document.close();w.focus();setTimeout(function(){w.print()},500);return}var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',text],{type:mime||'text/plain'}));a.download=fn;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},800)}
+function downloadText(fn,text,mime){
+ if(_pdf&&/\.doc$/i.test(fn)){
+  var w=window.open('','_blank');
+  if(!w){toast('Trình duyệt đang chặn cửa sổ in. Cho phép cửa sổ bật lên rồi thử lại.');return false}
+  w.document.open();w.document.write(text);w.document.close();w.focus();
+  setTimeout(function(){try{w.print()}catch(e){toast('Không mở được hộp thoại in')}},700);return true;
+ }
+ try{
+  var blob=new Blob(['\ufeff',text],{type:mime||'application/msword'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=fn;a.style.display='none';document.body.appendChild(a);
+  a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},10000);return true;
+ }catch(e){
+  toast('Không tạo được tệp tải xuống: '+(e.message||e));return false;
+ }
+}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function previewImg(input,boxId){var box=document.getElementById(boxId);if(!input.files||!input.files[0])return;var r=new FileReader();r.onload=function(){box.innerHTML='<img src="'+r.result+'" alt="">';box.dataset.src=r.result};r.readAsDataURL(input.files[0])}
 function previewMulti(input,wrapId){var w=document.getElementById(wrapId);w.innerHTML='';if(!input.files)return;[...input.files].forEach(function(f){var r=new FileReader();r.onload=function(){var d=document.createElement('div');d.className='photo-box';d.innerHTML='<img src="'+r.result+'" alt="">';w.appendChild(d)};r.readAsDataURL(f)})}
@@ -637,7 +652,7 @@ function m3ToPhuongAn(){var sum=m3Rows().reduce(function(s,r){return s+r.total},
 function bkAddRow(data){data=data||{};var tr=document.createElement('tr');tr.innerHTML='<td class="stt"></td><td><input class="bk-ten" value="'+esc(data.ten||'')+'"></td><td><input class="bk-qc" value="'+esc(data.qc||'')+'"></td><td><input class="bk-dvt" value="'+esc(data.dvt||'m³')+'"></td><td><input class="bk-sl" type="number" step="any" value="'+(data.sl!=null?data.sl:1)+'" oninput="bkSum()"></td><td><input class="bk-m3" type="number" step="any" value="'+(data.m3!=null?data.m3:0)+'" oninput="bkSum()"></td><td><input class="bk-gc" value="'+esc(data.gc||'')+'"></td><td><button type="button" class="btn btn-sm" onclick="this.closest(\'tr\').remove();bkSum()"><i class="fa-solid fa-xmark"></i></button></td>';document.getElementById('bkBody').appendChild(tr);bkSum()}
 function bkSum(){var rows=[...document.querySelectorAll('#bkBody tr')],sum=0;rows.forEach(function(tr,i){tr.querySelector('.stt').textContent=i+1;sum+=parseFloat(tr.querySelector('.bk-m3').value)||0});sum=Math.round(sum*1000)/1000;document.getElementById('bkSum').innerHTML='Tổng m³: <b>'+sum.toFixed(3)+'</b> · '+rows.length+' dòng';return sum}
 function bkAddFromM3(){var rows=m3Rows();if(!rows.length){toast('Chưa có dòng ở bảng m³');return}rows.forEach(function(r){bkAddRow({ten:r.name||'Gỗ tròn',qc:(r.mode==='c'?'Vanh ':'ĐK ')+r.size+' cm × '+r.len+' m',dvt:'m³',sl:r.qty,m3:r.total})});toast('Đã nhập '+rows.length+' dòng từ m³')}
-function bkData(){return[...document.querySelectorAll('#bkBody tr')].map(function(tr,i){return{stt:i+1,ten:tr.querySelector('.bk-ten').value.trim(),qc:tr.querySelector('.bk-qc').value.trim(),dvt:tr.querySelector('.bk-dvt').value.trim(),sl:parseFloat(tr.querySelector('.bk-sl').value)||0,m3:parseFloat(tr.querySelector('.bk-m3').value)||0,gc:tr.querySelector('.bk-gc').value.trim()}})}
+function bkData(){return[...document.querySelectorAll('#bkBody tr')].map(function(tr){return{ten:tr.querySelector('.bk-ten').value.trim(),qc:tr.querySelector('.bk-qc').value.trim(),dvt:tr.querySelector('.bk-dvt').value.trim(),sl:parseFloat(tr.querySelector('.bk-sl').value)||0,m3:parseFloat(tr.querySelector('.bk-m3').value)||0,gc:tr.querySelector('.bk-gc').value.trim()}}).filter(function(r){return r.ten||r.qc||r.sl||r.m3||r.gc}).map(function(r,i){r.stt=i+1;return r})}
 function bkMakeQR(){
  var p={mau:"Mẫu số 01 Phụ lục VIII TT84/2025/TT-BNNMT",so:vget('bkSo'),ngay:vget('bkNgay'),chu:{loai:vget('bkChuLoai'),ten:vget('bkChu'),giayTo:vget('bkCccd'),diaChi:vget('bkDiaChi')},benNhan:{loai:vget('bkBenLoai'),ten:vget('bkBenTen'),giayTo:vget('bkBenGiayTo')},hoSoLienKeTruoc:vget('bkQRHoSo'),phuongAnKhaiThac:vget('bkQRPhuongAn'),nguonGoc:vget('bkNguonGoc'),chiTiet:bkData().map(r=>({ten:r.ten,quyCach:r.qc,soLuong:r.sl,donVi:r.dvt,khoiLuong:r.m3}))};
  var t=JSON.stringify(p);if(t.length>2800){toast('QR quá nhiều dữ liệu; rút gọn mô tả');return false}
@@ -647,23 +662,66 @@ function vget(id){var e=document.getElementById(id);return e?e.value:''}
 
 function bkExportExcel(){var meta=[[(getAgency().cqbh||'CƠ QUAN BAN HÀNH')],['BẢNG KÊ LÂM SẢN'],['Chủ lâm sản',document.getElementById('bkChu').value],['CCCD/MST',document.getElementById('bkCccd').value],['Địa chỉ',document.getElementById('bkDiaChi').value],['Vị trí',document.getElementById('bkNguonGoc').value],['Ngày',document.getElementById('bkNgay').value||todayStr()],[]];var rows=bkData().map(function(r){return[r.stt,r.ten,r.qc,r.dvt,r.sl,r.m3,r.gc]});var aoa=meta.concat([['TT','Tên lâm sản','Quy cách','ĐVT','SL','m³','Ghi chú']],rows);aoa.push([]);aoa.push(['Tổng m³','','','','',bkSum(),'']);var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:22},{wch:18},{wch:8},{wch:10},{wch:10},{wch:18}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}},{s:{r:1,c:0},e:{r:1,c:6}}];var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bảng kê');XLSX.writeFile(wb,'Bang_ke_lam_san_'+todayStr()+'.xlsx');toast('Đã xuất Excel bảng kê')}
 function bkExportWord(){
- var rows=bkData(),sum=bkSum(),ngay=vget('bkNgay')||todayStr();if(!rows.length){toast('Nhập ít nhất một dòng lâm sản');return}if(!bkMakeQR())return;
- var q=document.querySelector('#qrBox canvas'),qhtml=q?'<img src="'+q.toDataURL('image/png')+'" width="88" height="88"><br><small>Mã QR (3)</small>':'';
+ var rows=bkData(),sum=bkSum(),ngay=vget('bkNgay')||todayStr();
+ var chu=vget('bkChu').trim(),loai=vget('bkLoai').trim(),nguon=vget('bkNguonGoc').trim();
+ var needDetail=!!document.getElementById('bkCanChiTiet').checked;
+ var needConfirm=!!document.getElementById('bkCanXacNhan').checked;
+ var org=vget('bkChuLoai')==='tochuc';
+ var buyerPresent=!!(vget('bkBenTen').trim()||vget('bkBenGiayTo').trim()||vget('bkBenDiaChi').trim());
+ if(!chu){toast('Vui lòng nhập tên chủ lâm sản.');document.getElementById('bkChu').focus();return false}
+ if(!rows.length){toast('Vui lòng nhập ít nhất một dòng lâm sản có tên.');return false}
+ if(rows.some(function(r){return !r.ten||!r.dvt||r.sl<0||r.m3<0})){toast('Kiểm tra lại tên lâm sản, đơn vị tính, số lượng và khối lượng.');return false}
+ if(!loai){toast('Vui lòng nhập tên loài/tên lâm sản.');document.getElementById('bkLoai').focus();return false}
+ if(!nguon){toast('Vui lòng khai báo nguồn gốc lâm sản.');document.getElementById('bkNguonGoc').focus();return false}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(ngay)||isNaN(new Date(ngay+'T00:00:00').getTime())){toast('Ngày lập bảng kê không hợp lệ.');return false}
+ if(needConfirm&&!nguon){toast('Cần khai rõ nguồn gốc trước khi lập hồ sơ đề nghị xác nhận.');return false}
+ if(!bkMakeQR())return false;
+ var qrNode=document.querySelector('#qrBox canvas')||document.querySelector('#qrBox img');
+ var qrSrc=qrNode?(qrNode.tagName==='CANVAS'?qrNode.toDataURL('image/png'):qrNode.src):'';
+ if(!qrSrc){toast('Chưa tạo được mã QR. Vui lòng thử lại hoặc kiểm tra kết nối thư viện QR.');return false}
+ var qhtml='<div style="text-align:center"><img src="'+qrSrc+'" width="82" height="82"><br><span style="font-size:8pt">Mã QR (3)</span></div>';
  var p=function(id){return esc(vget(id)).replace(/\n/g,'<br>')};
- var dt=new Date(ngay+'T00:00:00'),dateText=dt.getDate()+' tháng '+(dt.getMonth()+1)+' năm '+dt.getFullYear();
- var table='<table style="width:100%;border-collapse:collapse;font-size:9pt"><tr>'+['TT','Tên tiếng Việt/thương mại','Tên khoa học','Nhóm loài','Quy cách','Số lượng','Khối lượng (m³/kg)','Ghi chú'].map(x=>'<th style="border:1px solid #000;padding:3px">'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+[r.stt,r.ten,p('bkLoai'),p('bkNhom'),r.qc,r.sl,r.m3,r.gc].map(x=>'<td style="border:1px solid #000;padding:3px">'+esc(x)+'</td>').join('')+'</tr>').join('')+'<tr><td colspan="5" style="border:1px solid #000;text-align:right">Tổng</td><td style="border:1px solid #000">'+rows.reduce((a,r)=>a+r.sl,0)+'</td><td style="border:1px solid #000">'+sum.toFixed(3)+'</td><td style="border:1px solid #000"></td></tr></table>';
- var org=vget('bkChuLoai')==='tochuc';var needDetail=document.getElementById('bkCanChiTiet').checked;
- var body='<table style="width:100%;border-collapse:collapse"><tr><td style="width:48%;text-align:center">…………………………<br>…………………………</td><td style="width:52%;text-align:center"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>_____________________</td></tr></table>'+
- '<table style="width:100%"><tr><td>Số(1): '+p('bkSo')+'</td><td>Tờ số(2): '+p('bkTo')+'; Tổng số tờ: '+p('bkTongTo')+'</td></tr></table><table style="width:100%"><tr><td style="text-align:center"><b style="font-size:14pt">BẢNG KÊ LÂM SẢN</b></td><td style="width:100px;text-align:center">'+qhtml+'</td></tr></table>'+
- '<p><b>1. Thông tin chủ lâm sản:</b><br>- Tên chủ lâm sản(4): '+p('bkChu')+'<br>- Số GCN/MSDN/GPTL/ĐKHĐ/CCCD/CMND/HC(5): '+p('bkCccd')+'<br>- Địa chỉ(6): '+p('bkDiaChi')+'<br>- Số điện thoại: '+p('bkSdt')+'; Địa chỉ email: '+p('bkEmail')+'</p>'+
- '<p><b>2. Thông tin tổ chức, cá nhân mua/nhận chuyển giao quyền sở hữu:</b><br>- Tên tổ chức, cá nhân(4): '+p('bkBenTen')+'<br>- Số GCN/MSDN/GPTL/ĐKHĐ/CCCD/CMND/HC(5): '+p('bkBenGiayTo')+'<br>- Địa chỉ(6): '+p('bkBenDiaChi')+'<br>- Số điện thoại: '+p('bkBenSdt')+'; Địa chỉ email: '+p('bkBenEmail')+'</p>'+
- '<p><b>3. Thông tin về lâm sản:</b><br>- Tên loài (tên khoa học, tên tiếng Việt hoặc tên thương mại): '+p('bkLoai')+'<br>- Nhóm loài: '+p('bkNhom')+'<br>- Nguồn gốc(7): '+p('bkNguonGoc')+'<br>- Mã HS: '+p('bkHS')+'<br>- Giá trị: '+p('bkGiaTri')+'<br>- Khối lượng/trọng lượng (bằng số và chữ): '+sum.toFixed(3)+' m³; bằng chữ: '+p('bkKLChu')+'; Đơn vị tính: m³<br>- Số lượng (bằng số và chữ): '+rows.reduce((a,r)=>a+r.sl,0)+'; bằng chữ: '+p('bkSLChu')+'; Đơn vị tính: '+p('bkDVTSoLuong')+'<br>- Thông tin về lô khai thác(8): '+p('bkLoKhaiThac')+'<br>- Thông tin khác có liên quan: '+p('bkKhac')+'</p>'+
- '<p><b>4. Thông tin chi tiết tại Bảng kê khai kèm theo:</b> Bảng kê chi tiết kèm theo khi thuộc trường hợp phải lập.</p>'+
- '<p><b>5. Thông tin vận chuyển (nếu có):</b> Biển kiểm soát/số hiệu phương tiện: '+p('bkPhuongTien')+'; thời gian vận chuyển: '+p('bkSoNgayVC')+' ngày; từ ngày '+p('bkTuNgayVC')+' đến ngày '+p('bkDenNgayVC')+'; vận chuyển từ: '+p('bkTu')+' đến: '+p('bkDen')+'</p>'+
- '<p><b>6. Hồ sơ kèm theo (nếu có):</b><br>'+p('bkHoSoKem')+'</p><p>Tôi/Chúng tôi cam kết những nội dung kê khai trong bảng kê này là đúng sự thật và chịu trách nhiệm trước pháp luật về sự trung thực của thông tin./.</p>'+
- '<p style="text-align:right"><i>……, ngày '+dateText+'</i></p><table style="width:100%;border-collapse:collapse"><tr>'+(needConfirm?'<td style="width:50%;text-align:center;vertical-align:top"><b>XÁC NHẬN CỦA CƠ QUAN<br>CÓ THẨM QUYỀN (9)</b><br>Vào sổ số: …/…<div style="height:48pt"></div>(Người có thẩm quyền ký, ghi rõ họ tên, đóng dấu)</td>':'')+'<td style="width:'+(needConfirm?'50%':'100%')+';text-align:center;vertical-align:top"><b>'+(org?'TỔ CHỨC':'CÁ NHÂN')+' LẬP BẢNG KÊ</b><br>(Ký, ghi rõ họ tên'+(org?', đóng dấu':'')+')<div style="height:48pt"></div><b>'+p('bkChu')+'</b></td></tr></table>'+
- (needDetail?'<div style="page-break-before:always"></div><p style="text-align:center"><b>BẢNG KÊ CHI TIẾT</b></p><p><i>(Kèm theo Bảng kê lâm sản số: '+p('bkSo')+' ngày '+ngay+' của '+p('bkChu')+')</i></p><b>1. Thông tin chi tiết đối với gỗ nguyên liệu</b>'+table:'');
- downloadText('Bang_ke_lam_san_Mau_01_TT84_'+todayStr()+'.doc',wordHtml('Mẫu số 01 - Bảng kê lâm sản',body),'application/msword');toast('Đã xuất Word theo cấu trúc Mẫu số 01 TT84');
+ var dateParts=ngay.split('-'),dateText=dateParts[2]+' tháng '+String(Number(dateParts[1]))+' năm '+dateParts[0];
+ var table='<table class="bk-detail"><thead><tr>'+['TT','Tên tiếng Việt/thương mại','Tên khoa học','Nhóm loài','Quy cách','Số lượng','Khối lượng','Ghi chú'].map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+
+ rows.map(function(r){return '<tr>'+[r.stt,r.ten,vget('bkLoai'),vget('bkNhom'),r.qc,r.sl,r.m3+' '+(r.dvt||''),r.gc].map(function(x){return '<td>'+esc(x)+'</td>'}).join('')+'</tr>'}).join('')+
+ '<tr><td colspan="5" style="text-align:right;font-weight:bold">Tổng cộng</td><td>'+rows.reduce(function(a,r){return a+r.sl},0)+'</td><td>'+sum.toFixed(3)+' m³</td><td></td></tr></tbody></table>';
+ var ownerBlock='<p><b>1. Thông tin chủ lâm sản:</b><br>- Tên chủ lâm sản (4): '+p('bkChu')+
+ '<br>- Số GCN/MSDN/GPTL/ĐKHĐ/CCCD/CMND/HC (5): '+p('bkCccd')+
+ '<br>- Địa chỉ (6): '+p('bkDiaChi')+
+ (p('bkSdt')?'<br>- Số điện thoại: '+p('bkSdt'):'')+
+ (p('bkEmail')?'; Địa chỉ email: '+p('bkEmail'):'')+'</p>';
+ var buyerBlock=buyerPresent?'<p><b>2. Thông tin tổ chức, cá nhân mua/nhận chuyển giao quyền sở hữu:</b><br>- Tên tổ chức, cá nhân (4): '+p('bkBenTen')+
+ '<br>- Số GCN/MSDN/GPTL/ĐKHĐ/CCCD/CMND/HC (5): '+p('bkBenGiayTo')+
+ '<br>- Địa chỉ (6): '+p('bkBenDiaChi')+
+ (p('bkBenSdt')?'<br>- Số điện thoại: '+p('bkBenSdt'):'')+
+ (p('bkBenEmail')?'; Địa chỉ email: '+p('bkBenEmail'):'')+'</p>':'';
+ var productBlock='<p><b>3. Thông tin về lâm sản:</b><br>- Tên loài (tên khoa học, tên tiếng Việt hoặc tên thương mại): '+p('bkLoai')+
+ '<br>- Nhóm loài: '+p('bkNhom')+'<br>- Nguồn gốc (7): '+p('bkNguonGoc')+
+ (p('bkHS')?'<br>- Mã HS: '+p('bkHS'):'')+(p('bkGiaTri')?'<br>- Giá trị: '+p('bkGiaTri'):'')+
+ '<br>- Khối lượng/trọng lượng (bằng số và chữ): '+sum.toFixed(3)+' m³; bằng chữ: '+p('bkKLChu')+'; đơn vị tính: m³'+
+ '<br>- Số lượng (bằng số và chữ): '+rows.reduce(function(a,r){return a+r.sl},0)+'; bằng chữ: '+p('bkSLChu')+'; đơn vị tính: '+p('bkDVTSoLuong')+
+ (p('bkLoKhaiThac')?'<br>- Thông tin về lô khai thác (8): '+p('bkLoKhaiThac'):'')+
+ (p('bkKhac')?'<br>- Thông tin khác có liên quan: '+p('bkKhac'):'')+'</p>';
+ var detailBlock='<p><b>4. Thông tin chi tiết tại Bảng kê khai kèm theo:</b> '+(needDetail?'Có bảng kê chi tiết kèm theo.':'Không lập bảng kê chi tiết kèm theo.')+'</p>';
+ var transportVals=[p('bkPhuongTien'),p('bkSoNgayVC'),p('bkTuNgayVC'),p('bkDenNgayVC'),p('bkTu'),p('bkDen')];
+ var hasTransport=transportVals.some(Boolean);
+ var transportBlock='<p><b>5. Thông tin vận chuyển (nếu có):</b>'+
+ (hasTransport?'<br>- Biển kiểm soát/số hiệu phương tiện: '+transportVals[0]+'<br>- Thời gian vận chuyển: '+transportVals[1]+' ngày; từ ngày '+transportVals[2]+' đến ngày '+transportVals[3]+'<br>- Vận chuyển từ: '+transportVals[4]+'; đến: '+transportVals[5]:' Không khai báo.')+'</p>';
+ var docsBlock='<p><b>6. Hồ sơ kèm theo (nếu có):</b><br>'+p('bkHoSoKem')+'</p>';
+ var confirmBlock=needConfirm?'<td style="width:50%;text-align:center;vertical-align:top"><b>XÁC NHẬN CỦA CƠ QUAN<br>CÓ THẨM QUYỀN (9)</b><br>Vào sổ số: …/…<div style="height:48pt"></div>(Người có thẩm quyền ký, ghi rõ họ tên, đóng dấu)</td>':'';
+ var signatureBlock='<table style="width:100%;border-collapse:collapse;margin-top:10pt"><tr>'+confirmBlock+
+ '<td style="width:'+(needConfirm?'50%':'100%')+';text-align:center;vertical-align:top"><b>'+(org?'TỔ CHỨC':'CÁ NHÂN')+' LẬP BẢNG KÊ</b><br>(Ký, ghi rõ họ tên'+(org?', đóng dấu':'')+')<div style="height:48pt"></div><b>'+p('bkChu')+'</b></td></tr></table>';
+ var head='<table style="width:100%;border-collapse:collapse"><tr><td style="width:45%;vertical-align:top;font-size:10pt"><b>Mẫu số 01</b><br>(Ban hành kèm theo Thông tư số 84/2025/TT-BNNMT)</td><td style="width:55%;text-align:center;vertical-align:top"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>________________________</td></tr></table>'+
+ '<table style="width:100%;margin-top:8pt"><tr><td style="width:50%">Số (1): '+p('bkSo')+'</td><td style="text-align:right">Tờ số (2): '+p('bkTo')+' / Tổng số tờ: '+p('bkTongTo')+'</td></tr></table>'+
+ '<table style="width:100%;margin-top:5pt"><tr><td style="text-align:center"><b style="font-size:14pt">BẢNG KÊ LÂM SẢN</b></td><td style="width:100px">'+qhtml+'</td></tr></table>';
+ var body=head+ownerBlock+buyerBlock+productBlock+detailBlock+transportBlock+docsBlock+
+ '<p>Tôi/Chúng tôi cam kết những nội dung kê khai trong Bảng kê này là đúng sự thật và chịu trách nhiệm trước pháp luật về sự trung thực của thông tin./.</p>'+
+ '<p style="text-align:right"><i>……, ngày '+dateText+'</i></p>'+signatureBlock+
+ (needDetail?'<div style="page-break-before:always"></div><p style="text-align:center"><b>BẢNG KÊ CHI TIẾT</b></p><p><i>(Kèm theo Bảng kê lâm sản số: '+p('bkSo')+' ngày '+dateText+' của '+p('bkChu')+')</i></p><p><b>1. Thông tin chi tiết đối với lâm sản:</b></p>'+table:'');
+ var html=wordHtml('Mẫu số 01 - Bảng kê lâm sản',body);
+ var ok=downloadText('Bang_ke_lam_san_Mau_01_TT84_'+todayStr()+'.doc',html,'application/msword');
+ if(ok!==false)toast(_pdf?'Đã mở bản in — chọn Lưu thành PDF':'Đã tạo và tải Bảng kê lâm sản (Word)');
+ return ok;
 }
 
 /* ===== Phương án ===== */
