@@ -1356,9 +1356,19 @@ function moTaVPHit(v){
   var vitri=formatViTriVP(v);
   if(vitri) lines.push('<b>Vị trí:</b> '+esc(vitri));
   lines.push('<b>Hành vi vi phạm:</b> '+esc(v.hanhVi||'Chưa có thông tin trong biểu nguồn'));
+  if(v.ngayVP) lines.push('<b>Ngày vi phạm/lập biên bản:</b> '+esc(v.ngayVP));
+  if(v.hanhViChiTiet&&v.hanhViChiTiet!==v.hanhVi) lines.push('<b>Nội dung chi tiết:</b> '+esc(v.hanhViChiTiet));
+  var thongSo=[];
+  if(v.loaiCay)thongSo.push('Loài cây: '+v.loaiCay+(v.namTrong?' (năm trồng '+v.namTrong+')':''));
+  if(v.soLuong)thongSo.push('Số lượng: '+v.soLuong+' cây');
+  if(v.khoiLuongM3)thongSo.push('Khối lượng: '+v.khoiLuongM3+' m³');
+  if(v.dienTichM2)thongSo.push('Diện tích: '+v.dienTichM2+' m²');
+  if(v.dienTichHa)thongSo.push('Diện tích: '+v.dienTichHa+' ha');
+  if(thongSo.length)lines.push('<b>Thông số vi phạm:</b> '+esc(thongSo.join(' · ')));
   lines.push('<b>Cơ quan/đơn vị thụ lý:</b> '+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn'));
   lines.push('<b>Văn bản xử lý:</b> '+esc([v.vanBan,v.ngayVB].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn'));
-  lines.push('<b>Kết quả xử lý:</b> '+esc(v.ketQua||'Chưa có thông tin trong biểu nguồn'));
+  lines.push('<b>Kết quả xử lý theo pháp luật:</b> '+esc(v.ketQuaPhapLy||'Chưa có thông tin trong biểu nguồn'));
+  lines.push('<b>Kết quả/tình trạng:</b> '+esc(v.ketQua||v.tinhTrang||'Chưa có thông tin trong biểu nguồn'));
   lines.push('<b>Tình trạng xử lý:</b> '+esc(v.tinhTrang||'Chưa có thông tin trong biểu nguồn'));
   if(v.khacPhuc) lines.push('<b>Khắc phục hậu quả:</b> '+esc(v.khacPhuc));
   if(v.soQĐ||v.ngayQĐ) lines.push('<b>QĐ/TB:</b> '+esc([v.soQĐ,v.ngayQĐ].filter(Boolean).join(' · ')));
@@ -2410,9 +2420,11 @@ function buildBaoCaoHoHtml(h){
     if(dc.hits&&dc.hits.length){
       dc.hits.forEach(function(v,j){
         body+='<table><tr><th>Hộ/đối tượng</th><td>'+esc(v.hoTen||v.doiTuong||h.ten||'—')+'</td><th>Vị trí</th><td>'+esc(formatViTriVP(v)||v.diaChi||'—')+'</td></tr>';
-        body+='<tr><th>Hành vi vi phạm</th><td colspan="3">'+esc(v.hanhVi||v.viPham||'Thông tin vi phạm được ghi nhận trong hồ sơ thu hồi hợp đồng')+'</td></tr>';
+        body+='<tr><th>Hành vi vi phạm</th><td colspan="3">'+esc(v.hanhVi||v.viPham||'Thông tin vi phạm được ghi nhận trong hồ sơ thu hồi hợp đồng')+(v.hanhViChiTiet&&v.hanhViChiTiet!==v.hanhVi?'<br><b>Nội dung chi tiết:</b> '+esc(v.hanhViChiTiet):'')+(v.ngayVP?'<br><b>Ngày vi phạm/lập biên bản:</b> '+esc(v.ngayVP):'')+'</td></tr>';
+        var thongSoVP=[];if(v.loaiCay)thongSoVP.push('Loài cây: '+v.loaiCay+(v.namTrong?' (năm trồng '+v.namTrong+')':''));if(v.soLuong)thongSoVP.push('Số lượng: '+v.soLuong+' cây');if(v.khoiLuongM3)thongSoVP.push('Khối lượng: '+v.khoiLuongM3+' m³');if(v.dienTichM2)thongSoVP.push('Diện tích: '+v.dienTichM2+' m²');if(v.dienTichHa)thongSoVP.push('Diện tích: '+v.dienTichHa+' ha');
+        if(thongSoVP.length)body+='<tr><th>Thông số vi phạm</th><td colspan="3">'+esc(thongSoVP.join(' · '))+'</td></tr>';
         body+='<tr><th>Cơ quan/đơn vị thụ lý</th><td colspan="3">'+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'</td></tr>';
-        body+='<tr><th>Văn bản xử lý</th><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><th>Kết quả xử lý</th><td>'+esc(v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td></tr>';
+        body+='<tr><th>Văn bản xử lý</th><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><th>Kết quả xử lý</th><td>'+esc(v.ketQuaPhapLy||v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td></tr>';
         body+='<tr><th>Tình trạng/ghi chú</th><td colspan="3">'+esc([v.tinhTrang,v.ghiChu].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td></tr></table>';
       });
       tongVP+=dc.hits.length;
@@ -2513,7 +2525,7 @@ function buildBaoCaoHDHtml(c){
   if(dc.hits&&dc.hits.length){
     h+='<table><tr><th>STT</th><th>Hộ/đối tượng</th><th>Vị trí</th><th>Hành vi vi phạm</th><th>Cơ quan thụ lý</th><th>Văn bản xử lý</th><th>Kết quả xử lý</th><th>Tình trạng/ghi chú</th></tr>';
     dc.hits.slice(0,30).forEach(function(v,i){
-      h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.hoTen||v.doiTuong||'—')+'</td><td>'+esc(v.diaChi||v.diaDiem||formatViTriVP(v)||'—')+'</td><td>'+esc(v.hanhVi||v.viPham||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.tinhTrang,v.soToa,v.ngayToa,v.ghiChu].filter(Boolean).join(' · ')||'—')+'</td></tr>';
+      h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.hoTen||v.doiTuong||'—')+'</td><td>'+esc(formatViTriVP(v)||v.diaChi||v.diaDiem||'—')+'</td><td>'+esc([v.hanhVi,v.hanhViChiTiet?'Chi tiết: '+v.hanhViChiTiet:'',v.ngayVP?'Ngày: '+v.ngayVP:'',v.loaiCay?'Loài cây: '+v.loaiCay+(v.namTrong?' ('+v.namTrong+')':''):'',v.soLuong?'Số lượng: '+v.soLuong+' cây':'',v.khoiLuongM3?'Khối lượng: '+v.khoiLuongM3+' m³':'',v.dienTichM2?'Diện tích: '+v.dienTichM2+' m²':'',v.dienTichHa?'Diện tích: '+v.dienTichHa+' ha':''].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.ketQuaPhapLy||v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.tinhTrang,v.soToa,v.ngayToa,v.ghiChu].filter(Boolean).join(' · ')||'—')+'</td></tr>';
     });
     h+='</table>';
   }
