@@ -669,7 +669,7 @@ function lawApiSearch(p){
   if(lawApiBusy)return;
   var q=(document.getElementById('lawApiQ').value||'').trim();
   var type=document.getElementById('lawApiType').value;
-  var status=document.getElementById('lawApiStatus').value;
+  var status=document.getElementById('lawApiValidity').value;
   if(!q&&!type&&!status){document.getElementById('lawApiMessage').textContent='Vui lòng nhập từ khóa hoặc chọn bộ lọc.';return;}
   if(q.length>200){document.getElementById('lawApiMessage').textContent='Từ khóa tối đa 200 ký tự.';return;}
   lawApiBusy=true;lawApiPage=p||1;lawApiLastQuery=q;
@@ -682,7 +682,7 @@ function lawApiSearch(p){
     .then(function(res){
       if(!res||!res.success)throw new Error(res&&res.error?res.error:'Máy chủ không trả về kết quả hợp lệ.');
       var data=res.data||{},items=Array.isArray(data.items)?data.items:[];
-      document.getElementById('lawApiStatus').textContent='Đã kết nối';
+      document.getElementById('lawApiConnectionStatus').textContent='Đã kết nối';
       document.getElementById('lawApiMessage').textContent='Tìm thấy '+(data.total||items.length)+' văn bản'+(data.approximate?' (số lượng ước tính)':'')+'. Chọn một văn bản để xem nội dung và quan hệ pháp lý.';
       if(!items.length){document.getElementById('lawApiResults').innerHTML='<div class="empty-state">Không tìm thấy văn bản phù hợp. Thử từ khóa ngắn hơn hoặc bỏ bớt bộ lọc.</div>';return;}
       document.getElementById('lawApiResults').innerHTML=items.map(function(x){
@@ -703,7 +703,7 @@ function lawApiSearch(p){
       }
     })
     .catch(function(err){
-      document.getElementById('lawApiStatus').textContent='Chưa kết nối';
+      document.getElementById('lawApiConnectionStatus').textContent='Chưa kết nối';
       document.getElementById('lawApiMessage').textContent='Lỗi tra cứu: '+err.message+' Nếu tiếp tục gặp HTTP 404, cần kiểm tra lại URL endpoint APIBox trong Apps Script.';
     })
     .then(function(){lawApiBusy=false;});
