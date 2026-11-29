@@ -650,13 +650,47 @@ function m3ToPhuongAn(){var sum=m3Rows().reduce(function(s,r){return s+r.total},
 /* ===== Bảng kê ===== */
 function bkAddRow(data){data=data||{};var tr=document.createElement('tr');tr.innerHTML='<td class="stt"></td><td><input class="bk-ten" value="'+esc(data.ten||'')+'" placeholder="Tên tiếng Việt"></td><td><input class="bk-qc" value="'+esc(data.qc||'')+'" placeholder="Quy cách"></td><td><input class="bk-dvt" value="'+esc(data.dvt||'m³')+'"></td><td><input class="bk-sl" type="number" min="0" step="any" value="'+(data.sl!=null?data.sl:1)+'" oninput="bkSum()"></td><td><input class="bk-m3" type="number" min="0" step="any" value="'+(data.m3!=null?data.m3:0)+'" oninput="bkSum()"></td><td><input class="bk-gc" value="'+esc(data.gc||'')+'"></td><td><input class="bk-maNhan" value="'+esc(data.maNhan||'')+'" placeholder="Số hiệu/nhãn"></td><td><input class="bk-tenAnh" value="'+esc(data.tenAnh||'')+'" placeholder="Tên tiếng Anh"></td><td><input class="bk-tenKH" value="'+esc(data.tenKhoaHoc||'')+'" placeholder="Tên khoa học"></td><td><input class="bk-nhomLoai" value="'+esc(data.nhomLoai||'')+'" placeholder="TT/IA/IIA/PLI..."></td><td><input class="bk-dai" value="'+esc(data.dai||'')+'" placeholder="m"></td><td><input class="bk-rong" value="'+esc(data.rong||'')+'" placeholder="cm"></td><td><input class="bk-dkDay" value="'+esc(data.dkDay||'')+'" placeholder="cm"></td><td><button type="button" class="btn btn-sm" onclick="this.closest(\'tr\').remove();bkSum()"><i class="fa-solid fa-xmark"></i></button></td>';document.getElementById('bkBody').appendChild(tr);bkSum()}
 function bkSum(){var rows=[...document.querySelectorAll('#bkBody tr')],sum=0;rows.forEach(function(tr,i){tr.querySelector('.stt').textContent=i+1;sum+=parseFloat(tr.querySelector('.bk-m3').value)||0});sum=Math.round(sum*1000)/1000;document.getElementById('bkSum').innerHTML='Tổng m³: <b>'+sum.toFixed(3)+'</b> · '+rows.length+' dòng';return sum}
-function bkAddFromM3(){var rows=m3Rows();if(!rows.length){toast('Chưa có dòng ở bảng m³');return}rows.forEach(function(r){bkAddRow({ten:r.name||'Gỗ tròn',qc:(r.mode==='c'?'Vanh ':'ĐK ')+r.size+' cm × '+r.len+' m',dvt:'m³',sl:r.qty,m3:r.total})});toast('Đã nhập '+rows.length+' dòng từ m³')}
+function bkNumberToWords(value){
+ var units=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+ function readTriplet(n,full){
+  n=Math.floor(n);var h=Math.floor(n/100),t=Math.floor(n%100/10),u=n%10,out=[];
+  if(h||full)out.push(units[h]+' trăm');
+  if(t>1){out.push(units[t]+' mươi');if(u===1)out.push('mốt');else if(u===5)out.push('lăm');else if(u)out.push(units[u])}
+  else if(t===1){out.push('mười');if(u===5)out.push('lăm');else if(u)out.push(units[u])}
+  else if(u){if(h||full)out.push('lẻ');out.push(units[u])}
+  return out.join(' ');
+ }
+ var n=Math.abs(Number(value)||0),fixed=n.toFixed(3),parts=fixed.split('.'),whole=Number(parts[0]);
+ if(whole===0)var words='không';else{
+  var scales=['','nghìn','triệu','tỷ','nghìn tỷ'],chunks=[];
+  while(whole>0){chunks.unshift(whole%1000);whole=Math.floor(whole/1000)}
+  words=chunks.map(function(c,i){return c?readTriplet(c,i>0&&c<100):''}).filter(Boolean).map(function(w,i){var idx=chunks.length-1-chunks.slice(0,i+1).filter(function(x){return x===0}).length;return w}).join(' ');
+  var idx=chunks.length-1;words=chunks.map(function(c,i){return c?readTriplet(c,i>0&&c<100)+(scales[chunks.length-1-i]?' '+scales[chunks.length-1-i]:''):''}).filter(Boolean).join(' ');
+ }
+ var decimals=parts[1].replace(/0+$/,'');
+ if(decimals)words+=' phẩy '+decimals.split('').map(function(d){return units[Number(d)]}).join(' ');
+ return words.charAt(0).toUpperCase()+words.slice(1);
+}
+function bkAddFromM3(){
+ var rows=m3Rows();if(!rows.length){toast('Chưa có dòng ở bảng m³');return false}
+ rows.forEach(function(r){bkAddRow({ten:r.name||'Gỗ tròn',qc:(r.mode==='c'?'Vanh ':'ĐK ')+r.size+' cm × '+r.len+' m',dvt:'m³',sl:r.qty,m3:r.total})});
+ var totalQty=rows.reduce(function(a,r){return a+r.qty},0),totalM3=Math.round(rows.reduce(function(a,r){return a+r.total},0)*1000)/1000;
+ var kl=document.getElementById('bkKLChu'),sl=document.getElementById('bkSLChu'),dvtkl=document.getElementById('bkDVTKhoiLuong'),dvtsl=document.getElementById('bkDVTSoLuong');
+ if(kl)kl.value=bkNumberToWords(totalM3);
+ if(sl)sl.value=bkNumberToWords(totalQty);
+ if(dvtkl)dvtkl.value='m³';
+ if(dvtsl&&!dvtsl.value.trim())dvtsl.value='khúc';
+ var names=[...new Set(rows.map(function(r){return r.name}).filter(Boolean))],loai=document.getElementById('bkLoai');
+ if(loai&&names.length&&!loai.value.trim())loai.value=names.join(', ');
+ toast('Đã chuyển '+rows.length+' dòng; tự điền tổng số lượng '+totalQty+' khúc ('+bkNumberToWords(totalQty)+') và khối lượng '+totalM3.toFixed(3)+' m³ ('+bkNumberToWords(totalM3)+')');
+ return true;
+}
 function bkData(){return[...document.querySelectorAll('#bkBody tr')].map(function(tr){return{ten:tr.querySelector('.bk-ten').value.trim(),qc:tr.querySelector('.bk-qc').value.trim(),dvt:tr.querySelector('.bk-dvt').value.trim(),sl:parseFloat(tr.querySelector('.bk-sl').value)||0,m3:parseFloat(tr.querySelector('.bk-m3').value)||0,gc:tr.querySelector('.bk-gc').value.trim(),maNhan:tr.querySelector('.bk-maNhan')?.value.trim()||'',tenAnh:tr.querySelector('.bk-tenAnh')?.value.trim()||'',tenKhoaHoc:tr.querySelector('.bk-tenKH')?.value.trim()||'',nhomLoai:tr.querySelector('.bk-nhomLoai')?.value.trim()||'',dai:tr.querySelector('.bk-dai')?.value.trim()||'',rong:tr.querySelector('.bk-rong')?.value.trim()||'',dkDay:tr.querySelector('.bk-dkDay')?.value.trim()||''}}).filter(function(r){return r.ten||r.qc||r.gc||r.maNhan||r.tenAnh||r.tenKhoaHoc||r.nhomLoai||r.dai||r.rong||r.dkDay}).map(function(r,i){r.stt=i+1;return r})}
 function bkMakeQR(){
  if(typeof QRCode==='undefined'){toast('Thư viện tạo QR chưa tải được. Kiểm tra kết nối Internet rồi tải lại trang.');return false}
  try{
  var p={mau:"Mẫu số 01 Phụ lục VIII TT84/2025/TT-BNNMT",so:vget('bkSo'),ngay:vget('bkNgay'),chu:{loai:vget('bkChuLoai'),ten:vget('bkChu'),giayTo:vget('bkCccd'),diaChi:vget('bkDiaChi')},benNhan:{loai:vget('bkBenLoai'),ten:vget('bkBenTen'),giayTo:vget('bkBenGiayTo')},hoSoLienKeTruoc:vget('bkQRHoSo'),phuongAnKhaiThac:vget('bkQRPhuongAn'),nguonGoc:vget('bkNguonGoc'),donViKhoiLuong:vget('bkDVTKhoiLuong'),donViSoLuong:vget('bkDVTSoLuong'),chiTiet:bkData().map(r=>({ten:r.ten,quyCach:r.qc,soLuong:r.sl,donVi:r.dvt,khoiLuong:r.m3,tenKhoaHoc:r.tenKhoaHoc,nhomLoai:r.nhomLoai}))};
- var t=JSON.stringify(p);if(t.length>2800){toast('QR quá nhiều dữ liệu; rút gọn mô tả');return false}
+ p.tongSoLuong= bkData().reduce(function(a,r){return a+r.sl},0);p.tongSoLuongBangChu=vget('bkSLChu');p.tongKhoiLuong=bkSum();p.tongKhoiLuongBangChu=vget('bkKLChu');var t=JSON.stringify(p);if(t.length>2800){toast('QR quá nhiều dữ liệu; rút gọn mô tả');return false}
  var box=document.getElementById('qrBox');if(!box)throw new Error('Không tìm thấy vùng hiển thị QR');
  box.style.display='inline-block';box.innerHTML='';
  new QRCode(box,{text:t,width:180,height:180,correctLevel:QRCode.CorrectLevel&&QRCode.CorrectLevel.M?QRCode.CorrectLevel.M:1});
