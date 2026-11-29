@@ -63,6 +63,11 @@ body{
 .bar input:focus,.bar select:focus{border-color:#818cf8;box-shadow:0 0 0 3px rgba(99,102,241,.15);background:#fff}
 .bar select{min-width:130px}
 .sync{font-size:12px;color:var(--mu);padding:6px 10px;border-radius:999px;background:#f1f5f9;border:1px solid var(--bd);white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.status-note{font-size:11.5px;color:#64748b;margin:-2px 0 12px;padding:0 3px}
+.empty-state{background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:30px;text-align:center;color:#64748b}
+.download-hint{font-size:11px;color:#64748b;line-height:1.45;margin:0 0 10px}
+@media(max-width:600px){.bar{padding:10px}.bar input[type=search]{min-width:100%}.bar select{flex:1;min-width:calc(50% - 6px)}.kpis{gap:7px}.kpi{padding:10px}.kpi .v{font-size:18px}.acts .btn{flex:1;justify-content:center}}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chip{
@@ -164,6 +169,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mu);margin-top:16px}
     <div class="acts">
       <a class="btn btn-o" href="menu.html"><i class="fa-solid fa-house"></i> Menu</a>
       <button class="btn btn-o" type="button" onclick="taiLai()"><i class="fa-solid fa-arrows-rotate" id="icoReload"></i> Làm mới</button>
+      <button class="btn btn-g" type="button" onclick="taiDanhSach()"><i class="fa-solid fa-file-csv"></i> Tải danh sách</button>
       <a class="btn btn-b" target="_blank" rel="noopener" href="https://vbpl.vn/"><i class="fa-solid fa-landmark"></i> vbpl.vn</a>
     </div>
   </div>
@@ -171,13 +177,16 @@ footer{text-align:center;font-size:11.5px;color:var(--mu);margin-top:16px}
 
 <div class="wrap">
 <div class="bar">
-    <input type="search" id="q" placeholder="Tìm số hiệu, tên, trích yếu, lĩnh vực, ghi chú…" oninput="onSearch()">
+    <input type="search" id="q" placeholder="Tìm số hiệu, tên, nội dung, cơ quan, lĩnh vực…" oninput="onSearch()">
+    <button class="btn btn-o btn-sm" type="button" onclick="xoaLoc()"><i class="fa-solid fa-filter-circle-xmark"></i> Xóa lọc</button>
     <select id="fLoai" onchange="veLai()"><option value="">Tất cả loại</option></select>
     <select id="fTT" onchange="veLai()">
       <option value="">Mọi hiệu lực</option>
       <option value="Còn hiệu lực">Còn hiệu lực</option>
       <option value="Hiệu lực một phần">Hiệu lực một phần</option>
       <option value="Hết hiệu lực">Hết hiệu lực</option>
+      <option value="Chưa có hiệu lực">Chưa có hiệu lực</option>
+      <option value="Chưa xác định">Chưa xác định</option>
     </select>
     <select id="fSort" onchange="veLai()">
       <option value="new">Mới → cũ</option>
@@ -187,6 +196,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mu);margin-top:16px}
     <span class="sync" id="syncTxt">Chưa tải</span>
   </div>
 
+  <div class="status-note"><i class="fa-solid fa-circle-info"></i> Hiệu lực được tự tính theo ngày hiệu lực/ngày hết hiệu lực khai báo trong danh mục; nếu thiếu mốc thời gian, hệ thống giữ trạng thái đã cập nhật và không tự suy đoán.</div>
   <div class="chips" id="chips"></div>
   <div class="kpis" id="kpis"></div>
 
@@ -252,6 +262,18 @@ function parseDate(s){
   var d=new Date(s);
   return isNaN(d.getTime())?null:d;
 }
+function ngayHienTai(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function trangThai(d){
+  var today=ngayHienTai(), start=parseDate(d.ngayHL), end=parseDate(d.ngayHet);
+  var raw=String(d.tinhTrang||'').trim();
+  if(start && today<new Date(start.getFullYear(),start.getMonth(),start.getDate())) return 'Chưa có hiệu lực';
+  if(end && today>new Date(end.getFullYear(),end.getMonth(),end.getDate())) return 'Hết hiệu lực';
+  if(/hết hiệu lực/i.test(raw) && !start) return 'Hết hiệu lực';
+  if(/một phần/i.test(raw)) return 'Hiệu lực một phần';
+  if(start && today>=start && (!end || today<=end)) return 'Còn hiệu lực';
+  if(/còn hiệu lực/i.test(raw)) return 'Còn hiệu lực';
+  return 'Chưa xác định';
+}
 function hl(text,q){
   text=esc(text||'');
   if(!q) return text;
@@ -296,7 +318,10 @@ function fetchGviz(){
             tinhTrang:cellGviz(r,8),
             suaDoi:cellGviz(r,9),
             ghiChu:cellGviz(r,10),
-            link:cellGviz(r,11)
+            link:cellGviz(r,11),
+            ngayHL:cellGviz(r,12),
+            ngayHet:cellGviz(r,13),
+            pdf:cellGviz(r,14)
           });
         });
         resolve(out);
@@ -359,10 +384,8 @@ function locDong(){
     if(fLoai && d.loai!==fLoai) return false;
     if(chipLV && d.linhVuc!==chipLV) return false;
     if(fTT){
-      var t=String(d.tinhTrang||'');
-      if(fTT==='Còn hiệu lực' && !(/còn hiệu lực/i.test(t) && !/một phần/i.test(t))) return false;
-      if(fTT==='Hiệu lực một phần' && !/một phần/i.test(t)) return false;
-      if(fTT==='Hết hiệu lực' && !/hết hiệu lực/i.test(t)) return false;
+      var t=trangThai(d);
+      if(fTT && t!==fTT) return false;
     }
     if(!q) return true;
     var bag=[d.so,d.ten,d.trich,d.linhVuc,d.coQuan,d.ghiChu,d.suaDoi,d.loai,d.tinhTrang].join(' ').toLowerCase();
@@ -380,7 +403,7 @@ function veLai(){
   filtered=locDong();
   var ok=0,part=0,off=0,law=0;
   filtered.forEach(function(d){
-    var t=String(d.tinhTrang||'').toLowerCase();
+    var t=trangThai(d).toLowerCase();
     if(/hết/.test(t)) off++;
     else if(/một phần/.test(t)) part++;
     else if(/còn/.test(t)) ok++;
@@ -406,7 +429,7 @@ function veLai(){
       return '<button type="button" class="card'+(activeId===d.id?' active':'')+'" onclick="moChiTiet(\''+d.id+'\')">'+
         '<div class="card-top">'+
           '<span class="badge '+badgeLoai(d.loai)+'">'+esc(d.loai||'VB')+'</span>'+
-          '<span class="badge '+badgeTT(d.tinhTrang)+'">'+esc(d.tinhTrang||'—')+'</span>'+
+          '<span class="badge '+badgeTT(trangThai(d))+'">'+esc(trangThai(d))+'</span>'+
           '<span class="so">'+hl(d.so,q)+'</span>'+
         '</div>'+
         '<div class="ten">'+hl(d.ten,q)+'</div>'+
@@ -469,13 +492,14 @@ function moChiTiet(id,keepScroll){
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'+
       '<div class="card-top" style="margin:0">'+
         '<span class="badge '+badgeLoai(d.loai)+'">'+esc(d.loai||'')+'</span>'+
-        '<span class="badge '+badgeTT(d.tinhTrang)+'">'+esc(d.tinhTrang||'—')+'</span>'+
+        '<span class="badge '+badgeTT(trangThai(d))+'">'+esc(trangThai(d))+'</span>'+
       '</div>'+
       '<button type="button" class="btn btn-o btn-sm detail-close" onclick="dongChiTiet()"><i class="fa-solid fa-xmark"></i></button>'+
     '</div>'+
     '<div class="so-lg">'+esc(d.so)+'</div>'+
     '<h2>'+esc(d.ten)+'</h2>'+
     '<div class="acts" style="margin-bottom:8px">'+
+      (d.pdf?'<a class="btn btn-g btn-sm" href="'+esc(chuanURL(d.pdf))+'" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> Tải PDF</a>':'')+
       (link?'<a class="btn btn-b btn-sm" href="'+esc(link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> Mở văn bản gốc</a>':'')+
       '<button type="button" class="btn btn-o btn-sm" onclick="copySo(\''+esc(d.so).replace(/'/g,"\\'")+'\')"><i class="fa-regular fa-copy"></i> Copy số hiệu</button>'+
       '<a class="btn btn-o btn-sm" href="https://vbpl.vn/" target="_blank" rel="noopener"><i class="fa-solid fa-magnifying-glass"></i> vbpl.vn</a>'+
@@ -484,7 +508,9 @@ function moChiTiet(id,keepScroll){
       rowDL('Cơ quan ban hành', d.coQuan)+
       rowDL('Ngày ban hành', d.ngay)+
       rowDL('Lĩnh vực', d.linhVuc)+
-      rowDL('Tình trạng hiệu lực', d.tinhTrang)+
+      rowDL('Tình trạng hiệu lực (tự đối chiếu)', trangThai(d))+
+      rowDL('Ngày bắt đầu có hiệu lực', d.ngayHL)+
+      rowDL('Ngày hết hiệu lực', d.ngayHet)+
       rowDL('Trích yếu / nội dung chính', d.trich)+
       rowDL('Sửa đổi / bổ sung / thay thế', d.suaDoi)+
       rowDL('Ghi chú', d.ghiChu)+
@@ -516,6 +542,26 @@ function dongChiTiet(){
   document.getElementById('layout').classList.remove('with-detail');
   document.querySelectorAll('.card').forEach(function(c){c.classList.remove('active');});
 }
+function chuanURL(u){u=String(u||'').trim();if(!u)return '';return /^https?:\/\//i.test(u)?u:'https://'+u;}
+function xoaLoc(){
+  document.getElementById('q').value='';
+  document.getElementById('fLoai').value='';
+  document.getElementById('fTT').value='';
+  document.getElementById('fSort').value='new';
+  chipLV='';page=1;napBoLoc();veLai();
+}
+function taiDanhSach(){
+  if(!filtered.length){toast('Không có dữ liệu để tải');return;}
+  var cols=['Số hiệu','Loại văn bản','Cơ quan ban hành','Tên văn bản','Ngày ban hành','Lĩnh vực','Trích yếu','Tình trạng hiệu lực đối chiếu','Ngày hiệu lực','Ngày hết hiệu lực','Văn bản sửa đổi/thay thế','Ghi chú','Liên kết văn bản gốc','Liên kết PDF'];
+  function qcsv(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  var rows=[cols].concat(filtered.map(function(d){return [d.so,d.loai,d.coQuan,d.ten,d.ngay,d.linhVuc,d.trich,trangThai(d),d.ngayHL,d.ngayHet,d.suaDoi,d.ghiChu,d.link,d.pdf];}));
+  var csv='\ufeff'+rows.map(function(r){return r.map(qcsv).join(',');}).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Danh-sach-van-ban-phap-luat-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast('Đã tải '+filtered.length+' văn bản');
+}
 function copySo(so){
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(so).then(function(){toast('Đã copy: '+so);}).catch(function(){toast(so);});
@@ -524,7 +570,7 @@ function copySo(so){
 
 window.taiLai=taiLai; window.veLai=veLai; window.moChiTiet=moChiTiet;
 window.goPage=goPage; window.setChip=setChip; window.dongChiTiet=dongChiTiet;
-window.copySo=copySo; window.onSearch=onSearch;
+window.copySo=copySo; window.onSearch=onSearch; window.taiDanhSach=taiDanhSach; window.xoaLoc=xoaLoc;
 
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){taiLai(true);});
 else taiLai(true);
