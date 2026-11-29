@@ -512,6 +512,7 @@ var DEFAULT_GID={DN:'1710752621',LD:'516720069',TH:'149303770'};
 var SID=DEFAULT_SID;
 var GID={DN:DEFAULT_GID.DN,LD:DEFAULT_GID.LD,TH:DEFAULT_GID.TH};
 var VP_ID='1b_Ij0xiVztYMMofozsG95etHC3qdOS36n1fnTbKX5bU', VP_GID='528762373';
+var VP_ARCHIVE_ID='1b_Ij0xiVztYMMofozsG95etHC3qdOS36n1fnTbKX5bU', VP_ARCHIVE_GID='563303191';
 // Sheet thu hồi HĐ (cùng file QLBVR hoặc cấu hình riêng). TH_GID lưu localStorage nếu biết.
 var TH_SID=VP_ID, TH_GID=(function(){
   try{
@@ -1666,7 +1667,7 @@ function taiLai(silent){
     settled(loadSheet(SID,GID.TH)),
     settled(loadSheet(VP_ID,VP_GID)),
     settled(typeof taiThuHoi==='function'?taiThuHoi():Promise.resolve([])),
-    settled(loadSheet('1b_Ij0xiVztYMMofozsG95etHC3qdOS36n1fnTbKX5bU','563303191'))
+    settled(loadSheet(VP_ARCHIVE_ID,VP_ARCHIVE_GID))
   ]).then(function(res){
     var err=[];
     if(!res[0].ok) err.push('Đồng Nai: '+(res[0].e&&res[0].e.message||'lỗi'));
@@ -3844,6 +3845,10 @@ window.addEventListener('load',function(){
   function runTai(){ if(_loadedOnce) return; _loadedOnce=true; setTimeout(function(){taiLai(false);},30); }
   bqlrphFetchSheetSources().then(function(all){
     applyLambaSheetSources(all && all.lamba);
+    if(all && all.qlbvr_luutru){
+      if(bqlrphOkId(all.qlbvr_luutru.sid)) VP_ARCHIVE_ID=String(all.qlbvr_luutru.sid).trim();
+      if(bqlrphOkGid(all.qlbvr_luutru.gid)) VP_ARCHIVE_GID=String(all.qlbvr_luutru.gid).trim();
+    }
     runTai();
   }).catch(function(){ runTai(); });
   // Không để treo: sau 7s vẫn tải bằng SID mặc định
