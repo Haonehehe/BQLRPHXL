@@ -1165,43 +1165,50 @@ function doDisable(email){if(!confirm('Khóa '+email+'?'))return;disableUser(ema
 function doSavePerms(email,id){updatePerms(email,readPerms(id)).then(function(){toast('Đã lưu quyền');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doResetPass(email){var np=prompt('Mật khẩu mới cho '+email+' (tối thiểu 6 ký tự):','');if(np==null)return;resetPassword(email,np).then(function(){toast('Đã đặt lại mật khẩu');}).catch(function(e){toast(e.message||e);});}
 
-/* ===== Nhật ký hoạt động (v4) ===== */
+/* ===== Nhật ký hoạt động ===== */
 function loadActivityLog(){
-  if(!useCloud()){ toast('Chỉ có khi dùng Apps Script'); return; }
+  if(!useCloud()){ toast('Nhật ký chỉ hoạt động khi kết nối Apps Script'); return; }
   var c;
   try{ c=adminCred(); }catch(e){ toast(e.message||e); return; }
   var box=document.getElementById('activityLogBox');
   if(box) box.innerHTML='<p style="padding:12px;color:#64748b">Đang tải nhật ký…</p>';
-  apiCall(Object.assign({ action:'listlog', limit:150 }, c)).then(function(res){
+  apiCall(Object.assign({ action:'listlog', limit:100 }, c)).then(function(res){
     if(!res.ok) throw new Error(res.error||'Không tải được nhật ký');
     var logs=res.logs||[];
     box=document.getElementById('activityLogBox'); if(!box) return;
     var html='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap">'+
-      '<div><b style="font-size:14px">Nhật ký hoạt động</b><div style="font-size:11px;color:#64748b;margin-top:2px">'+logs.length+' bản ghi gần nhất</div></div>'+
+      '<div><b style="font-size:14px">Nhật ký hoạt động</b><div style="font-size:11px;color:#64748b;margin-top:2px">'+logs.length+'/100 bản ghi gần nhất · Tự xóa bản ghi cũ nhất khi có log mới</div></div>'+
       '<button type="button" class="btn btn-o btn-sm" onclick="loadActivityLog()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div>';
     if(!logs.length){
-      html+='<p style="padding:16px;color:#64748b;font-size:13px">Chưa có dữ liệu. Sau khi deploy Auth v4, mọi đăng nhập / mở trang sẽ ghi vào đây.</p>';
+      html+='<p style="padding:16px;color:#64748b;font-size:13px">Chưa có nhật ký. Người dùng cần đăng nhập và thao tác trên các phân hệ để hệ thống ghi nhận.</p>';
     } else {
-      html+='<div style="max-height:420px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'+
+      html+='<div style="max-height:520px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:760px">'+
         '<thead><tr style="background:#f8fafc;text-align:left">'+
         '<th style="padding:8px 10px">Thời gian</th><th style="padding:8px 10px">Người dùng</th>'+
-        '<th style="padding:8px 10px">Hành động</th><th style="padding:8px 10px">Module</th><th style="padding:8px 10px">Chi tiết</th></tr></thead><tbody>';
+        '<th style="padding:8px 10px">Đã thực hiện</th><th style="padding:8px 10px">Phân hệ / vị trí</th><th style="padding:8px 10px">Thiết bị / trình duyệt</th></tr></thead><tbody>';
       logs.forEach(function(L){
         var t=String(L.time||'').replace('T',' ').replace(/\.\d+Z?$/,'');
-        html+='<tr style="border-top:1px solid #f1f5f9">'+
-          '<td style="padding:7px 10px;white-space:nowrap;color:#64748b">'+esc(t)+'</td>'+
-          '<td style="padding:7px 10px"><b>'+esc(L.name||'')+'</b><div style="font-size:11px;color:#94a3b8">'+esc(L.email||'')+'</div></td>'+
-          '<td style="padding:7px 10px">'+esc(L.action||'')+'</td>'+
-          '<td style="padding:7px 10px">'+esc(L.module||'')+'</td>'+
-          '<td style="padding:7px 10px;color:#475569">'+esc(L.detail||'')+'</td></tr>';
+        html+='<tr style="border-top:1px solid #f1f5f9;vertical-align:top">'+
+          '<td style="padding:8px 10px;white-space:nowrap;color:#64748b">'+esc(t)+'</td>'+
+          '<td style="padding:8px 10px"><b>'+esc(L.name||'')+'</b><div style="font-size:11px;color:#94a3b8">'+esc(L.email||'')+'</div></td>'+
+          '<td style="padding:8px 10px"><b>'+esc(L.action||'')+'</b><div style="color:#475569;margin-top:3px;max-width:300px;white-space:normal">'+esc(L.detail||'')+'</div></td>'+
+          '<td style="padding:8px 10px"><b>'+esc(L.module||'')+'</b><div style="font-size:11px;color:#64748b;margin-top:3px;word-break:break-all">'+esc(L.location||'')+'</div></td>'+
+          '<td style="padding:8px 10px;color:#64748b;max-width:220px;word-break:break-word">'+esc(L.ua||'Không xác định')+'</td></tr>';
       });
       html+='</tbody></table></div>';
     }
     box.innerHTML=html;
-  }).catch(function(e){ toast(e.message||e); if(box) box.innerHTML='<p style="padding:12px;color:#be123c">'+(e.message||e)+'</p>'; });
+  }).catch(function(e){ toast(e.message||e); if(box) box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; });
 }
 
 loadUsers();
+function openActivityLog(){
+  var p=document.getElementById('acc-log');
+  if(!p){ toast('Đang tải trang, thử lại sau giây lát'); return; }
+  p.classList.add('open');
+  loadActivityLog();
+  p.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function openActivityLog(){
   var p=document.getElementById('acc-log');
   if(!p){ toast('Đang tải trang, thử lại sau giây lát'); return; }
