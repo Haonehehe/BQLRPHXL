@@ -2304,11 +2304,7 @@ window.xemHD=function(ma){
   html+='<div class="vp-card '+(dc.tt==='CO'?'vp-co':dc.tt==='KHONG'?'vp-kh':'vp-cd')+'" style="margin:10px 0;padding:10px;border:1px solid #e2e8f0;border-radius:10px">';
   html+='<div class="vp-head"><b><i class="fa-solid fa-scale-balanced"></i> ĐỐI CHIẾU VI PHẠM QLBVR</b>'+badgeVP(dc.tt)+'</div>';
   html+='<div class="vp-meta">'+tomTatVPHopDongHtml(dc.hits,c0.ho)+'</div>';
-  if(dc.hits&&dc.hits.length){
-    dc.hits.forEach(function(v,i){
-      html+='<div class="vp-hit"><b>'+(i+1)+'. '+esc(v.hoTen||v.doiTuong||c0.ho||'Đối tượng chưa xác định')+'</b><br>'+moTaVPHit(v)+'</div>';
-    });
-  }else{
+  if(!dc.hits||!dc.hits.length){
     html+='<div class="vp-empty" style="padding:10px">Qua đối chiếu biểu vi phạm QLBVR theo số hợp đồng và ngày ký, chưa ghi nhận vụ vi phạm nào liên quan đến diện tích thuộc hợp đồng này.</div>';
   }
   html+='</div>';
