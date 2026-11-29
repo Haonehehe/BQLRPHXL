@@ -1427,7 +1427,7 @@ function tomTatVPHopDongHtml(hits,tenHo){
   ds.forEach(function(v,i){
     var ho=v.hoTen||tenHo||'Chưa xác định hộ vi phạm',hanhVi=v.hanhVi||'Chưa có thông tin hành vi trong biểu nguồn';
     h+='<li style="margin:0 0 8px"><b>Vụ '+(i+1)+(v.stt?' (STT '+esc(v.stt)+')':'')+(v.nam?' (năm '+esc(v.nam)+')':' (chưa xác định năm)')+':</b> Hộ vi phạm: <b>'+esc(ho)+'</b>; hành vi: '+esc(hanhVi)+'. Ghi nhận '+v.soLan+' lần vi phạm.';
-    h+='<ol style="margin:4px 0 4px 20px;padding:0">';
+    if(v.soLan>1)h+='<ol style="margin:4px 0 4px 20px;padding:0">';
     v.lan.forEach(function(l,j){
       var damage=[];
       (l.thietHai||[]).forEach(function(sp){
@@ -1440,15 +1440,17 @@ function tomTatVPHopDongHtml(hits,tenHo){
         if(l.soLuong)damage.push(l.soLuong+' cây');if(l.khoiLuongM3)damage.push(l.khoiLuongM3+' m³');
         var dt=dienTichHienThiVP(l);if(dt)damage.push('diện tích '+dt);
       }
-      h+='<li><b>Lần '+(j+1)+(l.ngayVP?' – ngày '+esc(l.ngayVP):' – chưa rõ ngày')+':</b> '+esc(l.hanhViChiTiet&&l.hanhViChiTiet!==l.hanhVi?l.hanhViChiTiet:hanhVi)+'.';
+      h+=v.soLan>1?'<li><b>Lần '+(j+1)+(l.ngayVP?' – ngày '+esc(l.ngayVP):' – chưa rõ ngày')+':</b> ':'<p><b>'+(l.ngayVP?'Ngày '+esc(l.ngayVP):'Ngày vi phạm chưa xác định')+':</b> ';
+      h+=esc(l.hanhViChiTiet&&l.hanhViChiTiet!==l.hanhVi?l.hanhViChiTiet:hanhVi)+'.';
       if(damage.length)h+=' Thiệt hại: '+esc(damage.join('; '))+'.';
       var viTri=formatViTriVP(l)||l.diaChi||'';if(viTri)h+=' Vị trí: '+esc(viTri)+'.';
       h+=' Cơ quan thụ lý: '+esc(l.coQuan||'Chưa có thông tin trong biểu nguồn')+'.';
       h+=' Kết quả xử lý: '+esc(l.ketQuaPhapLy||l.ketQua||'Chưa có thông tin trong biểu nguồn')+'.';
       if(l.tinhTrang)h+=' Tình trạng: '+esc(l.tinhTrang)+'.';if(l.khacPhuc)h+=' Khắc phục hậu quả: '+esc(l.khacPhuc)+'.';
-      if(l.ghiChu)h+=' Ghi chú: '+esc(l.ghiChu)+'.';h+='</li>';
+      if(l.ghiChu)h+=' Ghi chú: '+esc(l.ghiChu)+'.';h+=v.soLan>1?'</li>':'</p>';
     });
-    h+='</ol></li>';
+    if(v.soLan>1)h+='</ol>';
+    h+='</li>';
   });
   h+='</ol>';return h;
 }
