@@ -276,43 +276,43 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
   <!-- Bảng kê -->
   <div class="panel" id="tab-bangke"><div class="card">
     <h2>Bảng kê lâm sản</h2>
-    <div class="sec-note"><b>Cách làm:</b> Nhập thông tin chủ lâm sản và từng loại lâm sản; có thể lấy số liệu từ bảng tính m³. Trước khi xuất, rà soát bên mua/nhận chuyển giao, nguồn gốc, số lượng, khối lượng và thông tin vận chuyển. Theo mẫu hiện hành, bảng kê có các mục thông tin chủ lâm sản, bên nhận chuyển giao, nguồn gốc, lô khai thác và phần bảng kê chi tiết khi thuộc trường hợp phải lập.</div>
-    <p class="sub">Hỗ trợ nhập dữ liệu bảng kê. Mẫu số 01 hiện hành được thay thế theo Phụ lục VIII Thông tư 84/2025/TT-BNNMT; rà soát nội dung và biểu mẫu trước khi sử dụng.</p>
-    <h3>Thông tin lập bảng kê</h3><p class="req-note">Dấu <span class="req-star">*</span> là trường bắt buộc. Thông tin bên mua/nhận chỉ bắt buộc khi có giao dịch; các mục ghi “nếu có” chỉ khai khi phát sinh.</p><div class="grid2">
+    <div class="sec-note"><b>Hướng dẫn nhanh:</b> Điền lần lượt từ trên xuống. Trường hợp không phát sinh thì để trống; không tự khai thay nội dung xác nhận của cơ quan Kiểm lâm. Có thể nhập số liệu thủ công hoặc bấm <b>Lấy từ bảng m³</b> để chuyển số lượng, khối lượng và quy cách gỗ tròn sang bảng kê.</div>
+    <p class="sub">Biểu mẫu tham chiếu Mẫu số 01, Phụ lục VIII Thông tư 84/2025/TT-BNNMT. Công cụ hỗ trợ lập dự thảo; người lập phải kiểm tra chứng từ nguồn gốc, số liệu thực tế và trường hợp có phải lập bảng kê chi tiết/xác nhận hay không trước khi ký, sử dụng.</p>
+    <h3>Thông tin lập bảng kê</h3><p class="req-note"><span class="req-star">*</span> Trường bắt buộc khi xuất hồ sơ. Nếu chưa có giao dịch mua/bán/chuyển giao thì để trống mục 2. Tờ số và tổng số tờ mặc định là 1; cập nhật lại nếu bảng kê có nhiều trang.</p><div class="grid2">
       <div class="field"><label>Số bảng kê (1)</label><input id="bkSo" placeholder="001/2026/BKLS"></div>
       <div class="field"><label>Tờ số (2)</label><input id="bkTo" value="1"></div>
       <div class="field"><label>Tổng số tờ</label><input id="bkTongTo" value="1"></div>
       <div class="field"><label>Ngày lập</label><input type="date" id="bkNgay"></div></div>
-    <h3>1. Thông tin chủ lâm sản</h3><div class="grid2">
+    <h3>1. Thông tin chủ lâm sản</h3><p class="hint">Ghi đúng tên và giấy tờ của chủ lâm sản. Cá nhân ghi họ tên, số CCCD/CMND/hộ chiếu và địa chỉ thường trú; tổ chức ghi tên, mã số doanh nghiệp/giấy phép và địa chỉ theo hồ sơ pháp lý.</p><div class="grid2">
       <div class="field"><label>Loại chủ lâm sản</label><select id="bkChuLoai"><option value="canhan">Cá nhân</option><option value="tochuc">Tổ chức</option></select></div>
       <div class="field"><label>Tên chủ lâm sản (4)</label><input id="bkChu"></div>
       <div class="field"><label>Số CCCD/CMND/HC hoặc MST/GCN (5)</label><input id="bkCccd"></div>
       <div class="field"><label>Địa chỉ thường trú / địa chỉ tổ chức (6)</label><input id="bkDiaChi"></div>
       <div class="field"><label>Số điện thoại</label><input id="bkSdt"></div><div class="field"><label>Email</label><input id="bkEmail"></div></div>
-    <h3>2. Thông tin tổ chức, cá nhân mua/nhận chuyển giao quyền sở hữu</h3><div class="grid2">
+    <h3>2. Thông tin tổ chức, cá nhân mua/nhận chuyển giao quyền sở hữu</h3><p class="hint">Chỉ khai khi có mua bán hoặc chuyển giao quyền sở hữu. Nếu có khai tên bên mua/nhận thì điền đủ giấy tờ/MST và địa chỉ; điện thoại, email ghi khi có.</p><div class="grid2">
       <div class="field"><label>Loại bên mua/nhận</label><select id="bkBenLoai"><option value="canhan">Cá nhân</option><option value="tochuc">Tổ chức</option></select></div>
       <div class="field"><label>Tên tổ chức, cá nhân</label><input id="bkBenTen"></div><div class="field"><label>Số giấy tờ / MST</label><input id="bkBenGiayTo"></div><div class="field"><label>Địa chỉ</label><input id="bkBenDiaChi"></div><div class="field"><label>Điện thoại</label><input id="bkBenSdt"></div><div class="field"><label>Email</label><input id="bkBenEmail"></div></div>
-    <h3>3. Thông tin về lâm sản</h3><div class="grid2">
+    <h3>3. Thông tin về lâm sản</h3><p class="hint">Tên loài ghi tên tiếng Việt hoặc tên thương mại; tên khoa học bổ sung tại bảng chi tiết khi thuộc trường hợp phải lập. Nhóm loài chọn đúng: TT (loài thông thường), IA/IIA/IB/IIB hoặc PLI/PLII/PLIII CITES; không mặc định TT nếu chưa xác định.</p><div class="grid2">
       <div class="field"><label>Tên loài (khoa học/tiếng Việt/thương mại)</label><input id="bkLoai"></div><div class="field"><label>Nhóm loài (TT/IA/IIA/IB/IIB/PL CITES)</label><input id="bkNhom" value="TT"></div>
-      <div class="field"><label>Nguồn gốc (7)</label><textarea id="bkNguonGoc"></textarea></div><div class="field"><label>Mã HS (nếu xuất/nhập khẩu)</label><input id="bkHS"></div>
+      <div class="field"><label>Nguồn gốc (7) <span class="req-star">*</span></label><textarea id="bkNguonGoc" placeholder="Ví dụ: Bảng kê lâm sản sau khai thác số…, ngày…; Quyết định phê duyệt phương án số…, ngày… (nếu thuộc trường hợp phải phê duyệt)."></textarea><small class="hint">Ghi rõ nguồn gốc của từng loại lâm sản và số, ngày chứng từ liên quan. Không chỉ ghi chung chung “gỗ rừng trồng” hoặc “mua lại”.</small></div><div class="field"><label>Mã HS (nếu xuất/nhập khẩu)</label><input id="bkHS"></div>
       <div class="field"><label>Giá trị (nếu có)</label><input id="bkGiaTri"></div><div class="field"><label>Khối lượng bằng chữ</label><input id="bkKLChu"></div><div class="field"><label>Số lượng bằng chữ</label><input id="bkSLChu"></div><div class="field"><label>Đơn vị tính khối lượng/trọng lượng</label><input id="bkDVTKhoiLuong" value="m³" placeholder="m³, kg, ster, lít..."></div><div class="field"><label>Đơn vị tính số lượng</label><input id="bkDVTSoLuong" placeholder="lóng, khúc, thanh, cây..."></div>
-      <div class="field"><label>Thông tin lô khai thác (8)</label><textarea id="bkLoKhaiThac"></textarea></div><div class="field"><label>Thông tin khác</label><textarea id="bkKhac"></textarea></div></div>
-    <h3>5. Thông tin vận chuyển (nếu có)</h3><div class="grid2">
+      <div class="field"><label>Thông tin lô khai thác (8)</label><textarea id="bkLoKhaiThac" placeholder="Mã số rừng trồng (nếu đã được cấp); tọa độ kinh độ, vĩ độ lô khai thác theo phương án."></textarea><small class="hint">Áp dụng khi lâm sản có nguồn gốc khai thác trong nước; ghi mã số rừng trồng nếu đã được cấp và thông tin tọa độ theo phương án khai thác.</small></div><div class="field"><label>Thông tin khác</label><textarea id="bkKhac"></textarea></div></div>
+    <h3>5. Thông tin vận chuyển (nếu có)</h3><p class="hint">Chỉ khai khi có vận chuyển. Ghi đúng biển số/số hiệu phương tiện, thời gian và địa điểm đi – đến theo thực tế.</p><div class="grid2">
       <div class="field"><label>Biển kiểm soát / số hiệu phương tiện</label><input id="bkPhuongTien"></div><div class="field"><label>Thời gian vận chuyển (ngày)</label><input id="bkSoNgayVC"></div>
       <div class="field"><label>Từ ngày</label><input type="date" id="bkTuNgayVC"></div><div class="field"><label>Đến ngày</label><input type="date" id="bkDenNgayVC"></div><div class="field"><label>Vận chuyển từ</label><input id="bkTu"></div><div class="field"><label>Vận chuyển đến</label><input id="bkDen"></div></div>
-    <h3>Thông tin xác nhận (khi thuộc trường hợp phải xác nhận)</h3><div class="field"><label><input type="checkbox" id="bkCanXacNhan" style="width:auto;height:auto"> Bảng kê thuộc trường hợp cơ quan Kiểm lâm phải xác nhận</label></div>
-    <h3>6. Hồ sơ kèm theo (nếu có)</h3><div class="field"><textarea id="bkHoSoKem"></textarea></div>
-    <h3>QR hồ sơ (3)</h3><div class="grid2"><div class="field"><label>Hồ sơ lâm sản mua bán/chuyển giao liền kề trước đó</label><textarea id="bkQRHoSo"></textarea></div><div class="field"><label>Phương án khai thác gỗ (nếu có)</label><textarea id="bkQRPhuongAn"></textarea></div></div>
+    <h3>Thông tin xác nhận (khi thuộc trường hợp phải xác nhận)</h3><p class="hint">Chỉ chọn khi hồ sơ thuộc trường hợp phải có xác nhận theo quy định. Phần chữ ký, họ tên và đóng dấu của cơ quan có thẩm quyền để trống cho cơ quan thực hiện; người lập không tự ký thay.</p><div class="field"><label><input type="checkbox" id="bkCanXacNhan" style="width:auto;height:auto"> Bảng kê thuộc trường hợp cơ quan Kiểm lâm phải xác nhận</label></div>
+    <h3>6. Hồ sơ kèm theo (nếu có)</h3><div class="field"><textarea id="bkHoSoKem" placeholder="Liệt kê tên tài liệu, số ký hiệu, ngày ban hành và số trang (nếu có)."></textarea></div>
+    <h3>QR hồ sơ (3)</h3><p class="hint">QR dùng để ghi thông tin tham chiếu đến hồ sơ lâm sản mua bán/chuyển giao liền kề trước đó hoặc phương án khai thác gỗ (nếu có). Nhập số, ngày và ký hiệu ngắn gọn; không dán toàn bộ nội dung hồ sơ vào đây.</p><div class="grid2"><div class="field"><label>Hồ sơ lâm sản mua bán/chuyển giao liền kề trước đó</label><textarea id="bkQRHoSo" placeholder="Ví dụ: BKLS số 001/2026 ngày 15/10/2026"></textarea></div><div class="field"><label>Phương án khai thác gỗ (nếu có)</label><textarea id="bkQRPhuongAn" placeholder="Ví dụ: Phương án số 02/PA ngày 10/10/2026"></textarea></div></div>
     <div class="photo-row">
       <label class="btn btn-sm"><i class="fa-solid fa-image"></i> Ảnh mặt trước<input type="file" accept="image/*" hidden onchange="previewImg(this,'bkImg1')"></label>
       <label class="btn btn-sm"><i class="fa-solid fa-image"></i> Ảnh mặt sau<input type="file" accept="image/*" hidden onchange="previewImg(this,'bkImg2')"></label>
       <div class="photo-box" id="bkImg1">MT</div>
       <div class="photo-box" id="bkImg2">MS</div>
     </div>
-    <h3>4. Bảng kê chi tiết (chỉ lập khi thuộc trường hợp phải lập)</h3>
+    <h3>4. Bảng kê chi tiết (chỉ lập khi thuộc trường hợp phải lập)</h3><p class="hint">Không phải mọi bảng kê đều phải có phụ lục chi tiết. Theo Mẫu số 01, phải lập chi tiết đối với các nhóm lâm sản được quy định; riêng gỗ rừng trồng được ghi tổng hợp chung số lượng, khối lượng. Chỉ bật mục này khi đúng đối tượng phải lập.</p>
     <div class="grid2"><div class="field"><label><input type="checkbox" id="bkCanChiTiet" style="width:auto;height:auto"> Lập bảng kê chi tiết kèm theo</label></div>
-    <div class="field"><label>Loại bảng kê chi tiết</label><select id="bkLoaiChiTiet"><option value="go">Gỗ nguyên liệu</option><option value="spgo">Sản phẩm gỗ</option><option value="cay">Cây thân gỗ</option><option value="dongvat">Động vật rừng</option><option value="spdongvat">Sản phẩm động vật</option></select></div></div>
-    <p class="hint">Phụ lục chi tiết của Mẫu số 01 có 05 loại bảng theo từng nhóm lâm sản. Bảng nhập liệu hiện tại hỗ trợ đầy đủ cấu trúc gỗ nguyên liệu; các loại sản phẩm gỗ, cây thân gỗ và động vật cần bổ sung trường dữ liệu chuyên biệt trước khi sử dụng.</p>
+    <div class="field"><label>Loại bảng kê chi tiết</label><select id="bkLoaiChiTiet"><option value="go">Gỗ nguyên liệu</option><option value="spgo" disabled>Sản phẩm gỗ (chưa hỗ trợ)</option><option value="cay" disabled>Cây thân gỗ (chưa hỗ trợ)</option><option value="dongvat" disabled>Động vật rừng (chưa hỗ trợ)</option><option value="spdongvat" disabled>Sản phẩm động vật (chưa hỗ trợ)</option></select></div></div>
+    <p class="hint">Hiện công cụ chỉ xuất được bảng chi tiết gỗ nguyên liệu. Các lựa chọn sản phẩm gỗ, cây thân gỗ, động vật và sản phẩm động vật chưa được hỗ trợ xuất đúng cấu trúc; không chọn các loại này để lập hồ sơ chính thức cho đến khi có bản cập nhật tương ứng.</p>
     <div class="toolbar">
       <button type="button" class="btn btn-g btn-sm" onclick="bkAddFromM3()"><i class="fa-solid fa-file-import"></i> Lấy từ bảng m³</button>
       <button type="button" class="btn btn-sm" onclick="bkAddRow()"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
@@ -698,7 +698,7 @@ function bkMakeQR(){
   // QR dùng dữ liệu ASCII tối giản để tránh lỗi mã hóa UTF-8 và tràn dung lượng.
   // Hồ sơ đầy đủ vẫn được lưu trong bảng kê và file Word/Excel.
   var clean=function(x,max){return String(x||'').replace(/[^A-Za-z0-9._\\/-]/g,'').slice(0,max)};
-  var payload={v:1,form:'BKLS01',so:clean(vget('bkSo'),24),ngay:clean(vget('bkNgay'),10),sl:qty,m3:Number(m3.toFixed(3))};
+  var payload={v:1,form:'BKLS01',so:clean(vget('bkSo'),24),ngay:clean(vget('bkNgay'),10),sl:qty,m3:Number(m3.toFixed(3)),hs:clean(vget('bkQRHoSo'),32),pa:clean(vget('bkQRPhuongAn'),32)};
   var t=JSON.stringify(payload);
   if(t.length>160)throw new Error('Dữ liệu tóm tắt QR vượt giới hạn an toàn.');
   box.style.display='inline-block';box.innerHTML='';
@@ -724,11 +724,16 @@ function bkExportWordCore(){
  if(needDetail&&detailType!=='go'){toast('Loại phụ lục đã chọn chưa có đủ trường dữ liệu chuyên biệt. Hiện tại chỉ xuất đúng cấu trúc phụ lục gỗ nguyên liệu; vui lòng chọn “Gỗ nguyên liệu” hoặc bỏ chọn phụ lục.');return false}
  var org=vget('bkChuLoai')==='tochuc';
  var buyerPresent=!!(vget('bkBenTen').trim()||vget('bkBenGiayTo').trim()||vget('bkBenDiaChi').trim());
- var requiredFields=[['bkSo','Số bảng kê'],['bkChu','Tên chủ lâm sản'],['bkCccd','Số giấy tờ/MST'],['bkDiaChi','Địa chỉ chủ lâm sản'],['bkLoai','Tên loài/tên lâm sản'],['bkNhom','Nhóm loài'],['bkNguonGoc','Nguồn gốc'],['bkDVTKhoiLuong','Đơn vị khối lượng/trọng lượng'],['bkKLChu','Khối lượng/trọng lượng bằng chữ'],['bkDVTSoLuong','Đơn vị tính số lượng'],['bkSLChu','Số lượng bằng chữ']];
+ var requiredFields=[['bkSo','Số bảng kê'],['bkChu','Tên chủ lâm sản'],['bkCccd','Số giấy tờ/MST'],['bkDiaChi','Địa chỉ chủ lâm sản'],['bkLoai','Tên loài/tên lâm sản'],['bkNhom','Nhóm loài'],['bkNguonGoc','Nguồn gốc'],['bkDVTKhoiLuong','Đơn vị khối lượng/trọng lượng'],['bkDVTSoLuong','Đơn vị tính số lượng']];
  for(var k=0;k<requiredFields.length;k++){var el=document.getElementById(requiredFields[k][0]);if(!el||!String(el.value||'').trim()){toast('Vui lòng nhập: '+requiredFields[k][1]);if(el)el.focus();return false}}
  if(buyerPresent){var bf=[['bkBenTen','Tên bên mua/nhận'],['bkBenGiayTo','Giấy tờ/MST bên mua/nhận'],['bkBenDiaChi','Địa chỉ bên mua/nhận']];for(var j=0;j<bf.length;j++){var be=document.getElementById(bf[j][0]);if(!String(be.value||'').trim()){toast('Đã khai thông tin bên mua/nhận; vui lòng bổ sung '+bf[j][1]);be.focus();return false}}}
  if(!chu){toast('Vui lòng nhập tên chủ lâm sản.');document.getElementById('bkChu').focus();return false}
  if(!rows.length){toast('Vui lòng nhập ít nhất một dòng lâm sản có tên.');return false}
+ // Tự động quy đổi tổng số lượng và khối lượng thành chữ theo dữ liệu bảng.
+ var totalQtyForWords=rows.reduce(function(a,r){return a+(Number(r.sl)||0)},0);
+ var klWords=document.getElementById('bkKLChu'),slWords=document.getElementById('bkSLChu');
+ if(klWords)klWords.value=bkNumberToWords(sum);
+ if(slWords)slWords.value=bkNumberToWords(totalQtyForWords);
  if(rows.some(function(r){return !r.ten||!r.dvt||r.sl<0||r.m3<0})){toast('Kiểm tra lại tên lâm sản, đơn vị tính, số lượng và khối lượng.');return false}
  if(!loai){toast('Vui lòng nhập tên loài/tên lâm sản.');document.getElementById('bkLoai').focus();return false}
  if(!nguon){toast('Vui lòng khai báo nguồn gốc lâm sản.');document.getElementById('bkNguonGoc').focus();return false}
