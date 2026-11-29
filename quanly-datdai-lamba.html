@@ -1446,10 +1446,12 @@ function doiChieu(soHD,ngay){
     var hitTh=th.hit?[{
       soHD:soHD, ngayHD:ngay,
       hoTen:(th.hit.hoTen||''),
-      hanhVi:th.hit.viPham||th.hit.ketQua||'Hợp đồng đã thu hồi',
+      hanhVi:th.hit.viPham||'Thông tin vi phạm được ghi nhận trong hồ sơ thu hồi hợp đồng',
+      ketQua:th.hit.ketQua||'',
       tinhTrang:th.msg,
       tieuKhu:'', phanTruong:'', diaChi:th.hit.diaDiem||'',
       soQĐ:th.soVB||th.hit.soQD||'', ngayQĐ:th.ngayVB||th.hit.ngayQD||'',
+      soToa:th.hit.soToa||'', ngayToa:th.hit.ngayToa||'', dienTich:th.hit.dienTich||'',
       ghiChu:th.hit.ghiChu||''
     }]:[];
     // Vẫn gom thêm bản ghi từ biểu VP nếu có
@@ -1462,7 +1464,7 @@ function doiChieu(soHD,ngay){
       }
     }
     if(!hits.length) hits=hitTh;
-    return{tt:'CO',hits:hits,msg:'Hợp đồng đã được thu hồi theo hồ sơ theo dõi của Ban Quản lý ('+th.msg+'); được xếp vào nhóm hồ sơ có vi phạm để phục vụ công tác rà soát, đối chiếu.'};
+    return{tt:'CO',hits:hits,msg:th.msg+'; hồ sơ được xếp vào nhóm có vi phạm để phục vụ công tác rà soát, đối chiếu.'};
   }
 
   if(!daTaiVP)return{tt:'CHUA',hits:[],msg:'Chưa tải được bảng vi phạm QLBVR'};
@@ -2359,7 +2361,7 @@ function buildBaoCaoHoHtml(h){
     var label=dc.tt==='CO'?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG CÓ VI PHẠM':'CHƯA ĐỦ DỮ LIỆU';
     body+='<h3>'+(i+1)+'. Hợp đồng số '+esc(x.so||'—')+' · ngày ký '+esc(x.ngay||'—')+'</h3>';
     body+='<p><b>Kết quả đối chiếu: '+label+'</b></p>';
-    if(th.tt==='THUHOI') body+='<p>'+esc(th.msg)+'. Theo dữ liệu theo dõi của Ban Quản lý, hợp đồng được xếp vào nhóm hồ sơ có vi phạm.</p>';
+    if(th.tt==='THUHOI') body+='<p>'+esc(th.msg)+'. Hồ sơ được xếp vào nhóm có vi phạm để phục vụ công tác rà soát, đối chiếu.</p>';
     else if(th.msg) body+='<p>'+esc(th.msg)+'</p>';
     if(dc.hits&&dc.hits.length){
       dc.hits.forEach(function(v,j){
@@ -2462,12 +2464,12 @@ function buildBaoCaoHDHtml(c){
 
   h+='<h2>II. ĐỐI CHIẾU VI PHẠM QLBVR</h2>';
   h+='<p><b>'+(/CO/.test(dc.tt)?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG CÓ VI PHẠM':'CHƯA ĐỦ DỮ LIỆU')+'</b></p>';
-  if(th.tt==='THUHOI') h+='<p>'+esc(th.msg)+'. Theo dữ liệu theo dõi của Ban Quản lý, hợp đồng được xếp vào nhóm hồ sơ có vi phạm.</p>';
+  if(th.tt==='THUHOI') h+='<p>'+esc(th.msg)+'. Hồ sơ được xếp vào nhóm có vi phạm để phục vụ công tác rà soát, đối chiếu.</p>';
   else h+='<p>'+esc(dc.msg)+'</p>';
   if(dc.hits&&dc.hits.length){
-    h+='<table><tr><th>STT</th><th>Hộ</th><th>Đối tượng</th><th>Hành vi / nội dung</th><th>Tình trạng</th><th>Địa chỉ</th></tr>';
+    h+='<table><tr><th>STT</th><th>Hộ/đối tượng</th><th>Vị trí</th><th>Hành vi vi phạm</th><th>Cơ quan thụ lý</th><th>Văn bản xử lý</th><th>Kết quả xử lý</th><th>Tình trạng/ghi chú</th></tr>';
     dc.hits.slice(0,30).forEach(function(v,i){
-      h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.hoTen||'—')+'</td><td>'+esc(v.doiTuong||'—')+'</td><td>'+esc(v.hanhVi||v.viPham||moTaVPHitText(v))+'</td><td>'+esc([v.tinhTrang,v.ketQua].filter(Boolean).join(' · ')||'—')+'</td><td>'+esc(v.diaChi||v.diaDiem||formatViTriVP(v)||'—')+'</td></tr>';
+      h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.hoTen||v.doiTuong||'—')+'</td><td>'+esc(v.diaChi||v.diaDiem||formatViTriVP(v)||'—')+'</td><td>'+esc(v.hanhVi||v.viPham||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.tinhTrang,v.soToa,v.ngayToa,v.ghiChu].filter(Boolean).join(' · ')||'—')+'</td></tr>';
     });
     h+='</table>';
   }
