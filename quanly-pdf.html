@@ -1485,7 +1485,7 @@ async function utilLockPdf(){
   if(user===owner){toast('Nên đặt hai mật khẩu khác nhau');return;}
   setProg(15);
   try{
-    var input='/input.pdf',output='/locked.pdf',args=['--encrypt',user,owner,'256','--print='+document.getElementById('lockPrint').value,'--modify='+document.getElementById('lockModify').value,'--extract=n','--',input,output];
+    var input='/input.pdf',output='/locked.pdf',args=[input,'--encrypt',user,owner,'256','--print='+document.getElementById('lockPrint').value,'--modify='+document.getElementById('lockModify').value,'--extract=n','--',output];
     var bytes=await qpdfProcess(args,fileUtil.bytes,input,output);await utilSavePdf(bytes,'-da-khoa');
     document.getElementById('lockUser').value='';document.getElementById('lockOwner').value='';
   }catch(e){toast('Không khóa được PDF: '+(e.message||e));}setProg(null);
@@ -1493,14 +1493,14 @@ async function utilLockPdf(){
 async function utilUnlockPdf(){
   if(!utilNeedFile())return;var pw=document.getElementById('unlockPassword').value;if(!pw){toast('Nhập mật khẩu PDF');return;}setProg(15);
   try{
-    var input='/input.pdf',output='/unlocked.pdf',bytes=await qpdfProcess(['--password='+pw,input,'--decrypt',output],fileUtil.bytes,input,output);
+    var input='/input.pdf',output='/unlocked.pdf',bytes=await qpdfProcess([input,'--password='+pw,'--decrypt',output],fileUtil.bytes,input,output);
     await utilSavePdf(bytes,'-da-mo-khoa');document.getElementById('unlockPassword').value='';
   }catch(e){toast('Không mở khóa được. Kiểm tra mật khẩu và thử lại. '+(e.message||e));}setProg(null);
 }
 async function utilCompressPdf(){
   if(!utilNeedFile())return;setProg(15);
   try{
-    var input='/input.pdf',output='/compressed.pdf',bytes=await qpdfProcess(['--object-streams=generate','--compress-streams=y','--recompress-flate','--compression-level=9',input,output],fileUtil.bytes,input,output);
+    var input='/input.pdf',output='/compressed.pdf',bytes=await qpdfProcess([input,'--object-streams=generate','--compress-streams=y','--recompress-flate','--compression-level=9',output],fileUtil.bytes,input,output);
     var before=fileUtil.size,after=bytes.byteLength;
     await utilSavePdf(bytes,'-nen');
     if(after>=before){toast('Đã tạo bản PDF tối ưu cấu trúc nhưng dung lượng không giảm. Tài liệu có thể chủ yếu là ảnh đã nén sẵn.');}
