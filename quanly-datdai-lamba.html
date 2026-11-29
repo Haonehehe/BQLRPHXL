@@ -1305,7 +1305,8 @@ function docVP(table){
       ngayVP:ngayVP,hanhVi:hanhVi,hanhViChiTiet:hanhViChiTiet,coQuan:coQuan,
       vanBan:vanBan,ngayVB:ngayVB,ketQua:ketQua,ketQuaPhapLy:ketQuaPhapLy,
       tinhTrang:tinhTrang,khacPhuc:khacPhuc,ghiChu:ghiChu,
-      dienTich:dienTichHa||dienTichM2,dienTichM2:dienTichM2,dienTichHa:dienTichHa,
+      // Giữ riêng hai đơn vị gốc; tuyệt đối không gán m² vào trường ha.
+      dienTich:'',dienTichM2:dienTichM2,dienTichHa:dienTichHa,
       loaiCay:loaiCay,namTrong:namTrong,soLuong:soLuong,khoiLuongM3:khoiLuongM3,
       tieuKhu:tieuKhu,phanTruong:phanTruong,blob:blob.toLowerCase(),rowIndex:i
     });
@@ -1376,6 +1377,22 @@ function danhSachVuVPHopDong(hits){
   });
   return out;
 }
+function dienTichHienThiVP(v){
+  if(!v)return '';
+  var hv=stripVN([v.hanhVi||'',v.hanhViChiTiet||'',v.loaiCay||''].join(' '));
+  // Xây dựng, đào múc hồ/giếng, công trình: diện tích tính bằng m².
+  var nhomM2=/(xay dung|dao muc|ao|ho nuoc|dao ho|gieng|cong trinh|san lap|nen mong)/.test(hv);
+  // Khai thác/chặt hạ cây trồng (Điều, Keo lai, Cao su...): diện tích tính bằng ha.
+  var nhomHa=/(khai thac|chat ha|don ha|thu hoach|cay dieu|dieu|keo lai|cao su|cay trong)/.test(hv);
+  var m2=String(v.dienTichM2||'').trim(),ha=String(v.dienTichHa||'').trim();
+  if(nhomM2)return m2?m2+' m²':'';
+  if(nhomHa)return ha?ha+' ha':'';
+  // Hành vi chưa phân loại được: giữ nguyên từng trường và đơn vị, không suy diễn.
+  var ds=[];
+  if(m2)ds.push(m2+' m²');
+  if(ha)ds.push(ha+' ha');
+  return ds.join('; ');
+}
 function tomTatVPHopDongHtml(hits,tenHo){
   var ds=danhSachVuVPHopDong(hits);
   if(!ds.length)return '<p>Chưa có bản ghi vi phạm chi tiết khớp đồng thời số hợp đồng và ngày ký trong nguồn QLBVR đã tải.</p>';
@@ -1389,9 +1406,8 @@ function tomTatVPHopDongHtml(hits,tenHo){
     if(v.loaiCay)thietHai.push('loài cây '+v.loaiCay+(v.namTrong?' (năm trồng '+v.namTrong+')':''));
     if(v.soLuong)thietHai.push(v.soLuong+' cây');
     if(v.khoiLuongM3)thietHai.push(v.khoiLuongM3+' m³');
-    if(v.dienTichM2)thietHai.push(v.dienTichM2+' m²');
-    if(v.dienTichHa)thietHai.push(v.dienTichHa+' ha');
-    if(!thietHai.length&&v.dienTich)thietHai.push(String(v.dienTich));
+    var dtVP=dienTichHienThiVP(v);
+    if(dtVP)thietHai.push('diện tích vi phạm '+dtVP);
     var viTri=formatViTriVP(v)||v.diaChi||v.diaDiem||'';
     h+='<li style="margin:0 0 8px"><b>Vụ '+(i+1)+(nam?' (năm '+nam+')':' (chưa xác định năm)')+':</b> Hộ vi phạm: <b>'+esc(ho)+'</b>; hành vi: '+esc(hanhVi)+'. Đối tượng thực hiện: '+esc(doiTuong)+'. Thiệt hại: '+esc(thietHai.join(', ')||'Chưa có số liệu thiệt hại trong biểu nguồn')+'.';
     if(viTri)h+=' Vị trí: '+esc(viTri)+'.';
@@ -1432,7 +1448,8 @@ function moTaVPHit(v){
   if(v.khacPhuc) lines.push('<b>Khắc phục hậu quả:</b> '+esc(v.khacPhuc));
   if(v.soQĐ||v.ngayQĐ) lines.push('<b>QĐ/TB:</b> '+esc([v.soQĐ,v.ngayQĐ].filter(Boolean).join(' · ')));
   if(v.soToa||v.ngayToa) lines.push('<b>Tòa án:</b> '+esc([v.soToa,v.ngayToa].filter(Boolean).join(' · ')));
-  if(v.dienTich) lines.push('<b>Diện tích liên quan:</b> '+esc(String(v.dienTich))+(String(v.dienTich).indexOf('ha')>=0?'':' ha'));
+  var dtVP=dienTichHienThiVP(v);
+  if(dtVP) lines.push('<b>Diện tích vi phạm:</b> '+esc(dtVP));
   if(v._source) lines.push('<b>Nguồn dữ liệu:</b> '+esc(v._source));
   lines.push('<b>HĐ khớp:</b> '+esc(v.soHD||'—')+' · '+esc(v.ngayHD||'—'));
   if(v.ghiChu) lines.push('<b>Ghi chú/kết luận:</b> '+esc(v.ghiChu));
