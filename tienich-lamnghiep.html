@@ -166,7 +166,7 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
 .guide-launch{margin-left:auto;background:#ecfdf5;color:#047857;border-color:#a7f3d0}
 @media(max-width:720px){.guide-compact.guide-visible{width:calc(100vw - 16px);max-height:88vh;padding:11px}.guide-launch{margin-left:0}}
 
-</style>
+ .req-star{color:#dc2626;font-weight:900;font-size:14px}.req-note{color:#b91c1c;font-size:11px;font-weight:700;margin:6px 0 10px}\n</style>
 </head>
 <body data-bqlrph-module="lamnghiep">
 <div class="top"><div class="wrap top-in">
@@ -278,7 +278,7 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
     <h2>Bảng kê lâm sản</h2>
     <div class="sec-note"><b>Cách làm:</b> Nhập thông tin chủ lâm sản và từng loại lâm sản; có thể lấy số liệu từ bảng tính m³. Trước khi xuất, rà soát bên mua/nhận chuyển giao, nguồn gốc, số lượng, khối lượng và thông tin vận chuyển. Theo mẫu hiện hành, bảng kê có các mục thông tin chủ lâm sản, bên nhận chuyển giao, nguồn gốc, lô khai thác và phần bảng kê chi tiết khi thuộc trường hợp phải lập.</div>
     <p class="sub">Hỗ trợ nhập dữ liệu bảng kê. Mẫu số 01 hiện hành được thay thế theo Phụ lục VIII Thông tư 84/2025/TT-BNNMT; rà soát nội dung và biểu mẫu trước khi sử dụng.</p>
-    <h3>Thông tin lập bảng kê</h3><div class="grid2">
+    <h3>Thông tin lập bảng kê</h3><p class="req-note">Dấu <span class="req-star">*</span> là thông tin bắt buộc để xuất Bảng kê. Các trường ghi “nếu có” chỉ nhập khi phát sinh.</p><div class="grid2">
       <div class="field"><label>Số bảng kê (1)</label><input id="bkSo" placeholder="001/2026/BKLS"></div>
       <div class="field"><label>Tờ số (2)</label><input id="bkTo" value="1"></div>
       <div class="field"><label>Tổng số tờ</label><input id="bkTongTo" value="1"></div>
@@ -295,7 +295,7 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
     <h3>3. Thông tin về lâm sản</h3><div class="grid2">
       <div class="field"><label>Tên loài (khoa học/tiếng Việt/thương mại)</label><input id="bkLoai"></div><div class="field"><label>Nhóm loài (TT/IA/IIA/IB/IIB/PL CITES)</label><input id="bkNhom" value="TT"></div>
       <div class="field"><label>Nguồn gốc (7)</label><textarea id="bkNguonGoc"></textarea></div><div class="field"><label>Mã HS (nếu xuất/nhập khẩu)</label><input id="bkHS"></div>
-      <div class="field"><label>Giá trị (nếu có)</label><input id="bkGiaTri"></div><div class="field"><label>Khối lượng bằng chữ</label><input id="bkKLChu"></div><div class="field"><label>Số lượng bằng chữ</label><input id="bkSLChu"></div><div class="field"><label>Đơn vị tính số lượng</label><input id="bkDVTSoLuong" placeholder="lóng, khúc, thanh, cây..."></div>
+      <div class="field"><label>Giá trị (nếu có)</label><input id="bkGiaTri"></div><div class="field"><label>Khối lượng bằng chữ</label><input id="bkKLChu"></div><div class="field"><label>Số lượng bằng chữ</label><input id="bkSLChu"></div><div class="field"><label>Đơn vị tính khối lượng/trọng lượng</label><input id="bkDVTKhoiLuong" value="m³" placeholder="m³, kg, ster, lít..."></div><div class="field"><label>Đơn vị tính số lượng</label><input id="bkDVTSoLuong" placeholder="lóng, khúc, thanh, cây..."></div>
       <div class="field"><label>Thông tin lô khai thác (8)</label><textarea id="bkLoKhaiThac"></textarea></div><div class="field"><label>Thông tin khác</label><textarea id="bkKhac"></textarea></div></div>
     <h3>5. Thông tin vận chuyển (nếu có)</h3><div class="grid2">
       <div class="field"><label>Biển kiểm soát / số hiệu phương tiện</label><input id="bkPhuongTien"></div><div class="field"><label>Thời gian vận chuyển (ngày)</label><input id="bkSoNgayVC"></div>
@@ -494,20 +494,16 @@ function showTab(btn){document.querySelectorAll('.tab').forEach(function(t){t.cl
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 var _pdf=false;
 function downloadText(fn,text,mime){
- if(_pdf&&/\.doc$/i.test(fn)){
-  var w=window.open('','_blank');
-  if(!w){toast('Trình duyệt đang chặn cửa sổ in. Cho phép cửa sổ bật lên rồi thử lại.');return false}
-  w.document.open();w.document.write(text);w.document.close();w.focus();
-  setTimeout(function(){try{w.print()}catch(e){toast('Không mở được hộp thoại in')}},700);return true;
- }
  try{
-  var blob=new Blob(['\ufeff',text],{type:mime||'application/msword'});
+  var blob=new Blob(['\\ufeff',text],{type:mime||'application/msword;charset=utf-8'});
+  if(window.navigator&&window.navigator.msSaveOrOpenBlob){window.navigator.msSaveOrOpenBlob(blob,fn);return true}
   var url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=fn;a.style.display='none';document.body.appendChild(a);
-  a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},10000);return true;
- }catch(e){
-  toast('Không tạo được tệp tải xuống: '+(e.message||e));return false;
- }
+  a.style.display='none';a.href=url;a.setAttribute('download',fn);
+  document.body.appendChild(a);
+  if(typeof a.download==='undefined'){window.open(url,'_blank')}else{a.click()}
+  setTimeout(function(){if(a.parentNode)a.parentNode.removeChild(a);URL.revokeObjectURL(url)},15000);
+  return true;
+ }catch(e){console.error('downloadText:',e);toast('Lỗi tạo tệp Word: '+(e&&e.message?e.message:String(e)));return false}
 }
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function previewImg(input,boxId){var box=document.getElementById(boxId);if(!input.files||!input.files[0])return;var r=new FileReader();r.onload=function(){box.innerHTML='<img src="'+r.result+'" alt="">';box.dataset.src=r.result};r.readAsDataURL(input.files[0])}
@@ -658,14 +654,21 @@ function bkAddFromM3(){var rows=m3Rows();if(!rows.length){toast('Chưa có dòng
 function bkData(){return[...document.querySelectorAll('#bkBody tr')].map(function(tr){return{ten:tr.querySelector('.bk-ten').value.trim(),qc:tr.querySelector('.bk-qc').value.trim(),dvt:tr.querySelector('.bk-dvt').value.trim(),sl:parseFloat(tr.querySelector('.bk-sl').value)||0,m3:parseFloat(tr.querySelector('.bk-m3').value)||0,gc:tr.querySelector('.bk-gc').value.trim(),maNhan:tr.querySelector('.bk-maNhan')?.value.trim()||'',tenAnh:tr.querySelector('.bk-tenAnh')?.value.trim()||'',tenKhoaHoc:tr.querySelector('.bk-tenKH')?.value.trim()||'',nhomLoai:tr.querySelector('.bk-nhomLoai')?.value.trim()||'',dai:tr.querySelector('.bk-dai')?.value.trim()||'',rong:tr.querySelector('.bk-rong')?.value.trim()||'',dkDay:tr.querySelector('.bk-dkDay')?.value.trim()||''}}).filter(function(r){return r.ten||r.qc||r.gc||r.maNhan||r.tenAnh||r.tenKhoaHoc||r.nhomLoai||r.dai||r.rong||r.dkDay}).map(function(r,i){r.stt=i+1;return r})}
 function bkMakeQR(){
  if(typeof QRCode==='undefined'){toast('Thư viện tạo QR chưa tải được. Kiểm tra kết nối Internet rồi tải lại trang.');return false}
- var p={mau:"Mẫu số 01 Phụ lục VIII TT84/2025/TT-BNNMT",so:vget('bkSo'),ngay:vget('bkNgay'),chu:{loai:vget('bkChuLoai'),ten:vget('bkChu'),giayTo:vget('bkCccd'),diaChi:vget('bkDiaChi')},benNhan:{loai:vget('bkBenLoai'),ten:vget('bkBenTen'),giayTo:vget('bkBenGiayTo')},hoSoLienKeTruoc:vget('bkQRHoSo'),phuongAnKhaiThac:vget('bkQRPhuongAn'),nguonGoc:vget('bkNguonGoc'),chiTiet:bkData().map(r=>({ten:r.ten,quyCach:r.qc,soLuong:r.sl,donVi:r.dvt,khoiLuong:r.m3}))};
+ try{
+ var p={mau:"Mẫu số 01 Phụ lục VIII TT84/2025/TT-BNNMT",so:vget('bkSo'),ngay:vget('bkNgay'),chu:{loai:vget('bkChuLoai'),ten:vget('bkChu'),giayTo:vget('bkCccd'),diaChi:vget('bkDiaChi')},benNhan:{loai:vget('bkBenLoai'),ten:vget('bkBenTen'),giayTo:vget('bkBenGiayTo')},hoSoLienKeTruoc:vget('bkQRHoSo'),phuongAnKhaiThac:vget('bkQRPhuongAn'),nguonGoc:vget('bkNguonGoc'),donViKhoiLuong:vget('bkDVTKhoiLuong'),donViSoLuong:vget('bkDVTSoLuong'),chiTiet:bkData().map(r=>({ten:r.ten,quyCach:r.qc,soLuong:r.sl,donVi:r.dvt,khoiLuong:r.m3,tenKhoaHoc:r.tenKhoaHoc,nhomLoai:r.nhomLoai}))};
  var t=JSON.stringify(p);if(t.length>2800){toast('QR quá nhiều dữ liệu; rút gọn mô tả');return false}
- var box=document.getElementById('qrBox');box.style.display='inline-block';box.innerHTML='';new QRCode(box,{text:t,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});box.dataset.payload=t;return true;
+ var box=document.getElementById('qrBox');if(!box)throw new Error('Không tìm thấy vùng hiển thị QR');
+ box.style.display='inline-block';box.innerHTML='';
+ new QRCode(box,{text:t,width:180,height:180,correctLevel:QRCode.CorrectLevel&&QRCode.CorrectLevel.M?QRCode.CorrectLevel.M:1});
+ box.dataset.payload=t;
+ if(!box.querySelector('canvas')&&!box.querySelector('img'))throw new Error('Thư viện QR không tạo được ảnh');
+ return true;
+ }catch(e){console.error('bkMakeQR:',e);toast('Lỗi tạo mã QR: '+(e&&e.message?e.message:String(e)));return false}
 }
 function vget(id){var e=document.getElementById(id);return e?e.value:''}
 
 function bkExportExcel(){var meta=[[(getAgency().cqbh||'CƠ QUAN BAN HÀNH')],['BẢNG KÊ LÂM SẢN'],['Chủ lâm sản',document.getElementById('bkChu').value],['CCCD/MST',document.getElementById('bkCccd').value],['Địa chỉ',document.getElementById('bkDiaChi').value],['Vị trí',document.getElementById('bkNguonGoc').value],['Ngày',document.getElementById('bkNgay').value||todayStr()],[]];var rows=bkData().map(function(r){return[r.stt,r.ten,r.qc,r.dvt,r.sl,r.m3,r.gc]});var aoa=meta.concat([['TT','Tên lâm sản','Quy cách','ĐVT','SL','m³','Ghi chú']],rows);aoa.push([]);aoa.push(['Tổng m³','','','','',bkSum(),'']);var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:22},{wch:18},{wch:8},{wch:10},{wch:10},{wch:18}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}},{s:{r:1,c:0},e:{r:1,c:6}}];var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bảng kê');XLSX.writeFile(wb,'Bang_ke_lam_san_'+todayStr()+'.xlsx');toast('Đã xuất Excel bảng kê')}
-function bkExportWord(){
+function bkExportWordCore(){
  var rows=bkData(),sum=bkSum(),ngay=vget('bkNgay')||todayStr();
  var chu=vget('bkChu').trim(),loai=vget('bkLoai').trim(),nguon=vget('bkNguonGoc').trim();
  var needDetail=!!document.getElementById('bkCanChiTiet').checked;
@@ -674,6 +677,8 @@ function bkExportWord(){
  if(needDetail&&detailType!=='go'){toast('Loại phụ lục đã chọn chưa có đủ trường dữ liệu chuyên biệt. Hiện tại chỉ xuất đúng cấu trúc phụ lục gỗ nguyên liệu; vui lòng chọn “Gỗ nguyên liệu” hoặc bỏ chọn phụ lục.');return false}
  var org=vget('bkChuLoai')==='tochuc';
  var buyerPresent=!!(vget('bkBenTen').trim()||vget('bkBenGiayTo').trim()||vget('bkBenDiaChi').trim());
+ var requiredFields=[['bkSo','Số bảng kê'],['bkChu','Tên chủ lâm sản'],['bkCccd','Số giấy tờ/MST'],['bkDiaChi','Địa chỉ chủ lâm sản'],['bkLoai','Tên loài/tên lâm sản'],['bkNhom','Nhóm loài'],['bkNguonGoc','Nguồn gốc'],['bkDVTKhoiLuong','Đơn vị khối lượng/trọng lượng'],['bkKLChu','Khối lượng/trọng lượng bằng chữ'],['bkDVTSoLuong','Đơn vị tính số lượng'],['bkSLChu','Số lượng bằng chữ']];
+ for(var k=0;k<requiredFields.length;k++){var el=document.getElementById(requiredFields[k][0]);if(!el||!String(el.value||'').trim()){toast('Vui lòng nhập: '+requiredFields[k][1]);if(el)el.focus();return false}}
  if(!chu){toast('Vui lòng nhập tên chủ lâm sản.');document.getElementById('bkChu').focus();return false}
  if(!rows.length){toast('Vui lòng nhập ít nhất một dòng lâm sản có tên.');return false}
  if(rows.some(function(r){return !r.ten||!r.dvt||r.sl<0||r.m3<0})){toast('Kiểm tra lại tên lâm sản, đơn vị tính, số lượng và khối lượng.');return false}
@@ -705,7 +710,7 @@ function bkExportWord(){
  var productBlock='<p><b>3. Thông tin về lâm sản:</b><br>- Tên loài (tên khoa học, tên tiếng Việt hoặc tên thương mại): '+p('bkLoai')+
  '<br>- Nhóm loài: '+p('bkNhom')+'<br>- Nguồn gốc (7): '+p('bkNguonGoc')+
  (p('bkHS')?'<br>- Mã HS: '+p('bkHS'):'')+(p('bkGiaTri')?'<br>- Giá trị: '+p('bkGiaTri'):'')+
- '<br>- Khối lượng/trọng lượng (bằng số và chữ): '+sum.toFixed(3)+' m³; bằng chữ: '+p('bkKLChu')+'; đơn vị tính: m³'+
+ '<br>- Khối lượng/trọng lượng (bằng số và chữ): '+sum.toFixed(3)+' '+p('bkDVTKhoiLuong')+'; bằng chữ: '+p('bkKLChu')+'; đơn vị tính: '+p('bkDVTKhoiLuong')+
  '<br>- Số lượng (bằng số và chữ): '+rows.reduce(function(a,r){return a+r.sl},0)+'; bằng chữ: '+p('bkSLChu')+'; đơn vị tính: '+p('bkDVTSoLuong')+
  (p('bkLoKhaiThac')?'<br>- Thông tin về lô khai thác (8): '+p('bkLoKhaiThac'):'')+
  (p('bkKhac')?'<br>- Thông tin khác có liên quan: '+p('bkKhac'):'')+'</p>';
@@ -730,6 +735,11 @@ function bkExportWord(){
  if(ok!==false)toast(_pdf?'Đã mở bản in — chọn Lưu thành PDF':'Đã tạo và tải Bảng kê lâm sản (Word)');
  return ok;
 }
+function bkExportWord(){
+ try{return bkExportWordCore()}
+ catch(e){console.error('Bảng kê lâm sản - lỗi xuất Word:',e);toast('Chưa xuất được Word: '+(e&&e.message?e.message:String(e)));return false}
+}
+
 
 /* ===== Phương án ===== */
 function paGPS(){if(!navigator.geolocation){toast('Không hỗ trợ GPS');return}navigator.geolocation.getCurrentPosition(function(pos){document.getElementById('paLat').value=pos.coords.latitude;document.getElementById('paLng').value=pos.coords.longitude;paUpdateCoord();toast('Đã lấy vị trí')},function(){toast('Không lấy được GPS')},{enableHighAccuracy:true,timeout:12000})}
@@ -789,7 +799,7 @@ function collectIds(ids){var o={};ids.forEach(function(id){var el=document.getEl
 function applyIds(o){Object.keys(o||{}).forEach(function(id){var el=document.getElementById(id);if(el)el.value=o[id]})}
 function saveDraft(kind){
   var data={};
-  if(kind==='bangke'){data.meta=collectIds(['bkSo','bkTo','bkTongTo','bkChuLoai','bkChu','bkCccd','bkDiaChi','bkSdt','bkEmail','bkBenLoai','bkBenTen','bkBenGiayTo','bkBenDiaChi','bkBenSdt','bkBenEmail','bkLoai','bkNhom','bkNguonGoc','bkHS','bkGiaTri','bkKLChu','bkSLChu','bkDVTSoLuong','bkLoKhaiThac','bkKhac','bkPhuongTien','bkSoNgayVC','bkTuNgayVC','bkDenNgayVC','bkTu','bkDen','bkHoSoKem','bkQRHoSo','bkQRPhuongAn','bkCanChiTiet','bkCanXacNhan','bkLoaiChiTiet','bkNgay']);data.rows=bkData()}
+  if(kind==='bangke'){data.meta=collectIds(['bkSo','bkTo','bkTongTo','bkChuLoai','bkChu','bkCccd','bkDiaChi','bkSdt','bkEmail','bkBenLoai','bkBenTen','bkBenGiayTo','bkBenDiaChi','bkBenSdt','bkBenEmail','bkLoai','bkNhom','bkNguonGoc','bkHS','bkGiaTri','bkKLChu','bkSLChu','bkDVTSoLuong','bkDVTKhoiLuong','bkLoKhaiThac','bkKhac','bkPhuongTien','bkSoNgayVC','bkTuNgayVC','bkDenNgayVC','bkTu','bkDen','bkHoSoKem','bkQRHoSo','bkQRPhuongAn','bkCanChiTiet','bkCanXacNhan','bkLoaiChiTiet','bkNgay']);data.rows=bkData()}
   else if(kind==='phuongan'){data.meta=collectIds(['paLoai','paChu','paId','paNgayCap','paNoiCap','paThuongTru','paSdt','paEmail','paDoiTuong','paLoaiCay','paNamTrong','paNguonVon','paThon','paXa','paTinh','paTieuKhu','paKhoanh','paLo','paDienTich','paSanLuong','paThoiGian','paPhuongThuc','paLat','paLng','paLon0','paNoiDung'])}
   else if(kind==='bienban'){data.meta=collectIds(['bbSo','bbNgay','bbDiaDiem','bbChu','bbToTruong','bbThanhVien','bbHoSo','bbThucTe','bbKetLuan'])}
   try{localStorage.setItem('bqlrph_ln_'+kind,JSON.stringify(data));toast('Đã lưu hồ sơ trên máy')}catch(e){toast('Không lưu được')}
@@ -859,6 +869,11 @@ function paMarkerSync(){var la=parseFloat(document.getElementById('paLat').value
 /* init */
 try{loadAgencyCfg()}catch(e){}
 document.getElementById('bkNgay').value=todayStr();
+function bkSetupRequired(){
+ var ids=['bkSo','bkNgay','bkChu','bkCccd','bkDiaChi','bkLoai','bkNhom','bkNguonGoc','bkDVTKhoiLuong','bkKLChu','bkDVTSoLuong','bkSLChu'];
+ ids.forEach(function(id){var el=document.getElementById(id);if(!el)return;el.required=true;var label=el.closest('.field')&&el.closest('.field').querySelector('label');if(label&&!label.querySelector('.req-star'))label.insertAdjacentHTML('beforeend',' <span class="req-star" title="Trường bắt buộc">*</span>')});
+}
+bkSetupRequired();
 document.getElementById('bbNgay').value=todayStr();
 tdRenderLabels();
 m3AddRow();
