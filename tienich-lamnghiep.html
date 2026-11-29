@@ -297,7 +297,11 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
       <div class="field"><label>Nguồn gốc (7) <span class="req-star">*</span></label><textarea id="bkNguonGoc" placeholder="Ví dụ: Bảng kê lâm sản sau khai thác số…, ngày…; Quyết định phê duyệt phương án số…, ngày… (nếu thuộc trường hợp phải phê duyệt)."></textarea><small class="hint">Ghi rõ nguồn gốc của từng loại lâm sản và số, ngày chứng từ liên quan. Không chỉ ghi chung chung “gỗ rừng trồng” hoặc “mua lại”.</small></div><div class="field"><label>Mã HS (nếu xuất/nhập khẩu)</label><input id="bkHS"></div>
       <div class="field"><label>Giá trị (nếu có)</label><input id="bkGiaTri"></div><div class="field"><label>Khối lượng bằng chữ</label><input id="bkKLChu"></div><div class="field"><label>Số lượng bằng chữ</label><input id="bkSLChu"></div><div class="field"><label>Đơn vị tính khối lượng/trọng lượng</label><input id="bkDVTKhoiLuong" value="m³" placeholder="m³, kg, ster, lít..."></div><div class="field"><label>Đơn vị tính số lượng</label><input id="bkDVTSoLuong" placeholder="lóng, khúc, thanh, cây..."></div>
       <div class="field"><label>Thông tin lô khai thác (8)</label><textarea id="bkLoKhaiThac" placeholder="Mã số rừng trồng (nếu đã được cấp); tọa độ kinh độ, vĩ độ lô khai thác theo phương án."></textarea><small class="hint">Áp dụng khi lâm sản có nguồn gốc khai thác trong nước; ghi mã số rừng trồng nếu đã được cấp và thông tin tọa độ theo phương án khai thác.</small></div><div class="field"><label>Thông tin khác</label><textarea id="bkKhac"></textarea></div></div>
-    <h3>5. Thông tin vận chuyển (nếu có)</h3><p class="hint">Chỉ khai khi có vận chuyển. Ghi đúng biển số/số hiệu phương tiện, thời gian và địa điểm đi – đến theo thực tế.</p><div class="grid2">
+<h3>4. Bảng kê chi tiết (chỉ lập khi thuộc trường hợp phải lập)</h3><p class="hint">Không phải mọi bảng kê đều phải có phụ lục chi tiết. Theo Mẫu số 01, phải lập chi tiết đối với các nhóm lâm sản được quy định; riêng gỗ rừng trồng được ghi tổng hợp chung số lượng, khối lượng. Chỉ bật mục này khi đúng đối tượng phải lập.</p>
+    <div class="grid2"><div class="field"><label><input type="checkbox" id="bkCanChiTiet" style="width:auto;height:auto"> Lập bảng kê chi tiết kèm theo</label></div>
+    <div class="field"><label>Loại bảng kê chi tiết</label><select id="bkLoaiChiTiet"><option value="go">Gỗ nguyên liệu</option><option value="spgo" disabled>Sản phẩm gỗ (chưa hỗ trợ)</option><option value="cay" disabled>Cây thân gỗ (chưa hỗ trợ)</option><option value="dongvat" disabled>Động vật rừng (chưa hỗ trợ)</option><option value="spdongvat" disabled>Sản phẩm động vật (chưa hỗ trợ)</option></select></div></div>
+    <p class="hint">Hiện công cụ chỉ xuất được bảng chi tiết gỗ nguyên liệu. Các lựa chọn sản phẩm gỗ, cây thân gỗ, động vật và sản phẩm động vật chưa được hỗ trợ xuất đúng cấu trúc; không chọn các loại này để lập hồ sơ chính thức cho đến khi có bản cập nhật tương ứng.</p>
+        <h3>5. Thông tin vận chuyển (nếu có)</h3><p class="hint">Chỉ khai khi có vận chuyển. Ghi đúng biển số/số hiệu phương tiện, thời gian và địa điểm đi – đến theo thực tế.</p><div class="grid2">
       <div class="field"><label>Biển kiểm soát / số hiệu phương tiện</label><input id="bkPhuongTien"></div><div class="field"><label>Thời gian vận chuyển (ngày)</label><input id="bkSoNgayVC"></div>
       <div class="field"><label>Từ ngày</label><input type="date" id="bkTuNgayVC"></div><div class="field"><label>Đến ngày</label><input type="date" id="bkDenNgayVC"></div><div class="field"><label>Vận chuyển từ</label><input id="bkTu"></div><div class="field"><label>Vận chuyển đến</label><input id="bkDen"></div></div>
     <h3>Thông tin xác nhận (khi thuộc trường hợp phải xác nhận)</h3><p class="hint">Chỉ chọn khi hồ sơ thuộc trường hợp phải có xác nhận theo quy định. Phần chữ ký, họ tên và đóng dấu của cơ quan có thẩm quyền để trống cho cơ quan thực hiện; người lập không tự ký thay.</p><div class="field"><label><input type="checkbox" id="bkCanXacNhan" style="width:auto;height:auto"> Bảng kê thuộc trường hợp cơ quan Kiểm lâm phải xác nhận</label></div>
@@ -309,10 +313,7 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
       <div class="photo-box" id="bkImg1">MT</div>
       <div class="photo-box" id="bkImg2">MS</div>
     </div>
-    <h3>4. Bảng kê chi tiết (chỉ lập khi thuộc trường hợp phải lập)</h3><p class="hint">Không phải mọi bảng kê đều phải có phụ lục chi tiết. Theo Mẫu số 01, phải lập chi tiết đối với các nhóm lâm sản được quy định; riêng gỗ rừng trồng được ghi tổng hợp chung số lượng, khối lượng. Chỉ bật mục này khi đúng đối tượng phải lập.</p>
-    <div class="grid2"><div class="field"><label><input type="checkbox" id="bkCanChiTiet" style="width:auto;height:auto"> Lập bảng kê chi tiết kèm theo</label></div>
-    <div class="field"><label>Loại bảng kê chi tiết</label><select id="bkLoaiChiTiet"><option value="go">Gỗ nguyên liệu</option><option value="spgo" disabled>Sản phẩm gỗ (chưa hỗ trợ)</option><option value="cay" disabled>Cây thân gỗ (chưa hỗ trợ)</option><option value="dongvat" disabled>Động vật rừng (chưa hỗ trợ)</option><option value="spdongvat" disabled>Sản phẩm động vật (chưa hỗ trợ)</option></select></div></div>
-    <p class="hint">Hiện công cụ chỉ xuất được bảng chi tiết gỗ nguyên liệu. Các lựa chọn sản phẩm gỗ, cây thân gỗ, động vật và sản phẩm động vật chưa được hỗ trợ xuất đúng cấu trúc; không chọn các loại này để lập hồ sơ chính thức cho đến khi có bản cập nhật tương ứng.</p>
+    
     <div class="toolbar">
       <button type="button" class="btn btn-g btn-sm" onclick="bkAddFromM3()"><i class="fa-solid fa-file-import"></i> Lấy từ bảng m³</button>
       <button type="button" class="btn btn-sm" onclick="bkAddRow()"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
@@ -700,7 +701,7 @@ function bkMakeQR(){
   var clean=function(x,max){return String(x||'').replace(/[^A-Za-z0-9._\\/-]/g,'').slice(0,max)};
   var payload={v:1,form:'BKLS01',so:clean(vget('bkSo'),24),ngay:clean(vget('bkNgay'),10),sl:qty,m3:Number(m3.toFixed(3)),hs:clean(vget('bkQRHoSo'),32),pa:clean(vget('bkQRPhuongAn'),32)};
   var t=JSON.stringify(payload);
-  if(t.length>160)throw new Error('Dữ liệu tóm tắt QR vượt giới hạn an toàn.');
+  if(t.length>300)throw new Error('Thông tin QR vượt giới hạn an toàn. Hãy rút gọn số hồ sơ hoặc số phương án.');
   box.style.display='inline-block';box.innerHTML='';
   box.dataset.payload=t;
   new QRCode(box,{text:t,width:220,height:220,correctLevel:QRCode.CorrectLevel&&QRCode.CorrectLevel.L!==undefined?QRCode.CorrectLevel.L:1});
@@ -923,7 +924,7 @@ function paMarkerSync(){var la=parseFloat(document.getElementById('paLat').value
 try{loadAgencyCfg()}catch(e){}
 document.getElementById('bkNgay').value=todayStr();
 function bkSetupRequired(){
- var ids=['bkSo','bkTo','bkTongTo','bkNgay','bkChu','bkCccd','bkDiaChi','bkLoai','bkNhom','bkNguonGoc','bkDVTKhoiLuong','bkKLChu','bkDVTSoLuong','bkSLChu'];
+ var ids=['bkSo','bkTo','bkTongTo','bkNgay','bkChu','bkCccd','bkDiaChi','bkLoai','bkNhom','bkNguonGoc','bkDVTKhoiLuong','bkDVTSoLuong'];
  ids.forEach(function(id){var el=document.getElementById(id);if(!el)return;el.required=true;var label=el.closest('.field')&&el.closest('.field').querySelector('label');if(label&&!label.querySelector('.req-star'))label.insertAdjacentHTML('beforeend',' <span class="req-star" title="Trường bắt buộc">*</span>')});
 }
 bkSetupRequired();
