@@ -501,8 +501,20 @@ function list_(data) {
   return { ok: true, users: users };
 }
 
+function logAdminAction_(admin, data, action, detail) {
+  appendLog_({
+    email: admin.email,
+    name: admin.name,
+    action: action,
+    module: 'admin',
+    detail: detail,
+    location: String(data.location || ''),
+    ua: String(data.ua || '')
+  });
+}
+
 function approve_(data) {
-  requireAdmin_(data);
+  var admin = requireAdmin_(data);
   var u = findUser_(data.email);
   if (!u) throw new Error('Không tìm thấy user');
   var perms = parsePerms_(data.perms);
@@ -511,39 +523,36 @@ function approve_(data) {
     perms: perms.join(','),
     approvedat: new Date().toISOString()
   });
-  appendLog_({
-    email: data.adminEmail || data.email || '',
-    name: '',
-    action: 'approve',
-    module: 'admin',
-    detail: 'Duyệt ' + u.email
-  });
+  logAdminAction_(admin, data, 'Duyệt tài khoản', 'Đã duyệt tài khoản: ' + u.email);
   return { ok: true };
 }
 
 function reject_(data) {
-  requireAdmin_(data);
+  var admin = requireAdmin_(data);
   var u = findUser_(data.email);
   if (!u) throw new Error('Không tìm thấy user');
   updateUserRow_(u, { status: 'rejected' });
+  logAdminAction_(admin, data, 'Từ chối tài khoản', 'Đã từ chối tài khoản: ' + u.email);
   return { ok: true };
 }
 
 function disable_(data) {
-  requireAdmin_(data);
+  var admin = requireAdmin_(data);
   var u = findUser_(data.email);
   if (!u) throw new Error('Không tìm thấy user');
   if (u.role === 'admin') throw new Error('Không khóa tài khoản admin');
   updateUserRow_(u, { status: 'disabled' });
+  logAdminAction_(admin, data, 'Khóa tài khoản', 'Đã khóa tài khoản: ' + u.email);
   return { ok: true };
 }
 
 function setPerms_(data) {
-  requireAdmin_(data);
+  var admin = requireAdmin_(data);
   var u = findUser_(data.email);
   if (!u) throw new Error('Không tìm thấy user');
   var perms = parsePerms_(data.perms);
   updateUserRow_(u, { perms: perms.join(',') });
+  logAdminAction_(admin, data, 'Cập nhật quyền', 'Cập nhật quyền truy cập cho ' + u.email + ': ' + perms.join(', '));
   return { ok: true };
 }
 
@@ -567,12 +576,13 @@ function changePass_(data) {
 }
 
 function resetPass_(data) {
-  requireAdmin_(data);
+  var admin = requireAdmin_(data);
   var u = findUser_(data.email);
   if (!u) throw new Error('Không tìm thấy user');
   var np = String(data.newPass || data.pass || '');
   if (np.length < 6) throw new Error('Mật khẩu mới tối thiểu 6 ký tự');
   updateUserRow_(u, { pass: hashForStore_(np) });
+  logAdminAction_(admin, data, 'Đặt lại mật khẩu', 'Đã đặt lại mật khẩu cho tài khoản: ' + u.email);
   return { ok: true };
 }
 
