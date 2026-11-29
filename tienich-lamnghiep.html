@@ -72,14 +72,6 @@ table.data .right{text-align:right}
 #qrBox{display:inline-block;padding:8px;background:#fff;border:1px solid var(--bd);border-radius:12px;margin-top:8px}
 .sec-note{font-size:11.5px;color:var(--mu);background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin:8px 0 12px;line-height:1.45}
 
-function toggleGuide(show){
-  var panel=document.getElementById('huongDanChung');
-  if(!panel)return;
-  panel.classList.toggle('guide-visible',!!show);
-  if(show){panel.scrollTop=0}
-}
-document.addEventListener('keydown',function(e){if(e.key==='Escape')toggleGuide(false)});
-
 /* ===== Hiệu ứng ===== */
 .hero{position:relative;margin:14px 0 0;border-radius:18px;overflow:hidden;border:1px solid var(--bd);box-shadow:var(--sh);height:150px;animation:fadeUp .6s both}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
@@ -467,6 +459,15 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
 <div class="toast" id="toast"></div>
 
 <script>
+function toggleGuide(show){
+  var panel=document.getElementById('huongDanChung');
+  if(!panel)return;
+  panel.open=!!show;
+  panel.classList.toggle('guide-visible',!!show);
+  if(show){panel.scrollTop=0}
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')toggleGuide(false)});
+
 (function(){try{var j=sessionStorage.getItem('bqlrph_session_v1')||localStorage.getItem('bqlrph_session_v1');var u=j&&JSON.parse(j);var ok=u&&(u.role==='admin'||String(u.perms||'').indexOf('lamnghiep')>=0);if(!ok&&location.protocol!=='file:')location.replace('menu.html')}catch(e){}})();
 const PI=3.14;
 function toast(m){var el=document.getElementById('toast');el.textContent=m;el.classList.add('on');clearTimeout(window._tt);window._tt=setTimeout(function(){el.classList.remove('on')},2200)}
