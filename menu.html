@@ -760,7 +760,7 @@ function loginUser(email, pass) {
   pass = String(pass || '');
 
   if (useCloud()) {
-    return apiCall({ action: 'login', email: email, pass: pass }).then(function (res) {
+    return apiCall({ action: 'login', email: email, pass: pass, location: location.pathname + ' · ' + document.title, ua: navigator.userAgent }).then(function (res) {
       if (!res.ok) throw new Error(res.error || 'Đăng nhập thất bại');
       var u = res.user;
       var sess = {
@@ -770,7 +770,6 @@ function loginUser(email, pass) {
         _pass: pass
       };
       setSession(sess);
-      try { if (window.BQLRPHLog) BQLRPHLog.action('auth', 'login', u.email); } catch (e) {}
       return sess;
     });
   }
