@@ -672,7 +672,11 @@ function bkNumberToWords(value){
 }
 function bkAddFromM3(){
  var rows=m3Rows();if(!rows.length){toast('Chưa có dòng ở bảng m³');return false}
- rows.forEach(function(r){bkAddRow({ten:r.name||'Gỗ tròn',qc:(r.mode==='c'?'Vanh ':'ĐK ')+r.size+' cm × '+r.len+' m',dvt:'m³',sl:r.qty,m3:r.total})});
+ rows.forEach(function(r){
+  var d=Number(r.dCm||0),len=Number(r.len||0);
+  var note=r.mode==='c'?'Số đo ban đầu: chu vi (vành) '+r.size+' cm; đường kính quy đổi '+d.toFixed(1)+' cm.':'';
+  bkAddRow({ten:r.name||'Gỗ tròn',qc:'Đường kính '+d.toFixed(1)+' cm × dài '+len.toFixed(2)+' m',dvt:'m³',sl:r.qty,m3:r.total,gc:note,dai:len.toFixed(2)+' m',dkDay:d.toFixed(1)+' cm'});
+ });
  var totalQty=rows.reduce(function(a,r){return a+r.qty},0),totalM3=Math.round(rows.reduce(function(a,r){return a+r.total},0)*1000)/1000;
  var kl=document.getElementById('bkKLChu'),sl=document.getElementById('bkSLChu'),dvtkl=document.getElementById('bkDVTKhoiLuong'),dvtsl=document.getElementById('bkDVTSoLuong');
  if(kl)kl.value=bkNumberToWords(totalM3);
@@ -737,9 +741,9 @@ function bkExportWordCore(){
  var qhtml='<div style="text-align:center"><img src="'+qrSrc+'" width="82" height="82"><br><span style="font-size:8pt">Mã QR (3)</span></div>';
  var p=function(id){return esc(vget(id)).replace(/\n/g,'<br>')};
  var dateParts=ngay.split('-'),dateText=dateParts[2]+' tháng '+String(Number(dateParts[1]))+' năm '+dateParts[0];
- var table='<table class="bk-detail" style="width:100%;border-collapse:collapse;font-size:8pt"><thead>'+
- '<tr><th rowspan="2">TT</th><th rowspan="2">Số hiệu/nhãn đánh dấu</th><th colspan="4">Tên gỗ</th><th colspan="3">Quy cách</th><th rowspan="2">Số lượng</th><th rowspan="2">Khối lượng/trọng lượng</th><th rowspan="2">Ghi chú</th></tr>'+
- '<tr><th>Tên tiếng Việt/tên thương mại</th><th>Tên tiếng Anh</th><th>Tên khoa học (11)</th><th>Nhóm loài (10)</th><th>Dài</th><th>Rộng</th><th>Đường kính/chiều dày</th></tr></thead><tbody>'+
+ var table='<table class="bk-detail" style="width:100%;border-collapse:collapse;font-size:8pt;table-layout:fixed"><thead>'+
+ '<tr><th rowspan="2">TT</th><th rowspan="2">Số hiệu/nhãn đánh dấu (nếu có)</th><th colspan="4">Tên gỗ</th><th colspan="3">Quy cách đối với gỗ tròn, gỗ xẻ, thanh tà vẹt, các loại ván</th><th rowspan="2">Số lượng (thanh/tấm/lóng)</th><th rowspan="2">Khối lượng/trọng lượng (m³ hoặc kg)</th><th rowspan="2">Ghi chú</th></tr>'+
+ '<tr><th>Tên tiếng Việt/tên thương mại</th><th>Tên tiếng Anh (nếu có)</th><th>Tên khoa học (11)</th><th>Nhóm loài (10)</th><th>Dài</th><th>Rộng</th><th>Đường kính hoặc chiều dày</th></tr></thead><tbody>'+
  rows.map(function(r){return '<tr>'+[r.stt,r.maNhan||'',r.ten,r.tenAnh||'',r.tenKhoaHoc||vget('bkLoai'),r.nhomLoai||vget('bkNhom'),r.dai||'',r.rong||'',r.dkDay||r.qc,r.sl,r.m3+' '+(r.dvt||'m³'),r.gc].map(function(x){return '<td style="border:1px solid #000;padding:3px">'+esc(x)+'</td>'}).join('')+'</tr>'}).join('')+
  '<tr><td colspan="9" style="border:1px solid #000;text-align:right"><b>Tổng:</b></td><td style="border:1px solid #000">'+rows.reduce(function(a,r){return a+r.sl},0)+'</td><td style="border:1px solid #000">'+sum.toFixed(3)+' m³</td><td style="border:1px solid #000"></td></tr></tbody></table>'
  var ownerBlock='<p><b>1. Thông tin chủ lâm sản:</b><br>- Tên chủ lâm sản (4): '+p('bkChu')+
@@ -767,7 +771,7 @@ function bkExportWordCore(){
  var confirmBlock=needConfirm?'<td style="width:50%;text-align:center;vertical-align:top"><b>XÁC NHẬN CỦA CƠ QUAN<br>CÓ THẨM QUYỀN (9)</b><br>Vào sổ số: …/…<div style="height:48pt"></div>(Người có thẩm quyền ký, ghi rõ họ tên, đóng dấu)</td>':'';
  var signatureBlock='<table style="width:100%;border-collapse:collapse;margin-top:10pt"><tr>'+confirmBlock+
  '<td style="width:'+(needConfirm?'50%':'100%')+';text-align:center;vertical-align:top"><b>'+(org?'TỔ CHỨC':'CÁ NHÂN')+' LẬP BẢNG KÊ</b><br>(Ký, ghi rõ họ tên'+(org?', đóng dấu':'')+')<div style="height:48pt"></div><b>'+p('bkChu')+'</b></td></tr></table>';
- var head='<table style="width:100%;border-collapse:collapse"><tr><td style="width:45%;vertical-align:top"></td><td style="width:55%;text-align:center;vertical-align:top"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>________________________</td></tr></table>'+
+ var head='<table style="width:100%;border-collapse:collapse"><tr><td style="width:45%;vertical-align:top">…………………………<br>…………………………<br>-------</td><td style="width:55%;text-align:center;vertical-align:top"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>________________________</td></tr></table>'+
  '<table style="width:100%;margin-top:8pt"><tr><td style="width:50%">Số (1): '+p('bkSo')+'</td><td style="text-align:right">Tờ số (2): '+p('bkTo')+' / Tổng số tờ: '+p('bkTongTo')+'</td></tr></table>'+
  '<table style="width:100%;margin-top:5pt"><tr><td style="text-align:center"><b style="font-size:14pt">BẢNG KÊ LÂM SẢN</b></td><td style="width:100px">'+qhtml+'</td></tr></table>';
  var body=head+ownerBlock+buyerBlock+productBlock+detailBlock+transportBlock+docsBlock+
