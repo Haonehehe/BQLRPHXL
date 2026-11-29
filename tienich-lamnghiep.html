@@ -644,7 +644,7 @@ function m3ExportWord(){
   downloadText('Bang_tinh_m3_go_'+todayStr()+'.doc', wordHtml('Bảng tính m³ gỗ tròn', body), 'application/msword');
   toast('Đã xuất Word');
 }
-function m3ToBangKe(){bkAddFromM3();document.querySelector('.tab[data-tab="bangke"]').click();toast('Đã chuyển sang bảng kê')}
+function m3ToBangKe(){if(!bkAddFromM3())return;document.querySelector('.tab[data-tab="bangke"]').click()}
 function m3ToPhuongAn(){var sum=m3Rows().reduce(function(s,r){return s+r.total},0);document.getElementById('paSanLuong').value=(Math.round(sum*1000)/1000).toFixed(3);var names=[...new Set(m3Rows().map(function(r){return r.name}).filter(Boolean))];if(names.length&&!document.getElementById('paLoaiCay').value)document.getElementById('paLoaiCay').value=names.join(', ');document.querySelector('.tab[data-tab="phuongan"]').click();toast('Đã chuyển sản lượng sang phương án')}
 
 /* ===== Bảng kê ===== */
@@ -664,8 +664,7 @@ function bkNumberToWords(value){
  if(whole===0)var words='không';else{
   var scales=['','nghìn','triệu','tỷ','nghìn tỷ'],chunks=[];
   while(whole>0){chunks.unshift(whole%1000);whole=Math.floor(whole/1000)}
-  words=chunks.map(function(c,i){return c?readTriplet(c,i>0&&c<100):''}).filter(Boolean).map(function(w,i){var idx=chunks.length-1-chunks.slice(0,i+1).filter(function(x){return x===0}).length;return w}).join(' ');
-  var idx=chunks.length-1;words=chunks.map(function(c,i){return c?readTriplet(c,i>0&&c<100)+(scales[chunks.length-1-i]?' '+scales[chunks.length-1-i]:''):''}).filter(Boolean).join(' ');
+  words=chunks.map(function(c,i){return c?readTriplet(c,i>0&&c<100)+(scales[chunks.length-1-i]?' '+scales[chunks.length-1-i]:''):''}).filter(Boolean).join(' ');
  }
  var decimals=parts[1].replace(/0+$/,'');
  if(decimals)words+=' phẩy '+decimals.split('').map(function(d){return units[Number(d)]}).join(' ');
