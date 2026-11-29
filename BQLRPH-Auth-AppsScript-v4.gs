@@ -464,9 +464,11 @@ function login_(data) {
     appendLog_({
       email: u.email,
       name: u.name,
-      action: 'login',
+      action: 'Đăng nhập thành công',
       module: 'auth',
-      detail: 'Đăng nhập thành công'
+      detail: 'Đăng nhập hệ thống',
+      location: String(data.location || ''),
+      ua: String(data.ua || '')
     });
   } catch (e) {}
 
