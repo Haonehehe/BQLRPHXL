@@ -1383,14 +1383,28 @@ function xayHopDong(){
 function xayHo(){
   var m={};
   var units=buildUnits(dong);
+  function tenKey(v){return String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();}
+  function addAlias(nm, owner, p, contractKey){
+    nm=String(nm||'').trim();
+    if(!nm||/^(chết|chet|mất|mat|-|—)$/i.test(nm))return;
+    var nk=tenKey(nm);
+    if(!nk||nk===tenKey(owner.ten))return;
+    var ak='alias||'+contractKey+'||'+nk;
+    if(!m[ak])m[ak]={key:ak,ten:nm,hoDungTen:'',hoBanDau:'',dc:'',dong:[],hd:{},tong:0,tinh:{},units:{},lienQuan:{},_alias:true};
+    m[ak].lienQuan[owner.key]=owner.ten;
+    if(p.maHD)m[ak].hd[p.maHD]={so:p.soHD,ngay:p.ngayHD};
+    if(p.tinh)m[ak].tinh[p.tinh]=1;
+  }
   units.forEach(function(u){
     var rows=u.rows.filter(function(p){return p.dtsd==='GK';});
     rows.forEach(function(p){
-      var ten=(p.hoHienTai||p.hoDungTen||'').trim();if(!ten)return;
-      // Bỏ giá trị không phải tên (vd. "Chết")
-      if(/^(chết|chet|mất|mat|-|—)$/i.test(ten)) ten=(p.hoDungTen||p.hoBanDau||'').trim();
-      if(!ten||/^(chết|chet|-|—)$/i.test(ten))return;
-      var k=ten.toLowerCase().replace(/\s+/g,' ');
+      var ten=(p.hoHienTai||p.hoDungTen||p.hoBanDau||'').trim();
+      if(!ten||/^(chết|chet|mất|mat|-|—)$/i.test(ten))ten=(p.hoDungTen||p.hoBanDau||'').trim();
+      if(!ten||/^(chết|chet|mất|mat|-|—)$/i.test(ten))return;
+      // Khóa theo tên + mã HĐ (số/ngày ký) + địa chỉ; không gộp người trùng tên khác HĐ.
+      var contractKey=p.maHD||('NOHD:'+String(p.tinh||'')+':'+String(u.key||''));
+      var addrKey=tenKey(p.dc||'');
+      var k=tenKey(ten)+'||'+contractKey+'||'+addrKey;
       if(!m[k])m[k]={key:k,ten:ten,hoDungTen:p.hoDungTen||'',hoBanDau:p.hoBanDau||'',dc:p.dc||'',
         dong:[],hd:{},tong:0,tinh:{},units:{},lienQuan:{}};
       var h=m[k];
@@ -1399,34 +1413,17 @@ function xayHo(){
       if(p.maHD)h.hd[p.maHD]={so:p.soHD,ngay:p.ngayHD};
       if(p.hoDungTen&&!h.hoDungTen)h.hoDungTen=p.hoDungTen;
       if(p.hoBanDau&&!h.hoBanDau)h.hoBanDau=p.hoBanDau;
-      // Người liên quan trên cùng HĐ / cùng thửa
       [p.hoHienTai,p.hoDungTen,p.hoBanDau].forEach(function(nm){
         nm=(nm||'').trim();
-        if(!nm||/^(chết|chet|-|—)$/i.test(nm))return;
-        if(nm.toLowerCase().replace(/\s+/g,' ')===k)return;
-        h.lienQuan[nm.toLowerCase().replace(/\s+/g,' ')]=nm;
+        if(!nm||tenKey(nm)===tenKey(h.ten)||/^(chết|chet|mất|mat|-|—)$/i.test(nm))return;
+        h.lienQuan[tenKey(nm)]=nm;
       });
-    });
-  });
-  // Bổ sung quan hệ ngược: hộ A có ban đầu B → khi tìm B cũng thấy A
-  Object.keys(m).forEach(function(k){
-    var h=m[k];
-    [h.hoBanDau,h.hoDungTen].forEach(function(nm){
-      nm=(nm||'').trim();
-      if(!nm||/^(chết|chet|-|—)$/i.test(nm))return;
-      var kk=nm.toLowerCase().replace(/\s+/g,' ');
-      if(kk===k)return;
-      if(!m[kk]){
-        m[kk]={key:kk,ten:nm,hoDungTen:'',hoBanDau:'',dc:'',dong:[],hd:{},tong:0,tinh:{},units:{},lienQuan:{},_alias:true};
-      }
-      m[kk].lienQuan[k]=h.ten;
-      // Gắn HĐ/diện tích tham chiếu để tìm thấy khi search
-      Object.keys(h.hd).forEach(function(hid){m[kk].hd[hid]=h.hd[hid];});
-      Object.keys(h.tinh).forEach(function(t){m[kk].tinh[t]=1;});
+      addAlias(p.hoDungTen,h,p,contractKey);
+      addAlias(p.hoBanDau,h,p,contractKey);
     });
   });
   ho=Object.keys(m).map(function(k){return m[k];});
-  ho.sort(function(a,b){return b.tong-a.tong;});
+  ho.sort(function(a,b){return b.tong-a.tong||String(a.ten).localeCompare(String(b.ten),'vi');});
 }
 
 /** CÓ / KHÔNG / CHƯA ĐỦ — HĐ đã thu hồi mặc định = CÓ VI PHẠM */
@@ -1682,8 +1679,9 @@ function taiLai(silent){
     settled(loadSheet(SID,GID.DN)),
     settled(loadSheet(SID,GID.LD)),
     settled(loadSheet(SID,GID.TH)),
-    settled(loadSheet(VP_ID,VP_GID).then(function(t){daTaiVP=true;return t;})),
-    settled(typeof taiThuHoi==='function'?taiThuHoi():Promise.resolve([]))
+    settled(loadSheet(VP_ID,VP_GID)),
+    settled(typeof taiThuHoi==='function'?taiThuHoi():Promise.resolve([])),
+    settled(loadSheet('1b_Ij0xiVztYMMofozsG95etHC3qdOS36n1fnTbKX5bU','563303191'))
   ]).then(function(res){
     var err=[];
     if(!res[0].ok) err.push('Đồng Nai: '+(res[0].e&&res[0].e.message||'lỗi'));
@@ -1695,7 +1693,16 @@ function taiLai(silent){
     dong=docDong(tDN,'DN').concat(docDong(tLD,'LD'));
     if(typeof ganDongChaCon==='function') ganDongChaCon(dong);
     var ct=tTH&&typeof docChinhThuc==='function'?docChinhThuc(tTH):null; if(ct) chinhThuc=ct;
-    vpList=(res[3].ok&&res[3].v&&typeof docVP==='function')?docVP(res[3].v):[];
+    var vpNow=(res[3].ok&&res[3].v&&typeof docVP==='function')?docVP(res[3].v):[];
+    var vpOld=(res[5].ok&&res[5].v&&typeof docVP==='function')?docVP(res[5].v):[];
+    vpNow.forEach(function(v){v._source='Hiện hành';});
+    vpOld.forEach(function(v){v._source='Lưu trữ 2019–2025';});
+    var vpSeen={};
+    vpList=vpNow.concat(vpOld).filter(function(v){
+      var k=[normHD(v.soHD),normNgay(v.ngayHD),tenKey(v.hoTen),tenKey(v.doiTuong),tenKey(v.hanhVi),tenKey(v.diaChi)].join('||');
+      if(vpSeen[k])return false;vpSeen[k]=1;return true;
+    });
+    daTaiVP=res[3].ok||res[5].ok;
     xayHopDong();xayHo();
     console.log('[Lâm bạ] SID', SID, 'rows DN/LD', tDN&&tDN.rows&&tDN.rows.length, tLD&&tLD.rows&&tLD.rows.length, '→', dong.length, 'dòng');
     lastSync=new Date();
@@ -1710,10 +1717,10 @@ function taiLai(silent){
       if(syncEl) syncEl.textContent='Lỗi tải: '+err[0];
       if(!silent) toast(err.join(' · ')||'Không tải được sheet');
     } else {
-      if(!silent) toast('Đã tải '+dong.length.toLocaleString('vi-VN')+' dòng · '+hopDong.length+' HĐ · '+nTH+' thu hồi ('+srcTH+') · '+nVP+' VP');
+      if(!silent) toast('Đã tải '+dong.length.toLocaleString('vi-VN')+' dòng · '+hopDong.length+' HĐ · '+nTH+' thu hồi ('+srcTH+') · '+nVP+' VP (lưu trữ 2019–2025: '+vpOld.length+')');
       if(syncEl) syncEl.textContent=
         dong.length.toLocaleString('vi-VN')+' dòng · '+fmt(sumAC)+' ha · '+
-        nTH+' thu hồi ('+srcTH+') · '+lastSync.toLocaleTimeString('vi-VN');
+        nTH+' thu hồi ('+srcTH+') · '+nVP+' VP, lưu trữ '+vpOld.length+' · '+lastSync.toLocaleTimeString('vi-VN');
     }
   }).catch(function(e){
     console.error(e);
