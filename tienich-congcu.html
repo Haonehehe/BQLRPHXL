@@ -490,12 +490,13 @@ function xlRun(){
   var header=Math.max(1,Number(document.getElementById('xlHeader').value)||1)-1;
   var rows=[],outBook=XLSX.utils.book_new(),sourceRows=[];
   if(action==='merge'){
+    var mergedHeader=null;
     xlBooks.forEach(function(item){item.wb.SheetNames.forEach(function(sn){
       var a=XLSX.utils.sheet_to_json(item.wb.Sheets[sn],{header:1,defval:'',raw:false});
-      a.forEach(function(r,i){if(i>=header)sourceRows.push([item.name,sn].concat(r));});
+      if(!mergedHeader && a[header]) mergedHeader=a[header].slice();
+      a.slice(header+1).forEach(function(r){if(r.some(function(v){return String(v??'').trim()!=='';}))sourceRows.push([item.name,sn].concat(r));});
     });});
-    var max=Math.max(0,...sourceRows.map(function(r){return r.length;}));
-    rows=[['Tệp nguồn','Sheet nguồn'].concat(sourceRows[0]?sourceRows[0].slice(2).map(function(_,i){return 'Cột '+(i+1);}):[])].concat(sourceRows);
+    rows=[['Tệp nguồn','Sheet nguồn'].concat(mergedHeader||[])].concat(sourceRows);
     XLSX.utils.book_append_sheet(outBook,XLSX.utils.aoa_to_sheet(rows),'Du_lieu_gop');
   }else{
     rows=xlCurrentRows.map(function(r){return r.slice();});
