@@ -379,7 +379,11 @@ function adminCred() {
     if (pass) { s._pass = pass; setSession(s); }
   }
   if (!pass) throw new Error('Thiếu mật khẩu admin — đăng nhập lại trên Menu');
-  var out = { adminEmail: s.email, adminPass: pass };
+  var out = {
+    adminEmail: s.email, adminPass: pass,
+    location: location.pathname + ' · ' + document.title,
+    ua: navigator.userAgent
+  };
   if (s.token) out.token = s.token;
   return out;
 }
