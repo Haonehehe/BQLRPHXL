@@ -212,7 +212,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mu);margin-top:16px}
         <div class="law-api-title"><i class="fa-solid fa-scale-balanced"></i> Tra cứu quy định pháp luật nâng cao</div>
         <div class="law-api-sub">Tìm theo hành vi, lĩnh vực hoặc số hiệu văn bản; xem tình trạng hiệu lực, quan hệ sửa đổi và nội dung toàn văn khi dữ liệu có sẵn.</div>
       </div>
-      <span class="sync" id="lawApiStatus">API chưa kiểm tra</span>
+      <span class="sync" id="lawApiConnectionStatus">API chưa kiểm tra</span>
     </div>
     <div class="law-api-search">
       <input id="lawApiQ" type="search" maxlength="200" placeholder="Ví dụ: tự ý khai thác cây rừng, phá rừng, xây dựng trái phép, 168/2025/NĐ-CP">
@@ -220,7 +220,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mu);margin-top:16px}
         <option value="">Tất cả loại văn bản</option>
         <option>Luật</option><option>Nghị định</option><option>Thông tư</option><option>Quyết định</option>
       </select>
-      <select id="lawApiStatus">
+      <select id="lawApiValidity">
         <option value="">Mọi tình trạng</option>
         <option>Còn hiệu lực</option><option>Hết hiệu lực</option>
       </select>
@@ -662,7 +662,7 @@ function lawApiCall(params){
 function lawApiPreset(q){
   document.getElementById('lawApiQ').value=q;
   document.getElementById('lawApiType').value='';
-  document.getElementById('lawApiStatus').value='';
+  document.getElementById('lawApiValidity').value='';
   lawApiSearch(1);
 }
 function lawApiSearch(p){
@@ -673,7 +673,7 @@ function lawApiSearch(p){
   if(!q&&!type&&!status){document.getElementById('lawApiMessage').textContent='Vui lòng nhập từ khóa hoặc chọn bộ lọc.';return;}
   if(q.length>200){document.getElementById('lawApiMessage').textContent='Từ khóa tối đa 200 ký tự.';return;}
   lawApiBusy=true;lawApiPage=p||1;lawApiLastQuery=q;
-  document.getElementById('lawApiStatus').textContent='Đang truy vấn…';
+  document.getElementById('lawApiConnectionStatus').textContent='Đang truy vấn…';
   document.getElementById('lawApiMessage').textContent='Đang tìm trong cơ sở dữ liệu văn bản pháp luật…';
   document.getElementById('lawApiResults').innerHTML='';
   document.getElementById('lawApiPager').innerHTML='';
