@@ -131,6 +131,25 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
     <button type="button" class="tab" data-tab="dientich" onclick="showTab(this)">Đo diện tích</button>
   </div>
 
+  <section class="card" id="huongDanChung" style="border-left:4px solid #059669">
+    <h2><i class="fa-solid fa-book-open"></i> Hướng dẫn sử dụng công cụ lâm nghiệp</h2>
+    <p class="sub">Dành cho cán bộ lâm nghiệp, chủ rừng, hộ nhận khoán và người dân. Chọn chức năng bên dưới, đọc hướng dẫn trước khi nhập và xuất hồ sơ.</p>
+    <div class="grid2">
+      <div class="sec-note"><b>1. Tính khối lượng gỗ tròn</b><br>Chọn cách đo đường kính hoặc đo vanh; nhập loài gỗ, số đo (cm), chiều dài (m) và số khúc. Kiểm tra tổng m³ trước khi chuyển sang bảng kê. Kết quả tính toán chỉ hỗ trợ lập hồ sơ, cần đối chiếu số đo thực tế.</div>
+      <div class="sec-note"><b>2. Bảng kê lâm sản</b><br>Khai thông tin chủ lâm sản, bên mua/nhận chuyển giao, loại lâm sản, nguồn gốc, khối lượng, số lượng và thông tin lô khai thác. Không bỏ trống nguồn gốc hoặc tự xác nhận thay cơ quan có thẩm quyền.</div>
+      <div class="sec-note"><b>3. Phương án khai thác</b><br>Chọn đúng chủ rừng là tổ chức hay hộ gia đình/cá nhân/cộng đồng. Khai căn cứ, đối tượng, địa danh, diện tích, phương thức, hình thức, sản lượng, biện pháp bảo vệ rừng và thời gian dự kiến.</div>
+      <div class="sec-note"><b>4. Biên bản kiểm tra lâm sản</b><br>Ghi thời gian, địa điểm, thành phần kiểm tra, đối tượng, người chứng kiến (nếu có), nội dung kiểm tra, hồ sơ kèm theo và kết luận. Đọc lại biên bản trước khi các bên ký.</div>
+      <div class="sec-note"><b>5. Chuyển tọa độ</b><br>Chọn chiều chuyển đổi, kiểm tra kinh tuyến trục và nhập đúng thứ tự kinh độ–vĩ độ WGS84 hoặc X–Y VN-2000. Kết quả phụ thuộc tham số hệ tọa độ/kinh tuyến trục được chọn.</div>
+      <div class="sec-note"><b>6. Đo diện tích</b><br>Định vị hoặc tìm khu vực trên bản đồ, vẽ khép kín ranh giới lô, chỉnh các đỉnh nếu cần rồi đọc diện tích. Diện tích đo trên bản đồ chỉ có giá trị tham khảo, không thay thế đo đạc địa chính hoặc hồ sơ kỹ thuật được cơ quan có thẩm quyền xác nhận.</div>
+    </div>
+    <div class="sec-note"><b>Lưu ý về biểu mẫu pháp lý:</b> Thông tư 84/2025/TT-BNNMT có hiệu lực từ 01/01/2026, thay thế các Mẫu số 01, 07, 08, 09 và 11 tại Phụ lục II Thông tư 26/2025 bằng mẫu tại Phụ lục VIII Thông tư 84. Mẫu số 15 và 16 về kiểm tra vẫn thuộc Phụ lục II Thông tư 26/2025. Không dùng một mẫu tự soạn để thay thế biểu mẫu pháp lý.</div>
+    <div class="toolbar">
+      <a class="btn btn-sm" target="_blank" rel="noopener" href="https://vanban.chinhphu.vn/?docid=214350&pageid=27160"><i class="fa-solid fa-scale-balanced"></i> Thông tư 26/2025</a>
+      <a class="btn btn-sm" target="_blank" rel="noopener" href="https://vanban.chinhphu.vn/?docid=216774&pageid=27160"><i class="fa-solid fa-scale-balanced"></i> Thông tư 84/2025</a>
+      <a class="btn btn-sm" target="_blank" rel="noopener" href="https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/84-bnnmt-kem.pdf"><i class="fa-solid fa-file-pdf"></i> Phụ lục mẫu thay thế TT84</a>
+    </div>
+  </section>
+
   <!-- m3 -->
   
   <!-- Cấu hình cơ quan (dùng khi xuất VB) -->
@@ -166,6 +185,7 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
 
   <div class="panel on" id="tab-m3"><div class="card">
     <h2>Tính khối lượng gỗ tròn</h2>
+    <div class="sec-note"><b>Cách làm:</b> Nhập từng loài gỗ theo từng quy cách; chọn đo đường kính hoặc vanh; nhập chiều dài và số lượng. Bấm “Sang bảng kê” để chuyển số liệu. <b>Kiểm tra:</b> đơn vị cm, m và m³; không nhập số liệu ước đoán thay cho kết quả đo thực tế.</div>
     <p class="sub">Công thức theo Phụ lục I Thông tư 26/2025/TT-BNNMT: V = π/4 × D² × L, π = 3,14; D đường kính trung bình (m); L chiều dài ngắn nhất giữa hai mặt cắt (m). Gỗ đo vanh thì D = vanh ÷ 3,14. Đường kính làm tròn 1 số thập phân (cm), chiều dài 2 số thập phân (m), thể tích 3 số thập phân (m³).</p>
     <div class="toolbar">
       <button type="button" class="btn btn-g btn-sm" onclick="m3AddRow()"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
@@ -194,7 +214,8 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
   <!-- Bảng kê -->
   <div class="panel" id="tab-bangke"><div class="card">
     <h2>Bảng kê lâm sản</h2>
-    <p class="sub">Lập bảng kê (tham chiếu Mẫu số 01) — có mã QR tóm tắt, xuất Word/Excel.</p>
+    <div class="sec-note"><b>Cách làm:</b> Nhập thông tin chủ lâm sản và từng loại lâm sản; có thể lấy số liệu từ bảng tính m³. Trước khi xuất, rà soát bên mua/nhận chuyển giao, nguồn gốc, số lượng, khối lượng và thông tin vận chuyển. Theo mẫu hiện hành, bảng kê có các mục thông tin chủ lâm sản, bên nhận chuyển giao, nguồn gốc, lô khai thác và phần bảng kê chi tiết khi thuộc trường hợp phải lập.</div>
+    <p class="sub">Hỗ trợ nhập dữ liệu bảng kê. Mẫu số 01 hiện hành được thay thế theo Phụ lục VIII Thông tư 84/2025/TT-BNNMT; rà soát nội dung và biểu mẫu trước khi sử dụng.</p>
     <h3>1. Thông tin chủ lâm sản</h3>
     <div class="grid2">
       <div class="field"><label>Họ và tên / tên tổ chức</label><input id="bkChu"></div>
@@ -231,7 +252,8 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
   <!-- Phương án -->
   <div class="panel" id="tab-phuongan"><div class="card">
     <h2>Phương án khai thác gỗ rừng trồng</h2>
-    <p class="sub">Dự thảo nội bộ theo hướng Mẫu 07/08/09 (TT 26/2025). Xuất Word để hoàn thiện trình ký.</p>
+    <div class="sec-note"><b>Cách làm:</b> Chọn đúng loại chủ rừng; khai đầy đủ căn cứ, địa danh, diện tích, đối tượng, phương thức/hình thức khai thác, sản lượng, biện pháp bảo vệ và thời gian. Với lô từ 04 ha trở lên, mẫu TT84 yêu cầu tọa độ tối thiểu 04 đỉnh đa giác; dưới 04 ha ghi tọa độ điểm giữa lô. Kiểm tra hệ tọa độ và tệp GeoJSON trước khi hoàn thiện hồ sơ.</div>
+    <p class="sub">Chọn đúng Mẫu số 07 (tổ chức) hoặc Mẫu số 08 (hộ gia đình/cá nhân/cộng đồng) tại Phụ lục VIII Thông tư 84/2025/TT-BNNMT. Biểu mẫu xuất Word cần được đối chiếu mẫu gốc trước khi trình ký.</p>
     <h3>1. Chủ rừng</h3>
     <div class="grid2">
       <div class="field"><label>Chủ rừng là</label>
@@ -297,7 +319,8 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
   <!-- Biên bản -->
   <div class="panel" id="tab-bienban"><div class="card">
     <h2>Biên bản kiểm tra lâm sản</h2>
-    <p class="sub">Tham chiếu Mẫu số 15 — ghi nhận hiện trường, xuất Word.</p>
+    <div class="sec-note"><b>Cách làm:</b> Ghi đủ thời gian, địa điểm, người tham gia, đối tượng kiểm tra, người chứng kiến (nếu có), nội dung và kết luận. Mẫu số 15 là Biên bản kiểm tra lâm sản; nếu kiểm tra hoạt động khai thác thì cần đối chiếu Mẫu số 16. Biên bản phải phản ánh đúng diễn biến thực tế và được đọc lại trước khi ký.</div>
+    <p class="sub">Mẫu số 15 Phụ lục II Thông tư 26/2025/TT-BNNMT: Biên bản kiểm tra lâm sản. Trường hợp kiểm tra khai thác, đối chiếu thêm Mẫu số 16.</p>
     <div class="grid2">
       <div class="field"><label>Số biên bản</label><input id="bbSo" placeholder="…/BB-KTLS"></div>
       <div class="field"><label>Ngày kiểm tra</label><input type="date" id="bbNgay"></div>
@@ -324,6 +347,7 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
   <!-- Tọa độ -->
   <div class="panel" id="tab-toado"><div class="card">
     <h2>Chuyển đổi tọa độ WGS84 ⇄ VN-2000</h2>
+    <div class="sec-note"><b>Cách làm:</b> Chọn chiều chuyển đổi và kinh tuyến trục theo hồ sơ bản đồ/địa phương; nhập đúng thứ tự tọa độ được ghi ngay dưới ô nhập. Không mặc định mọi bản đồ VN-2000 đều dùng cùng kinh tuyến trục hoặc cùng tham số.</div>
     <p class="sub">Múi chiếu TM VN-2000 (k = 0,9999). Mặc định kinh tuyến trục Đồng Nai 107°45′.</p>
     <div class="grid3">
       <div class="field"><label>Kinh tuyến trục (°)</label>
@@ -355,6 +379,7 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
   <!-- Diện tích -->
   <div class="panel" id="tab-dientich"><div class="card">
     <h2>Đo diện tích trên bản đồ</h2>
+    <div class="sec-note"><b>Cách làm:</b> Chọn vị trí, vẽ ranh giới khép kín theo ảnh nền, chỉnh các đỉnh và xem kết quả ha/m². Đo diện tích trên ảnh vệ tinh là số liệu tham khảo, không thay thế trích đo địa chính hoặc đo đạc kỹ thuật chính thức.</div>
     <p class="sub">Vẽ đa giác trên ảnh vệ tinh — tính m², ha, sào (Nam Bộ ≈ 1.000 m²).</p>
     <div class="toolbar">
       <button type="button" class="btn btn-g btn-sm" onclick="areaLocate()"><i class="fa-solid fa-location-crosshairs"></i> Vị trí của tôi</button>
