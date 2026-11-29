@@ -1209,13 +1209,6 @@ function openActivityLog(){
   loadActivityLog();
   p.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function openActivityLog(){
-  var p=document.getElementById('acc-log');
-  if(!p){ toast('Đang tải trang, thử lại sau giây lát'); return; }
-  p.classList.add('open');
-  loadActivityLog();
-  p.scrollIntoView({behavior:'smooth',block:'start'});
-}
 </script>
 <script src="js/activity-log.js"></script>
 <script>
