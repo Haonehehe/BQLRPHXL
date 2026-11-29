@@ -1395,7 +1395,7 @@ function dienTichHienThiVP(v){
 }
 function tomTatVPHopDongHtml(hits,tenHo){
   var ds=danhSachVuVPHopDong(hits);
-  if(!ds.length)return '<p>Chưa có bản ghi vi phạm chi tiết khớp đồng thời số hợp đồng và ngày ký trong nguồn QLBVR đã tải.</p>';
+  if(!ds.length)return '<p><b>Qua đối chiếu dữ liệu vi phạm QLBVR theo số hợp đồng và ngày ký, chưa ghi nhận vụ vi phạm nào trên diện tích thuộc hợp đồng này.</b></p>';
   var h='<p><b>Qua đối chiếu dữ liệu quản lý bảo vệ rừng, hợp đồng ghi nhận '+ds.length+' vụ vi phạm.</b> Cụ thể:</p><ol style="margin:6px 0 10px 22px;padding:0">';
   ds.forEach(function(v,i){
     var nam=namTuNgayVP(v);
@@ -1613,7 +1613,7 @@ function doiChieu(soHD,ngay){
     }).join('; ');
     return{tt:'CO',hits:hits,msg:'Khớp '+hits.length+' bản ghi (Số HĐ + Ngày ký)'+(toms?'. '+toms:'')};
   }
-  return{tt:'KHONG',hits:[],msg:'Không có bản ghi khớp đồng thời Số HĐ + Ngày ký trên biểu vi phạm QLBVR'};
+  return{tt:'KHONG',hits:[],msg:'Qua đối chiếu biểu vi phạm QLBVR theo số hợp đồng và ngày ký, chưa ghi nhận vụ vi phạm nào liên quan đến diện tích thuộc hợp đồng này.'};
 }
 
 
@@ -2309,7 +2309,7 @@ window.xemHD=function(ma){
       html+='<div class="vp-hit"><b>'+(i+1)+'. '+esc(v.hoTen||v.doiTuong||c0.ho||'Đối tượng chưa xác định')+'</b><br>'+moTaVPHit(v)+'</div>';
     });
   }else{
-    html+='<div class="vp-empty" style="padding:10px">Không có bản ghi chi tiết khớp hợp đồng trong nguồn QLBVR đã tải.</div>';
+    html+='<div class="vp-empty" style="padding:10px">Qua đối chiếu biểu vi phạm QLBVR theo số hợp đồng và ngày ký, chưa ghi nhận vụ vi phạm nào liên quan đến diện tích thuộc hợp đồng này.</div>';
   }
   html+='</div>';
 
@@ -2512,7 +2512,7 @@ function buildBaoCaoHoHtml(h){
     }else if(dc.tt==='CO'){
       body+='<p>Hồ sơ được xếp vào nhóm có vi phạm do hợp đồng đã thu hồi; biểu nguồn hiện chưa cung cấp chi tiết hành vi hoặc kết quả xử lý tương ứng.</p>';
     }else if(dc.tt==='KHONG'){
-      body+='<p>Chưa ghi nhận bản ghi vi phạm khớp đồng thời số hợp đồng và ngày ký trong biểu QLBVR đã đối chiếu.</p>';
+      body+='<p>Qua rà soát, đối chiếu số hợp đồng và ngày ký với biểu theo dõi vi phạm QLBVR, chưa ghi nhận vụ vi phạm nào phát sinh trên diện tích thuộc hợp đồng này.</p>';
     }else{
       body+='<p>Chưa đủ dữ liệu để kết luận đối chiếu.</p>';
     }
@@ -2600,7 +2600,7 @@ function buildBaoCaoHDHtml(c){
   h+='<tr><th>Trạng thái thu hồi</th><td colspan="3"><b>'+status+'</b><br>'+esc(th.msg)+'</td></tr></table>';
 
   h+='<h2>II. TÌNH HÌNH VI PHẠM QLBVR</h2>';
-  h+='<p><b>'+(/CO/.test(dc.tt)?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG CÓ VI PHẠM':'CHƯA ĐỦ DỮ LIỆU')+'</b></p>';
+  h+='<p><b>'+(/CO/.test(dc.tt)?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG GHI NHẬN VI PHẠM QLBVR':'CHƯA ĐỦ DỮ LIỆU')+'</b></p>';
   if(th.tt==='THUHOI') h+='<p>'+esc(th.msg)+'. Hồ sơ được xếp vào nhóm có vi phạm để phục vụ công tác rà soát, đối chiếu.</p>';
   h+=tomTatVPHopDongHtml(dc.hits,c.ho||'');
 
