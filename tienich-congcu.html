@@ -137,7 +137,7 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
       <div class="field"><label>Trừ T7+CN</label>
         <select id="dWeekend" onchange="tinhNgay()"><option value="1" selected>Có</option><option value="0">Không</option></select>
       </div>
-      <div class="field"><label>Ngày nghỉ lễ / nghỉ riêng (dd/mm/yyyy, cách nhau dấu phẩy)</label><input id="dHolidays" placeholder="Ví dụ: 01/01/2026, 30/04/2026"></div>
+      <div class="field"><label>Ngày nghỉ lễ / nghỉ riêng (dd/mm/yyyy, cách nhau dấu phẩy)</label><input id="dHolidays" placeholder="Ví dụ: 01/01/2026, 30/04/2026" oninput="tinhNgay()"></div>
       <div class="field"><label>Tiến độ công việc (%)</label><input id="dProgress" type="number" min="0" max="100" value="0" oninput="renderProgress()"></div>
     </div>
     <div class="result" id="ngayOut"></div>
