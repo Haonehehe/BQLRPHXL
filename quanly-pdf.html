@@ -381,6 +381,7 @@ input:focus,select:focus,textarea:focus{
     <div class="nav">
       <button type="button" class="on" data-t="noi" onclick="doiTab('noi')"><i class="fa-solid fa-link"></i> Nối</button>
       <button type="button" data-t="tach" onclick="doiTab('tach')"><i class="fa-solid fa-scissors"></i> Tách</button>
+      <button type="button" data-t="bientap" onclick="doiTab('bientap')"><i class="fa-solid fa-marker"></i> Biên tập PDF</button>
       <button type="button" data-t="sua" onclick="doiTab('sua')"><i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa</button>
       <button type="button" data-t="xoay" onclick="doiTab('xoay')"><i class="fa-solid fa-rotate"></i> Xoay</button>
       <button type="button" data-t="ocr" onclick="doiTab('ocr')"><i class="fa-solid fa-eye"></i> OCR</button>
@@ -448,6 +449,50 @@ input:focus,select:focus,textarea:focus{
           <button class="btn btn-o btn-sm" type="button" onclick="huyPvTach()">Hủy</button>
         </div>
         <div id="thumbsPvTach" class="thumbs"></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- BIÊN TẬP PDF -->
+  <div class="panel" id="p-bientap">
+    <div class="card"><div class="card-h">Biên tập trực tiếp trên PDF</div><div class="card-b">
+      <div class="hint">Chọn PDF, chọn công cụ rồi thao tác trực tiếp trên trang. Các nét vẽ, chữ và ghi chú được đóng thành lớp hình ảnh khi xuất; nội dung PDF gốc vẫn được giữ nguyên.</div>
+      <div class="drop" id="dropEdit" onclick="document.getElementById('inpEdit').click()"><i class="fa-solid fa-file-pen"></i><p>Chọn PDF cần biên tập</p><span>Hỗ trợ PDF nhiều trang · xử lý ngay trên trình duyệt</span></div>
+      <input type="file" id="inpEdit" accept="application/pdf,.pdf" hidden>
+      <div class="file-list" id="listEdit"></div>
+      <div id="editTools" style="display:none">
+        <div class="toolbar">
+          <button class="btn btn-o btn-sm" data-edit-tool="pen" onclick="setEditTool('pen')"><i class="fa-solid fa-pen"></i> Bút vẽ</button>
+          <button class="btn btn-o btn-sm" data-edit-tool="highlight" onclick="setEditTool('highlight')"><i class="fa-solid fa-highlighter"></i> Tô sáng</button>
+          <button class="btn btn-o btn-sm" data-edit-tool="underline" onclick="setEditTool('underline')"><i class="fa-solid fa-underline"></i> Gạch chân</button>
+          <button class="btn btn-o btn-sm" data-edit-tool="rect" onclick="setEditTool('rect')"><i class="fa-regular fa-square"></i> Hình chữ nhật</button>
+          <button class="btn btn-o btn-sm" data-edit-tool="arrow" onclick="setEditTool('arrow')"><i class="fa-solid fa-arrow-right"></i> Mũi tên</button>
+          <button class="btn btn-o btn-sm" data-edit-tool="text" onclick="setEditTool('text')"><i class="fa-solid fa-font"></i> Thêm chữ</button>
+          <button class="btn btn-o btn-sm" data-edit-tool="eraser" onclick="setEditTool('eraser')"><i class="fa-solid fa-eraser"></i> Tẩy</button>
+        </div>
+        <div class="toolbar">
+          <label class="field" style="margin:0">Màu <input id="editColor" type="color" value="#e11d48" style="width:42px;height:34px;vertical-align:middle"></label>
+          <label class="field" style="margin:0">Độ dày / cỡ chữ <input id="editSize" type="number" value="4" min="1" max="48" style="width:72px;height:34px"></label>
+          <input id="editText" type="text" placeholder="Nhập nội dung chữ cần chèn" style="max-width:280px">
+          <button class="btn btn-o btn-sm" onclick="editUndo()"><i class="fa-solid fa-rotate-left"></i> Hoàn tác</button>
+          <button class="btn btn-o btn-sm" onclick="editClearPage()"><i class="fa-solid fa-trash"></i> Xóa nét trang</button>
+        </div>
+        <div class="insert-preview-panel">
+          <div class="insert-preview-toolbar">
+            <button class="btn btn-o btn-sm" onclick="editPage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <span id="editPageLabel">Trang 1/1</span>
+            <button class="btn btn-o btn-sm" onclick="editPage(1)"><i class="fa-solid fa-chevron-right"></i></button>
+            <span class="insert-drag-tip">Bấm/kéo trực tiếp trên trang để tô, vẽ hoặc đặt chữ. Dùng Hoàn tác nếu cần.</span>
+            <button class="btn btn-g btn-sm" onclick="saveEditedPdf()"><i class="fa-solid fa-download"></i> Xuất PDF đã sửa</button>
+          </div>
+          <div class="insert-stage-shell" id="editStageShell">
+            <div class="insert-stage" id="editStage" style="position:relative">
+              <canvas id="editPageCanvas"></canvas>
+              <canvas id="editDrawCanvas" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair"></canvas>
+            </div>
+          </div>
+          <div class="utility-note">Lưu ý: phần ghi chú được lưu dạng lớp hình ảnh phủ lên trang (flatten), phù hợp để đánh dấu, ghi chú và ký nháy; không phải lớp chú thích PDF có thể chỉnh sửa từng nét sau khi xuất.</div>
+        </div>
       </div>
     </div></div>
   </div>
@@ -799,11 +844,12 @@ function updateKpi(){
   else if(tab==='sua'&&fileSua){n=1;pages=orderSua.length;size=fileSua.size;}
   else if(tab==='xoay'&&fileXoay){n=1;pages=fileXoay.pageCount;size=fileXoay.size;}
   else if(tab==='ocr'&&fileOcr){n=1;pages=fileOcr.pageCount;size=fileOcr.size;}
+  else if(tab==='bientap'&&editFile){n=1;pages=editPdf?editPdf.numPages:0;size=editFile.size;}
   else if(tab==='tienich'&&fileUtil){n=1;pages=fileUtil.pageCount;size=fileUtil.size;}
   document.getElementById('kFiles').textContent=n;document.getElementById('kPages').textContent=pages;
-  document.getElementById('kSize').textContent=fmtSize(size);document.getElementById('kTab').textContent={noi:'Nối',tach:'Tách',sua:'Sửa',xoay:'Xoay',ocr:'OCR',tienich:'Tiện ích'}[tab];
+  document.getElementById('kSize').textContent=fmtSize(size);document.getElementById('kTab').textContent={noi:'Nối',tach:'Tách',sua:'Sửa',xoay:'Xoay',ocr:'OCR',bientap:'Biên tập',tienich:'Tiện ích'}[tab];
 }
-function doiTab(t){tab=t;['noi','tach','sua','xoay','ocr','tienich'].forEach(function(x){var el=document.getElementById('p-'+x);if(el)el.classList.toggle('on',x===t);});document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===t);});updateKpi();}
+function doiTab(t){tab=t;['noi','tach','bientap','sua','xoay','ocr','tienich'].forEach(function(x){var el=document.getElementById('p-'+x);if(el)el.classList.toggle('on',x===t);});document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===t);});updateKpi();}
 function bindDrop(el,inp,onFiles){el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('over');});el.addEventListener('dragleave',function(){el.classList.remove('over');});el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('over');if(e.dataTransfer.files&&e.dataTransfer.files.length)onFiles(e.dataTransfer.files);});inp.addEventListener('change',function(){if(inp.files&&inp.files.length)onFiles(inp.files);inp.value='';});}
 
 async function openPv(bytes,pdfjsDoc,pageIndex,title){pv.bytes=bytes;pv.pdfjs=pdfjsDoc;pv.page=pageIndex;pv.total=pdfjsDoc.numPages;pv.scale=1.3;pv.title=title||'Xem trước';document.getElementById('pvTitle').textContent=pv.title;document.getElementById('pvOcrBox').style.display='none';document.getElementById('modalPv').classList.add('on');await drawPv();}
@@ -1088,6 +1134,118 @@ function taiOcrWord(){
 }
 
 /* ===== TIỆN ÍCH PDF MỞ RỘNG ===== */
+
+/* ===== BIÊN TẬP PDF TRỰC TIẾP ===== */
+var editFile=null,editPdf=null,editPageNo=1,editTool='pen',editLayers={},editUndoStacks={},editPointer=null,editTemp=null;
+bindDrop(document.getElementById('dropEdit'),document.getElementById('inpEdit'),async function(fl){
+  var f=fl[0];if(!f)return;
+  if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){toast('Chỉ nhận file PDF');return;}
+  setProg(10);
+  try{
+    var meta=await readPdfMeta(f);
+    editFile=meta;editPdf=await loadPdfjs(meta.bytes);editPageNo=1;editLayers={};editUndoStacks={};
+    document.getElementById('listEdit').innerHTML='<div class="file-row"><div class="ico"><i class="fa-solid fa-file-pdf"></i></div><div class="meta"><b>'+esc(f.name)+'</b><span>'+meta.pageCount+' trang · '+fmtSize(meta.size)+'</span></div></div>';
+    document.getElementById('editTools').style.display='block';
+    await renderEditPage();updateKpi();toast('Đã mở PDF. Chọn công cụ để biên tập.');
+  }catch(e){editFile=null;editPdf=null;toast('Không mở được PDF: '+(e.message||e));}
+  setProg(null);
+});
+function editCanvas(){return document.getElementById('editDrawCanvas');}
+function editSnapshot(){
+  var c=editCanvas(),ctx=c.getContext('2d');
+  if(!editUndoStacks[editPageNo])editUndoStacks[editPageNo]=[];
+  if(editUndoStacks[editPageNo].length>25)editUndoStacks[editPageNo].shift();
+  editUndoStacks[editPageNo].push(ctx.getImageData(0,0,c.width,c.height));
+}
+async function renderEditPage(){
+  if(!editPdf)return;
+  var page=await editPdf.getPage(editPageNo),shell=document.getElementById('editStageShell');
+  var base=page.getViewport({scale:1}),scale=Math.min(1.65,Math.max(.65,(shell.clientWidth-24)/base.width)),vp=page.getViewport({scale:scale});
+  var bg=document.getElementById('editPageCanvas'),draw=editCanvas(),stage=document.getElementById('editStage');
+  bg.width=draw.width=Math.ceil(vp.width);bg.height=draw.height=Math.ceil(vp.height);
+  stage.style.width=vp.width+'px';stage.style.height=vp.height+'px';
+  await page.render({canvasContext:bg.getContext('2d'),viewport:vp}).promise;
+  var ctx=draw.getContext('2d');ctx.clearRect(0,0,draw.width,draw.height);
+  if(editLayers[editPageNo]){var img=new Image();img.src=editLayers[editPageNo];await new Promise(function(res){img.onload=res;img.onerror=res;});if(img.width)ctx.drawImage(img,0,0,draw.width,draw.height);}
+  document.getElementById('editPageLabel').textContent='Trang '+editPageNo+' / '+editPdf.numPages;
+  bindEditCanvas();
+}
+function setEditTool(tool){
+  editTool=tool;
+  document.querySelectorAll('[data-edit-tool]').forEach(function(b){b.classList.toggle('btn-v',b.getAttribute('data-edit-tool')===tool);b.classList.toggle('btn-o',b.getAttribute('data-edit-tool')!==tool);});
+  editCanvas().style.cursor=tool==='text'?'text':tool==='eraser'?'cell':'crosshair';
+}
+function editPoint(e){
+  var r=editCanvas().getBoundingClientRect();
+  return{x:(e.clientX-r.left)*editCanvas().width/r.width,y:(e.clientY-r.top)*editCanvas().height/r.height};
+}
+function bindEditCanvas(){
+  var c=editCanvas();if(c.dataset.bound==='1')return;c.dataset.bound='1';
+  c.addEventListener('pointerdown',function(e){
+    if(!editPdf)return;e.preventDefault();editSnapshot();var p=editPoint(e);
+    if(editTool==='text'){
+      var text=document.getElementById('editText').value.trim()||prompt('Nhập nội dung cần chèn:');
+      if(text){var ctx=c.getContext('2d'),size=Math.max(8,Math.min(96,+document.getElementById('editSize').value||20))*Math.max(1,c.width/900);ctx.fillStyle=document.getElementById('editColor').value;ctx.font='600 '+size+'px Arial, sans-serif';ctx.textBaseline='top';String(text).split('\n').forEach(function(line,i){ctx.fillText(line,p.x,p.y+i*size*1.25);});editCommitLayer();}
+      return;
+    }
+    editPointer={start:p,last:p,tool:editTool,color:document.getElementById('editColor').value,size:Math.max(1,Math.min(48,+document.getElementById('editSize').value||4))};
+    c.setPointerCapture(e.pointerId);
+    if(editTool==='pen'||editTool==='highlight'||editTool==='eraser'){var ctx=c.getContext('2d');ctx.beginPath();ctx.moveTo(p.x,p.y);}
+  });
+  c.addEventListener('pointermove',function(e){
+    if(!editPointer)return;var p=editPoint(e),st=editPointer,ctx=c.getContext('2d');
+    if(st.tool==='pen'||st.tool==='highlight'||st.tool==='eraser'){
+      ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=st.tool==='highlight'?st.size*5:st.size;
+      ctx.globalCompositeOperation=st.tool==='eraser'?'destination-out':'source-over';
+      ctx.strokeStyle=st.tool==='eraser'?'rgba(0,0,0,1)':st.color;ctx.globalAlpha=st.tool==='highlight'?.28:1;
+      ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();ctx.beginPath();ctx.moveTo(p.x,p.y);
+    }else{
+      if(editTemp)renderEditOverlayTemp();
+      editTemp={start:st.start,end:p,tool:st.tool,color:st.color,size:st.size};
+      renderEditOverlayTemp();
+    }
+    st.last=p;
+  });
+  function finish(e){
+    if(!editPointer)return;var st=editPointer,p=editPoint(e),ctx=c.getContext('2d');
+    if(st.tool==='rect'||st.tool==='underline'||st.tool==='arrow'){
+      ctx.save();ctx.strokeStyle=st.color;ctx.lineWidth=st.size;ctx.lineCap='round';ctx.beginPath();
+      if(st.tool==='rect')ctx.rect(st.start.x,st.start.y,p.x-st.start.x,p.y-st.start.y);
+      else if(st.tool==='underline'){ctx.moveTo(st.start.x,st.start.y);ctx.lineTo(p.x,p.y);}
+      else{var a=Math.atan2(p.y-st.start.y,p.x-st.start.x),head=Math.max(10,st.size*4);ctx.moveTo(st.start.x,st.start.y);ctx.lineTo(p.x,p.y);ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-head*Math.cos(a-Math.PI/6),p.y-head*Math.sin(a-Math.PI/6));ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-head*Math.cos(a+Math.PI/6),p.y-head*Math.sin(a+Math.PI/6));}
+      ctx.stroke();ctx.restore();
+    }
+    editPointer=null;editTemp=null;editCommitLayer();
+  }
+  c.addEventListener('pointerup',finish);c.addEventListener('pointercancel',finish);
+}
+function renderEditOverlayTemp(){/* bản xem trước hình học được vẽ trực tiếp khi thả chuột */}
+function editCommitLayer(){editLayers[editPageNo]=editCanvas().toDataURL('image/png');}
+async function editPage(delta){if(!editPdf)return;editCommitLayer();var n=editPageNo+delta;if(n<1||n>editPdf.numPages)return;editPageNo=n;await renderEditPage();}
+function editUndo(){
+  var stack=editUndoStacks[editPageNo]||[];if(!stack.length){toast('Không còn thao tác để hoàn tác');return;}
+  var data=stack.pop(),ctx=editCanvas().getContext('2d');ctx.putImageData(data,0,0);editCommitLayer();
+}
+function editClearPage(){if(!editPdf)return;editSnapshot();var c=editCanvas();c.getContext('2d').clearRect(0,0,c.width,c.height);editCommitLayer();toast('Đã xóa lớp ghi chú của trang này');}
+async function saveEditedPdf(){
+  if(!editFile||!editPdf){toast('Chọn PDF trước');return;}
+  editCommitLayer();setProg(10);
+  try{
+    var doc=await PDFDocument.load(editFile.bytes,{ignoreEncryption:false}),pages=doc.getPages();
+    for(var i=1;i<=editPdf.numPages;i++){
+      var data=editLayers[i];if(!data)continue;
+      var raw=atob(data.split(',')[1]),arr=new Uint8Array(raw.length);for(var j=0;j<raw.length;j++)arr[j]=raw.charCodeAt(j);
+      var img=await doc.embedPng(arr),p=pages[i-1],sz=p.getSize();
+      p.drawImage(img,{x:0,y:0,width:sz.width,height:sz.height});
+      setProg(10+85*i/editPdf.numPages);
+    }
+    await utilDownloadNamed(new Uint8Array(await doc.save()),baseName(editFile.name)+'-da-bien-tap.pdf');
+    toast('Đã xuất PDF biên tập thành công');
+  }catch(e){toast('Không xuất được PDF: '+(e.message||e));}
+  setProg(null);
+}
+function utilDownloadNamed(bytes,name){downloadBytes(bytes,name);}
+
 var fileUtil=null,pdfjsUtil=null,qpdfPromise=null;
 bindDrop(document.getElementById('dropUtil'),document.getElementById('inpUtil'),async function(fl){
   var f=fl[0];if(!f)return;setProg(15);
@@ -1311,10 +1469,12 @@ async function qpdfProcess(args,inputBytes,inputName,outputName){
     var files=(res&&res.files)||[];
     var found=files.find(function(x){return String(x.name||'').replace(/^\//,'')===String(outputName).replace(/^\//,'');})||files.find(function(x){return x.data;});
     if(!found||!found.data){
-      var detail=[].concat((res&&res.stderr)||[],(res&&res.stdout)||[]).join(' ');
-      throw new Error(detail||'QPDF không tạo được file kết quả.');
+      var detail=[].concat((res&&res.stderr)||[],(res&&res.stdout)||[],(res&&res.error)||[]).join(' ');
+      throw new Error(detail||'QPDF không tạo được file kết quả. Kiểm tra PDF có bị hỏng hoặc có mật khẩu hay không.');
     }
-    return found.data instanceof Uint8Array?new Uint8Array(found.data):new Uint8Array(found.data);
+    var outputBytes=found.data instanceof Uint8Array?new Uint8Array(found.data):new Uint8Array(found.data);
+    if(outputBytes.length<8||String.fromCharCode.apply(null,Array.from(outputBytes.slice(0,5)))!=='%PDF-')throw new Error('Kết quả QPDF không phải tệp PDF hợp lệ.');
+    return outputBytes;
   }finally{
     if(q&&typeof q.dispose==='function'){q.dispose();qpdfPromise=null;}
   }
@@ -1341,8 +1501,10 @@ async function utilCompressPdf(){
   if(!utilNeedFile())return;setProg(15);
   try{
     var input='/input.pdf',output='/compressed.pdf',bytes=await qpdfProcess(['--object-streams=generate','--compress-streams=y','--recompress-flate','--compression-level=9',input,output],fileUtil.bytes,input,output);
-    var before=fileUtil.size,after=bytes.byteLength;await utilSavePdf(bytes,'-nen');
-    toast('Dung lượng: '+fmtSize(before)+' → '+fmtSize(after)+(after<before?' (giảm '+Math.round((before-after)*100/before)+'%)':' (không giảm thêm)'));
+    var before=fileUtil.size,after=bytes.byteLength;
+    if(after>=before){toast('QPDF đã tối ưu cấu trúc nhưng không giảm thêm dung lượng. PDF có thể chủ yếu là ảnh đã nén sẵn.');}
+    else toast('Đã giảm '+Math.round((before-after)*100/before)+'%: '+fmtSize(before)+' → '+fmtSize(after));
+    await utilSavePdf(bytes,'-nen');
   }catch(e){toast('Lỗi nén PDF: '+(e.message||e));}setProg(null);
 }
 async function utilExportPagesAsImages(){
@@ -1371,7 +1533,7 @@ async function utilImagesToPdf(){
   }catch(e){toast('Lỗi tạo PDF: '+(e.message||e));}setProg(null);
 }
 
-function xoaHet(){filesNoi=[];fileUtil=null;pdfjsUtil=null;insertPlacement.ready=false;document.getElementById('insertPreviewPanel').style.display='none';document.getElementById('utilImage').value='';if(insertPreviewImageUrl){URL.revokeObjectURL(insertPreviewImageUrl);insertPreviewImageUrl=null;}document.getElementById('listUtil').innerHTML='';document.getElementById('inpUtil').value='';fileTach=null;pdfjsTach=null;fileSua=null;pdfjsSua=null;orderSua=[];selSua={};fileXoay=null;pdfjsXoay=null;selXoay={};fileOcr=null;pdfjsOcr=null;huyPvNoi();huyPvTach();huyPvXoay();workingXoay={bytes:null,pdfjs:null};['listNoi','listTach','listSua','listXoay','listOcr','thumbsTach','thumbsSua','thumbsXoay','thumbsOcr'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});document.getElementById('btnNoi').disabled=true;document.getElementById('btnTach').disabled=true;document.getElementById('toolSua').style.display='none';document.getElementById('toolXoay').style.display='none';document.getElementById('toolOcr').style.display='none';document.getElementById('ocrResultBox').style.display='none';updateKpi();toast('Đã xóa hết');}
+function xoaHet(){filesNoi=[];editFile=null;editPdf=null;editLayers={};editUndoStacks={};document.getElementById('listEdit').innerHTML='';document.getElementById('editTools').style.display='none';fileUtil=null;pdfjsUtil=null;insertPlacement.ready=false;document.getElementById('insertPreviewPanel').style.display='none';document.getElementById('utilImage').value='';if(insertPreviewImageUrl){URL.revokeObjectURL(insertPreviewImageUrl);insertPreviewImageUrl=null;}document.getElementById('listUtil').innerHTML='';document.getElementById('inpUtil').value='';fileTach=null;pdfjsTach=null;fileSua=null;pdfjsSua=null;orderSua=[];selSua={};fileXoay=null;pdfjsXoay=null;selXoay={};fileOcr=null;pdfjsOcr=null;huyPvNoi();huyPvTach();huyPvXoay();workingXoay={bytes:null,pdfjs:null};['listNoi','listTach','listSua','listXoay','listOcr','thumbsTach','thumbsSua','thumbsXoay','thumbsOcr'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});document.getElementById('btnNoi').disabled=true;document.getElementById('btnTach').disabled=true;document.getElementById('toolSua').style.display='none';document.getElementById('toolXoay').style.display='none';document.getElementById('toolOcr').style.display='none';document.getElementById('ocrResultBox').style.display='none';updateKpi();toast('Đã xóa hết');}
 
 window.doiTab=doiTab;window.taoXemTruocNoi=taoXemTruocNoi;window.taiKetQuaNoi=taiKetQuaNoi;window.huyPvNoi=huyPvNoi;
 window.taoXemTruocTach=taoXemTruocTach;window.taiKetQuaTach=taiKetQuaTach;window.huyPvTach=huyPvTach;
@@ -1379,6 +1541,7 @@ window.moveNoi=moveNoi;window.xoaNoi=xoaNoi;window.xemNoi=xemNoi;window.xoaListN
 window.chonTat=chonTat;window.xoaTrangDaChon=xoaTrangDaChon;window.trichTrangDaChon=trichTrangDaChon;window.luuThuTu=luuThuTu;
 window.chonTatXoay=chonTatXoay;window.xoayMotTrang=xoayMotTrang;window.taiBanXoayHienTai=taiBanXoayHienTai;window.resetXoay=resetXoay;window.taoXemTruocXoay=taoXemTruocXoay;window.taiKetQuaXoay=taiKetQuaXoay;window.huyPvXoay=huyPvXoay;window.ocrTrang=ocrTrang;window.ocrTatCa=ocrTatCa;
 window.ocrTrongModal=ocrTrongModal;window.copyOcr=copyOcr;window.taiOcrTxt=taiOcrTxt;window.taiOcrWord=taiOcrWord;
+window.setEditTool=setEditTool;window.editPage=editPage;window.editUndo=editUndo;window.editClearPage=editClearPage;window.saveEditedPdf=saveEditedPdf;
 window.utilInsertImage=utilInsertImage;window.prepareImagePlacement=prepareImagePlacement;window.insertPreviewNav=insertPreviewNav;window.resetInsertPlacement=resetInsertPlacement;window.updateInsertOverlaySize=updateInsertOverlaySize;window.utilLockPdf=utilLockPdf;window.utilUnlockPdf=utilUnlockPdf;window.utilStamp=utilStamp;window.utilNumberPages=utilNumberPages;window.utilCompressPdf=utilCompressPdf;window.utilExportPagesAsImages=utilExportPagesAsImages;window.utilImagesToPdf=utilImagesToPdf;
 window.xoaHet=xoaHet;window.openPv=openPv;window.pvNav=pvNav;window.pvZoom=pvZoom;window.dongPv=dongPv;
 document.addEventListener('keydown',function(e){if(e.key==='Escape')dongPv();});
