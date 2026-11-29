@@ -1394,8 +1394,8 @@ function xayHo(){
       if(!m[k])m[k]={key:k,ten:ten,hoDungTen:p.hoDungTen||'',hoBanDau:p.hoBanDau||'',dc:p.dc||'',
         dong:[],hd:{},tong:0,tinh:{},units:{},lienQuan:{}};
       var h=m[k];
-      if(!h.units[u.key]){h.units[u.key]=u;h.tong+=u.AC||0;}
-      h.dong=h.dong.concat(u.rows);h.tinh[p.tinh]=1;
+      if(!h.units[u.key]){h.units[u.key]=u;h.tong+=u.AC||0;h.dong=h.dong.concat(u.rows);}
+      h.tinh[p.tinh]=1;
       if(p.maHD)h.hd[p.maHD]={so:p.soHD,ngay:p.ngayHD};
       if(p.hoDungTen&&!h.hoDungTen)h.hoDungTen=p.hoDungTen;
       if(p.hoBanDau&&!h.hoBanDau)h.hoBanDau=p.hoBanDau;
