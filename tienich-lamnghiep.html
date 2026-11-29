@@ -278,7 +278,7 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
     <h2>Bảng kê lâm sản</h2>
     <div class="sec-note"><b>Cách làm:</b> Nhập thông tin chủ lâm sản và từng loại lâm sản; có thể lấy số liệu từ bảng tính m³. Trước khi xuất, rà soát bên mua/nhận chuyển giao, nguồn gốc, số lượng, khối lượng và thông tin vận chuyển. Theo mẫu hiện hành, bảng kê có các mục thông tin chủ lâm sản, bên nhận chuyển giao, nguồn gốc, lô khai thác và phần bảng kê chi tiết khi thuộc trường hợp phải lập.</div>
     <p class="sub">Hỗ trợ nhập dữ liệu bảng kê. Mẫu số 01 hiện hành được thay thế theo Phụ lục VIII Thông tư 84/2025/TT-BNNMT; rà soát nội dung và biểu mẫu trước khi sử dụng.</p>
-    <h3>Thông tin lập bảng kê</h3><p class="req-note">Dấu <span class="req-star">*</span> là thông tin bắt buộc để xuất Bảng kê. Các trường ghi “nếu có” chỉ nhập khi phát sinh.</p><div class="grid2">
+    <h3>Thông tin lập bảng kê</h3><p class="req-note">Dấu <span class="req-star">*</span> là trường bắt buộc. Thông tin bên mua/nhận chỉ bắt buộc khi có giao dịch; các mục ghi “nếu có” chỉ khai khi phát sinh.</p><div class="grid2">
       <div class="field"><label>Số bảng kê (1)</label><input id="bkSo" placeholder="001/2026/BKLS"></div>
       <div class="field"><label>Tờ số (2)</label><input id="bkTo" value="1"></div>
       <div class="field"><label>Tổng số tờ</label><input id="bkTongTo" value="1"></div>
@@ -679,6 +679,7 @@ function bkExportWordCore(){
  var buyerPresent=!!(vget('bkBenTen').trim()||vget('bkBenGiayTo').trim()||vget('bkBenDiaChi').trim());
  var requiredFields=[['bkSo','Số bảng kê'],['bkChu','Tên chủ lâm sản'],['bkCccd','Số giấy tờ/MST'],['bkDiaChi','Địa chỉ chủ lâm sản'],['bkLoai','Tên loài/tên lâm sản'],['bkNhom','Nhóm loài'],['bkNguonGoc','Nguồn gốc'],['bkDVTKhoiLuong','Đơn vị khối lượng/trọng lượng'],['bkKLChu','Khối lượng/trọng lượng bằng chữ'],['bkDVTSoLuong','Đơn vị tính số lượng'],['bkSLChu','Số lượng bằng chữ']];
  for(var k=0;k<requiredFields.length;k++){var el=document.getElementById(requiredFields[k][0]);if(!el||!String(el.value||'').trim()){toast('Vui lòng nhập: '+requiredFields[k][1]);if(el)el.focus();return false}}
+ if(buyerPresent){var bf=[['bkBenTen','Tên bên mua/nhận'],['bkBenGiayTo','Giấy tờ/MST bên mua/nhận'],['bkBenDiaChi','Địa chỉ bên mua/nhận']];for(var j=0;j<bf.length;j++){var be=document.getElementById(bf[j][0]);if(!String(be.value||'').trim()){toast('Đã khai thông tin bên mua/nhận; vui lòng bổ sung '+bf[j][1]);be.focus();return false}}}
  if(!chu){toast('Vui lòng nhập tên chủ lâm sản.');document.getElementById('bkChu').focus();return false}
  if(!rows.length){toast('Vui lòng nhập ít nhất một dòng lâm sản có tên.');return false}
  if(rows.some(function(r){return !r.ten||!r.dvt||r.sl<0||r.m3<0})){toast('Kiểm tra lại tên lâm sản, đơn vị tính, số lượng và khối lượng.');return false}
@@ -870,10 +871,11 @@ function paMarkerSync(){var la=parseFloat(document.getElementById('paLat').value
 try{loadAgencyCfg()}catch(e){}
 document.getElementById('bkNgay').value=todayStr();
 function bkSetupRequired(){
- var ids=['bkSo','bkNgay','bkChu','bkCccd','bkDiaChi','bkLoai','bkNhom','bkNguonGoc','bkDVTKhoiLuong','bkKLChu','bkDVTSoLuong','bkSLChu'];
+ var ids=['bkSo','bkTo','bkTongTo','bkNgay','bkChu','bkCccd','bkDiaChi','bkLoai','bkNhom','bkNguonGoc','bkDVTKhoiLuong','bkKLChu','bkDVTSoLuong','bkSLChu'];
  ids.forEach(function(id){var el=document.getElementById(id);if(!el)return;el.required=true;var label=el.closest('.field')&&el.closest('.field').querySelector('label');if(label&&!label.querySelector('.req-star'))label.insertAdjacentHTML('beforeend',' <span class="req-star" title="Trường bắt buộc">*</span>')});
 }
 bkSetupRequired();
+['bkBenTen','bkBenGiayTo','bkBenDiaChi'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){var any=['bkBenTen','bkBenGiayTo','bkBenDiaChi'].some(function(x){return String(vget(x)||'').trim()});['bkBenTen','bkBenGiayTo','bkBenDiaChi'].forEach(function(x){var z=document.getElementById(x),lb=z&&z.closest('.field')&&z.closest('.field').querySelector('label');if(lb){var star=lb.querySelector('.req-star');if(any&&!star)lb.insertAdjacentHTML('beforeend',' <span class="req-star" title="Bắt buộc khi có mua/bàn giao">*</span>');if(!any&&star)star.remove()}})})});
 document.getElementById('bbNgay').value=todayStr();
 tdRenderLabels();
 m3AddRow();
