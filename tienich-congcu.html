@@ -65,7 +65,7 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
   color:#0f766e;font-size:13px;cursor:pointer;margin-bottom:10px
 }
 .drop.drag{background:#ccfbf1;border-color:#14b8a6}
-.chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;margin:2px}
+.tool-groups{margin:12px 0}.group-label{font-size:10px;font-weight:800;letter-spacing:.08em;color:#0f766e;margin:12px 2px 6px}.tool-groups .tabs{margin:0 0 8px}.tool-groups .tab{font-size:11px}.panel .note{line-height:1.5}.chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;margin:2px}
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#047857">
@@ -86,7 +86,23 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
 </div>
 
 <div class="wrap">
-  <div class="tabs">
+  <div class="tool-groups">
+    <div class="group-label">TÍNH TOÁN &amp; VĂN BẢN</div>
+    <div class="tabs">
+      <button type="button" class="tab on" data-tab="dien-tich" onclick="showTab(this)">Diện tích</button>
+      <button type="button" class="tab" data-tab="ngay" onclick="showTab(this)">Ngày &amp; tiến độ</button>
+      <button type="button" class="tab" data-tab="chu" onclick="showTab(this)">Số → chữ</button>
+      <button type="button" class="tab" data-tab="tyle" onclick="showTab(this)">Tỷ lệ</button>
+      <button type="button" class="tab" data-tab="vanban" onclick="showTab(this)">Mẫu VB</button>
+    </div>
+    <div class="group-label">DỮ LIỆU &amp; BẢN ĐỒ</div>
+    <div class="tabs">
+      <button type="button" class="tab" data-tab="excel" onclick="showTab(this)">Xử lý Excel</button>
+      <button type="button" class="tab" data-tab="kiemtra" onclick="showTab(this)">Kiểm tra số liệu</button>
+      <button type="button" class="tab" data-tab="toado" onclick="showTab(this)">Tọa độ hàng loạt</button>
+      <button type="button" class="tab" data-tab="bando" onclick="showTab(this)">Bản đồ &amp; đo đạc</button>
+    </div>
+  </div>
     <button type="button" class="tab on" data-tab="dien-tich" onclick="showTab(this)">Diện tích</button>
     <button type="button" class="tab" data-tab="ngay" onclick="showTab(this)">Ngày LV</button>
     <button type="button" class="tab" data-tab="chu" onclick="showTab(this)">Số → chữ</button>
@@ -121,8 +137,11 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
       <div class="field"><label>Trừ T7+CN</label>
         <select id="dWeekend" onchange="tinhNgay()"><option value="1" selected>Có</option><option value="0">Không</option></select>
       </div>
+      <div class="field"><label>Ngày nghỉ lễ / nghỉ riêng (dd/mm/yyyy, cách nhau dấu phẩy)</label><input id="dHolidays" placeholder="Ví dụ: 01/01/2026, 30/04/2026"></div>
+      <div class="field"><label>Tiến độ công việc (%)</label><input id="dProgress" type="number" min="0" max="100" value="0" oninput="renderProgress()"></div>
     </div>
     <div class="result" id="ngayOut"></div>
+    <div class="result" id="progressOut">Tiến độ: 0%</div>
   </div>
 
   <div class="panel" id="tab-chu">
@@ -151,7 +170,24 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
     <div class="result" id="tlOut"></div>
   </div>
 
-  <!-- Tọa độ -->
+  <div class="panel" id="tab-excel">
+    <h2>Xử lý dữ liệu Excel nhanh</h2><p class="sub">Dán vùng dữ liệu từ Excel (giữ nguyên tab giữa các cột). Xử lý ngay trên trình duyệt, không tải dữ liệu lên máy chủ.</p>
+    <div class="field"><label>Dữ liệu đầu vào</label><textarea id="xlInput" style="min-height:150px" placeholder="Dán dữ liệu Excel vào đây..."></textarea></div>
+    <div class="grid2"><div class="field"><label>Thao tác</label><select id="xlAction"><option value="dedupe">Loại dòng trùng lặp</option><option value="trim">Chuẩn hóa khoảng trắng</option><option value="upper">Viết HOA toàn bộ</option><option value="proper">Viết Hoa Chữ Đầu</option><option value="sort">Sắp xếp theo cột</option><option value="merge">Gộp các dòng giống nhau (đếm số lần)</option></select></div>
+    <div class="field"><label>Cột xử lý (1 là cột đầu tiên)</label><input id="xlCol" type="number" min="1" value="1"></div></div>
+    <div class="row-actions"><button class="btn btn-g" onclick="runExcel()">Thực hiện</button><button class="btn" onclick="copyResult('xlOutput')">Sao chép kết quả</button><button class="btn" onclick="downloadText('xlOutput','du_lieu_da_xu_ly.tsv')">Tải TSV mở bằng Excel</button></div>
+    <div class="result" id="xlInfo">Chưa xử lý dữ liệu.</div><div class="field"><label>Kết quả</label><textarea id="xlOutput" style="min-height:150px" readonly></textarea></div>
+  </div>
+  <div class="panel" id="tab-kiemtra">
+    <h2>Kiểm tra và đối chiếu số liệu</h2><p class="sub">Kiểm tra dòng trống, trùng lặp, số không hợp lệ và đối chiếu tổng giữa hai bảng dữ liệu.</p>
+    <div class="field"><label>Bảng dữ liệu cần kiểm tra (dán từ Excel)</label><textarea id="ckInput" style="min-height:125px" placeholder="Dán bảng có dòng tiêu đề..."></textarea></div>
+    <div class="row-actions"><button class="btn btn-g" onclick="checkData()">Kiểm tra dữ liệu</button><button class="btn" onclick="copyResult('ckOutput')">Sao chép báo cáo</button></div>
+    <div class="result" id="ckInfo">Chưa kiểm tra.</div><div class="field"><label>Báo cáo kiểm tra</label><textarea id="ckOutput" style="min-height:110px" readonly></textarea></div>
+    <div class="note"><b>Đối chiếu hai tổng:</b> nhập tổng theo hai nguồn để kiểm tra chênh lệch.</div>
+    <div class="grid2"><div class="field"><label>Tổng nguồn A</label><input id="ckA" type="number" step="any" oninput="compareTotals()"></div><div class="field"><label>Tổng nguồn B</label><input id="ckB" type="number" step="any" oninput="compareTotals()"></div></div><div class="result" id="ckCompare">Nhập hai tổng để đối chiếu.</div>
+  </div>
+
+    <!-- Tọa độ -->
   <div class="panel" id="tab-toado">
     <h2>VN-2000 ↔ WGS84</h2>
     <p class="sub">TM k=0.9999 · X₀=500000 · trục 107°45′ (Xuân Lộc)</p>
@@ -192,6 +228,11 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
       <button type="button" class="btn btn-b" onclick="convertToMap()">Đổi &amp; hiện map</button>
     </div>
     <div class="result" id="convOut">Nhập tọa độ.</div>
+    <div class="note"><b>Chuyển tọa độ hàng loạt:</b> Dán mỗi điểm một dòng, hai cột X,Y hoặc Lat,Lng; phân cách bằng tab, dấu phẩy hoặc dấu chấm phẩy. Chọn chiều chuyển đổi ở nút phía trên.</div>
+    <div class="field"><label>Danh sách tọa độ đầu vào</label><textarea id="coordBulk" style="min-height:110px" placeholder="X (Bắc)&#9;Y (Đông)&#10;1212345.678&#9;456789.123"></textarea></div>
+    <div class="row-actions"><button type="button" class="btn btn-g" onclick="convertBulk()">Chuyển hàng loạt</button><button type="button" class="btn" onclick="copyResult('coordBulkOut')">Sao chép kết quả</button><button type="button" class="btn" onclick="downloadText('coordBulkOut','toa_do_chuyen_doi.tsv')">Tải TSV</button></div>
+    <div class="result" id="coordBulkInfo">Chưa chuyển đổi.</div><div class="field"><label>Kết quả (giữ dòng lỗi để đối chiếu)</label><textarea id="coordBulkOut" style="min-height:130px" readonly></textarea></div>
+
   </div>
 
   <!-- Bản đồ + upload -->
@@ -232,6 +273,8 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
     <div id="mapBox"></div>
     <div class="result" id="mapCoords" style="margin-top:8px;font-size:12px">Di chuyển chuột trên map để xem WGS84 &amp; VN-2000</div>
     <div class="result" id="layerInfo">Chưa tải lớp.</div>
+    <div class="note">Khi vẽ đường hoặc vùng trên bản đồ, công cụ tự tính chiều dài/diện tích xấp xỉ trên mặt đất. Kết quả phục vụ tham khảo, cần đối chiếu hệ tọa độ và phương pháp đo chuyên ngành trước khi nghiệm thu.</div>
+    <div class="result" id="measureOut">Chưa có đối tượng đo.</div>
     <div class="attr-wrap" id="attrBox" style="display:none">
       <table class="mini" id="attrTable"><thead></thead><tbody></tbody></table>
     </div>
@@ -344,17 +387,49 @@ function doiDienTich(){
   var m2=v*TO_M2[from];
   document.getElementById('dtOut').innerHTML='<div class="big">'+(m2/10000).toLocaleString('vi-VN',{maximumFractionDigits:6})+' ha</div><div><b>'+m2.toLocaleString('vi-VN',{maximumFractionDigits:2})+'</b> m² · <b>'+(m2/1000).toLocaleString('vi-VN',{maximumFractionDigits:4})+'</b> sào/công</div>';
 }
+
+function copyResult(id){var e=document.getElementById(id);if(!e||!e.value)return; if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(e.value).then(function(){alert('Đã sao chép');}).catch(function(){e.select();document.execCommand('copy');});else{e.select();document.execCommand('copy');}}
+function downloadText(id,name){var e=document.getElementById(id);if(!e)return;var blob=new Blob(['\\ufeff',e.value],{type:'text/tab-separated-values;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);}
+function parseTabular(text){return text.replace(/^\\uFEFF/,'').trim().split(/\\r?\\n/).map(function(line){return line.split(/\\t|;(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function(v){return v.trim().replace(/^"|"$/g,'')});});}
+function runExcel(){
+ var src=document.getElementById('xlInput').value;if(!src.trim()){alert('Hãy dán dữ liệu trước');return;}
+ var rows=parseTabular(src),act=document.getElementById('xlAction').value,col=Math.max(1,parseInt(document.getElementById('xlCol').value,10)||1)-1,seen={},out=[];
+ if(act==='dedupe'){rows.forEach(function(r){var k=JSON.stringify(r);if(!seen[k]){seen[k]=1;out.push(r)}});}
+ else if(act==='trim'){out=rows.map(function(r){return r.map(function(v){return v.replace(/\\s+/g,' ').trim()})});}
+ else if(act==='upper'){out=rows.map(function(r){return r.map(function(v){return v.toLocaleUpperCase('vi-VN')})});}
+ else if(act==='proper'){out=rows.map(function(r){return r.map(function(v){return v.toLocaleLowerCase('vi-VN').replace(/(^|\\s)([a-zà-ỹ])/gu,function(_,a,b){return a+b.toLocaleUpperCase('vi-VN')})})});}
+ else if(act==='sort'){var head=rows.shift();rows.sort(function(a,b){return String(a[col]||'').localeCompare(String(b[col]||''),'vi',{numeric:true,sensitivity:'base'})});out=[head].concat(rows);}
+ else if(act==='merge'){var map={};rows.forEach(function(r){var k=JSON.stringify(r);map[k]=(map[k]||0)+1});out=[rows[0].concat(['Số lần'])];Object.keys(map).forEach(function(k){out.push(JSON.parse(k).concat([map[k]]))});}
+ var txt=out.map(function(r){return r.join('\\t')}).join('\\n');document.getElementById('xlOutput').value=txt;document.getElementById('xlInfo').innerHTML='Đầu vào: <b>'+rows.length+'</b> dòng · Kết quả: <b>'+out.length+'</b> dòng.';
+}
+function checkData(){
+ var t=document.getElementById('ckInput').value;if(!t.trim()){alert('Hãy dán bảng dữ liệu');return;}
+ var rows=parseTabular(t),head=rows.shift()||[],seen={},dups=[],blank=[],bad=[];
+ rows.forEach(function(r,i){if(!r.some(function(v){return v.trim()}))blank.push(i+2);var k=JSON.stringify(r);if(seen[k])dups.push(i+2);seen[k]=1;r.forEach(function(v,j){if(v.trim()&&!isFinite(Number(v.replace(/,/g,'.')))&&/^(so luong|khối lượng|khoi luong|dien tich|diện tích|số lượng)$/i.test(head[j]||''))bad.push('Dòng '+(i+2)+', cột '+(head[j]||j+1)+': '+v);});});
+ var lines=['Tổng dòng dữ liệu: '+rows.length,'Dòng trống: '+(blank.join(', ')||'Không có'),'Dòng trùng lặp: '+(dups.join(', ')||'Không có'),'Giá trị số không hợp lệ: '+(bad.join(' | ')||'Không phát hiện')];
+ document.getElementById('ckOutput').value=lines.join('\\n');document.getElementById('ckInfo').innerHTML='Đã kiểm tra <b>'+rows.length+'</b> dòng · Trùng: <b>'+dups.length+'</b> · Giá trị số lỗi: <b>'+bad.length+'</b>.';
+}
+function compareTotals(){var a=document.getElementById('ckA').value,b=document.getElementById('ckB').value,o=document.getElementById('ckCompare');if(a===''||b===''){o.textContent='Nhập hai tổng để đối chiếu.';return;}var d=Number(a)-Number(b);o.innerHTML='Chênh lệch: <b>'+d.toLocaleString('vi-VN',{maximumFractionDigits:4})+'</b> · '+(Math.abs(d)<1e-8?'<b>Khớp số liệu</b>':'<b style="color:#b91c1c">Cần kiểm tra</b>');}
+function convertBulk(){
+ var lines=document.getElementById('coordBulk').value.trim().split(/\\r?\\n/),out=['STT\\tĐầu vào 1\\tĐầu vào 2\\tLat\\tLng\\tX Bắc\\tY Đông\\tTrạng thái'],ok=0,code=currentProj();
+ lines.forEach(function(line,i){if(!line.trim())return;var p=line.trim().split(/[\\t,; ]+/);if(p.length<2)return;var a=Number(p[0]),b=Number(p[1]);if(!isFinite(a)||!isFinite(b))return;if(i===0&&/x|lat|kinh/i.test(line.toLowerCase()))return;try{var lat,lng,x,y;if(dir==='vn'){var e=a>b?b:a,n=a>b?a:b;var ll=proj4(code,'EPSG:4326',[e,n]);lat=ll[1];lng=ll[0];x=n;y=e;}else{lat=a;lng=b;var xyv=proj4('EPSG:4326',code,[lng,lat]);x=xyv[1];y=xyv[0];}out.push([i+1,a,b,lat.toFixed(8),lng.toFixed(8),x.toFixed(3),y.toFixed(3),'OK'].join('\\t'));ok++;}catch(e){out.push([i+1,a,b,'','','','',e.message].join('\\t'));}});
+ document.getElementById('coordBulkOut').value=out.join('\\n');document.getElementById('coordBulkInfo').innerHTML='Chuyển thành công <b>'+ok+'</b> điểm · Trục '+document.getElementById('zone').value+'° · '+(use7()?'7 tham số':'không dịch datum')+'.';
+}
+function holidaySet(){return (document.getElementById('dHolidays')?.value||'').split(',').map(function(v){var p=v.trim().split(/[\\/.-]/);if(p.length!==3)return '';var d=p[2].length===4?p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0'):p[0]+'-'+p[1].padStart(2,'0')+'-'+p[2];return d;}).filter(Boolean);}
+function isHoliday(d){var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return holidaySet().indexOf(iso)>=0;}
+function renderProgress(){var v=Math.max(0,Math.min(100,Number(document.getElementById('dProgress').value)||0));document.getElementById('progressOut').innerHTML='Tiến độ thực hiện: <b>'+v.toFixed(1)+'%</b> <div style="height:9px;background:#e2e8f0;border-radius:8px;margin-top:8px"><div style="height:9px;width:'+v+'%;background:#0d9488;border-radius:8px"></div></div>';}
+
 function isWeekend(d){var x=d.getDay();return x===0||x===6;}
 function addWorkDays(start,n,skip){
   var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()), left=Math.abs(n), step=n>=0?1:-1;
   if(!n) return d;
-  while(left>0){d.setDate(d.getDate()+step); if(skip&&isWeekend(d)) continue; left--;}
+  while(left>0){d.setDate(d.getDate()+step); if(skip&&(isWeekend(d)||isHoliday(d))) continue; left--;}
   return d;
 }
 function countWorkDays(a,b,skip){
   if(b<a){var t=a;a=b;b=t;}
   var d=new Date(a.getFullYear(),a.getMonth(),a.getDate()), end=new Date(b.getFullYear(),b.getMonth(),b.getDate()), n=0;
-  while(d<=end){if(!(skip&&isWeekend(d))) n++; d.setDate(d.getDate()+1);} return n;
+  while(d<=end){if(!(skip&&(isWeekend(d)||isHoliday(d)))) n++; d.setDate(d.getDate()+1);} return n;
 }
 function fmtD(d){return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();}
 function tinhNgay(){
@@ -482,7 +557,7 @@ function ensureMap(){
         edit:{featureGroup:drawnItems,remove:true},
         draw:{polygon:true,polyline:true,marker:true,rectangle:false,circle:false,circlemarker:false}
       }));
-      map.on(L.Draw.Event.CREATED, function(e){ drawnItems.addLayer(e.layer); });
+      map.on(L.Draw.Event.CREATED, function(e){ drawnItems.addLayer(e.layer); updateMeasure(e.layer); });
     }
     map.on('mousemove', function(e){
       try{
@@ -504,6 +579,10 @@ function ensureMap(){
     var info=document.getElementById('layerInfo');
     if(info) info.innerHTML='Lỗi khởi tạo map: '+err.message;
   }
+}
+function updateMeasure(layer){
+ try{var g=layer.toGeoJSON().geometry,out=document.getElementById('measureOut');if(!out)return;var R=6371008.8,dist=function(a,b){var p1=a[1]*Math.PI/180,p2=b[1]*Math.PI/180,dp=(b[1]-a[1])*Math.PI/180,dl=(b[0]-a[0])*Math.PI/180,h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h));};if(g.type==='LineString'){var m=0;for(var i=1;i<g.coordinates.length;i++)m+=dist(g.coordinates[i-1],g.coordinates[i]);out.innerHTML='Chiều dài đường vẽ: <b>'+m.toLocaleString('vi-VN',{maximumFractionDigits:2})+' m</b>';}else if(g.type==='Polygon'){var ring=g.coordinates[0],area=0;for(var i=0;i<ring.length-1;i++){var p1=ring[i],p2=ring[i+1];area+=(p2[0]-p1[0])*Math.PI/180*(2+Math.sin(p1[1]*Math.PI/180)+Math.sin(p2[1]*Math.PI/180));}area=Math.abs(area*R*R/2);out.innerHTML='Diện tích vùng vẽ: <b>'+area.toLocaleString('vi-VN',{maximumFractionDigits:2})+' m²</b> · '+(area/10000).toLocaleString('vi-VN',{maximumFractionDigits:4})+' ha';}}
+ catch(e){console.warn('measure',e);}
 }
 function setBasemap(){
   if(!mapReady) return;
@@ -1202,7 +1281,7 @@ function xuatWord(){
   var t=new Date();
   document.getElementById('dStart').value=t.toISOString().slice(0,10);
   document.getElementById('vbNgay').value=t.toISOString().slice(0,10);
-  doiDienTich();tinhNgay();docSo();tinhTyLe();fillMau();
+  doiDienTich();tinhNgay();docSo();tinhTyLe();fillMau();renderProgress();
 })();
 </script>
 
