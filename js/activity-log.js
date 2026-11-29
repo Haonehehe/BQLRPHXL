@@ -87,6 +87,9 @@
   d.addEventListener('click', function (e) {
     var el = e.target && e.target.closest ? e.target.closest('button,a,[role="button"]') : null;
     if (!el || el.disabled || el.closest('#activityLogBox')) return;
+    var inlineAction = el.getAttribute('onclick') || '';
+    // Các thao tác quản trị tài khoản đã được Apps Script ghi log sau khi xử lý thành công.
+    if (currentModule === 'admin' && /doApprove|doReject|doDisable|doSavePerms|doResetPass/.test(inlineAction)) return;
     var text = label(el);
     if (!text || !once('click|' + currentModule + '|' + (el.id || text))) return;
     var href = el.getAttribute('href') || '';
