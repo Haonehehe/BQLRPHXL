@@ -580,7 +580,7 @@ input:focus,select:focus,textarea:focus{
 
   <!-- TIỆN ÍCH PDF - MỞ RỘNG -->
   <div class="panel" id="p-tienich">
-    <div class="hint"><b>Tiện ích mở rộng:</b> Chọn PDF và thực hiện các thao tác bổ sung. Tài liệu được xử lý ngay trên trình duyệt; không tự động tải lên máy chủ. Riêng thư viện bảo mật QPDF-WASM được tải khi người dùng chọn khóa/mở khóa/nén PDF.</div>
+    <div class="hint"><b>Tiện ích mở rộng:</b> Chọn PDF và thực hiện các thao tác bổ sung. Tài liệu được xử lý ngay trên trình duyệt; không tự động tải lên máy chủ. Riêng thư viện QPDF-WASM 12.4.2 được tải khi người dùng chọn khóa/mở khóa/nén PDF. Các thao tác thực hiện trong trình duyệt.</div>
     <div class="card">
       <div class="card-h">Tài liệu nguồn</div>
       <div class="card-b">
@@ -664,7 +664,8 @@ input:focus,select:focus,textarea:focus{
 
       <section class="utility-card">
         <h3><i class="fa-solid fa-compress"></i> Nén / giảm dung lượng PDF</h3>
-        <p>Tối ưu cấu trúc và nén các luồng PDF không mất dữ liệu. Mức giảm tùy tài liệu; không tự giảm độ phân giải ảnh.</p>
+        <p>Tối ưu cấu trúc PDF và chuyển ảnh phù hợp sang JPEG. Chọn chất lượng ảnh để cân bằng dung lượng và độ nét; mức giảm tùy tài liệu.</p>
+        <div class="row"><label class="field">Chất lượng ảnh khi nén</label><select id="compressQuality"><option value="90">Cao – 90 (ưu tiên rõ nét)</option><option value="80" selected>Tiêu chuẩn – 80</option><option value="65">Nén mạnh – 65</option><option value="50">Dung lượng thấp – 50</option></select></div>
         <button class="btn btn-v btn-sm" onclick="utilCompressPdf()">Nén PDF và tải về</button>
       </section>
 
@@ -1485,7 +1486,7 @@ async function utilLockPdf(){
   if(user===owner){toast('Nên đặt hai mật khẩu khác nhau');return;}
   setProg(15);
   try{
-    var input='/input.pdf',output='/locked.pdf',args=[input,'--encrypt',user,owner,'256','--print='+document.getElementById('lockPrint').value,'--modify='+document.getElementById('lockModify').value,'--extract=n','--',output];
+    var input='/input.pdf',output='/locked.pdf',args=[input,output,'--encrypt',user,owner,'256','--print='+document.getElementById('lockPrint').value,'--modify='+document.getElementById('lockModify').value,'--extract=n','--'];
     var bytes=await qpdfProcess(args,fileUtil.bytes,input,output);await utilSavePdf(bytes,'-da-khoa');
     document.getElementById('lockUser').value='';document.getElementById('lockOwner').value='';
   }catch(e){toast('Không khóa được PDF: '+(e.message||e));}setProg(null);
@@ -1493,14 +1494,14 @@ async function utilLockPdf(){
 async function utilUnlockPdf(){
   if(!utilNeedFile())return;var pw=document.getElementById('unlockPassword').value;if(!pw){toast('Nhập mật khẩu PDF');return;}setProg(15);
   try{
-    var input='/input.pdf',output='/unlocked.pdf',bytes=await qpdfProcess([input,'--password='+pw,'--decrypt',output],fileUtil.bytes,input,output);
+    var input='/input.pdf',output='/unlocked.pdf',bytes=await qpdfProcess([input,output,'--password='+pw,'--decrypt'],fileUtil.bytes,input,output);
     await utilSavePdf(bytes,'-da-mo-khoa');document.getElementById('unlockPassword').value='';
   }catch(e){toast('Không mở khóa được. Kiểm tra mật khẩu và thử lại. '+(e.message||e));}setProg(null);
 }
 async function utilCompressPdf(){
   if(!utilNeedFile())return;setProg(15);
   try{
-    var input='/input.pdf',output='/compressed.pdf',bytes=await qpdfProcess([input,'--object-streams=generate','--compress-streams=y','--recompress-flate','--compression-level=9',output],fileUtil.bytes,input,output);
+    var input='/input.pdf',output='/compressed.pdf',bytes=await qpdfProcess([input,output,'--object-streams=generate','--compress-streams=y','--decode-level=generalized','--recompress-flate','--compression-level=9','--optimize-images','--jpeg-quality='+document.getElementById('compressQuality').value],fileUtil.bytes,input,output);
     var before=fileUtil.size,after=bytes.byteLength;
     await utilSavePdf(bytes,'-nen');
     if(after>=before){toast('Đã tạo bản PDF tối ưu cấu trúc nhưng dung lượng không giảm. Tài liệu có thể chủ yếu là ảnh đã nén sẵn.');}
