@@ -1273,6 +1273,7 @@ function docVP(table){
     var r=rows[i];if(!r||!r.c)continue;
     function raw(k){return map[k]!=null&&map[k]>=0?cell(r,map[k]):'';}
     var soHD=raw('so'),ngayHD=raw('ngay');
+    if(/so hd|so hop dong|hop dong giao khoan/i.test(stripVN(soHD))||/ngay ky|ngay hop dong/i.test(stripVN(ngayHD)))continue;
     if(!normHD(soHD)||!normNgay(ngayHD))continue;
     var cells=[],parts=[];
     for(var j=0;j<r.c.length;j++){var v=cell(r,j);cells[j]=v;if(v!=='')parts.push(v);}
