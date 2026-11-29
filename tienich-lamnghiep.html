@@ -105,6 +105,55 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
 @keyframes bump{50%{transform:scale(1.18);color:#059669}}
 @media(max-width:720px){.hero{height:120px}.hero-t b{font-size:16px}.hero-t{max-width:70%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.ln-leaf{display:none}}
+
+/* Giao diện gọn, thống nhất cho toàn bộ biểu mẫu */
+.wrap{max-width:1180px;padding-left:14px;padding-right:14px}
+.top-in{min-height:50px;padding:7px 0}
+.logo-i{width:34px;height:34px;border-radius:10px}
+.tabs{margin:10px 0 9px;gap:6px}
+.tab{height:31px;padding:0 10px;font-size:11.5px}
+.card{padding:13px;border-radius:13px;margin-bottom:9px}
+.card h2{font-size:14px;margin-bottom:3px}
+.card h3{font-size:12.5px;margin:11px 0 6px}
+.card .sub{font-size:11px;line-height:1.4;margin-bottom:8px}
+.grid2,.grid3{gap:8px}
+.field label{font-size:10.5px;margin-bottom:3px}
+.field input,.field select{height:34px;padding:0 8px;border-radius:8px;font-size:12px}
+.field textarea{min-height:66px;padding:7px 8px;border-radius:8px;font-size:12px}
+.field input:focus,.field select:focus,.field textarea:focus{box-shadow:0 0 0 2px rgba(52,211,153,.12)}
+.btn{height:32px;padding:0 10px;border-radius:9px;font-size:11.5px}
+.btn-sm{height:28px;padding:0 8px;font-size:10.8px}
+.toolbar{gap:6px;margin:8px 0}
+.sec-note{font-size:10.7px;line-height:1.38;padding:6px 8px;margin:6px 0 9px;border-radius:8px}
+table.data{font-size:11.5px}
+table.data th,table.data td{padding:6px 7px}
+table.data th{font-size:10px}
+table.data td input,table.data td select{height:29px;font-size:11.5px}
+.result{margin-top:9px;padding:9px 11px;border-radius:9px;font-size:12px}
+.kpi-row{gap:7px;margin:8px 0}
+.kpi{padding:8px 10px;border-radius:9px}
+.kpi .v{font-size:16px}
+#mapArea,#mapPA{height:300px;border-radius:11px}
+.photo-row{gap:7px;margin:7px 0}
+.photo-box{width:82px;height:54px}
+.guide-compact{padding:10px 13px;border-left:3px solid var(--g);box-shadow:none}
+.guide-compact summary{cursor:pointer;list-style:none;font-size:12px;font-weight:800;color:#065f46;display:flex;align-items:center;gap:7px}
+.guide-compact summary::-webkit-details-marker{display:none}
+.guide-compact summary:after{content:"＋";margin-left:auto;color:var(--g);font-size:15px}
+.guide-compact[open] summary:after{content:"−"}
+.guide-summary-note{font-size:10px;font-weight:500;color:var(--mu)}
+.guide-compact[open] .sub{margin-top:7px}
+.guide-compact .grid2{gap:5px 8px}
+.guide-compact .sec-note{margin:3px 0;padding:6px 8px}
+@media(max-width:720px){
+ .wrap{padding-left:9px;padding-right:9px}
+ .card{padding:10px}
+ .grid2,.grid3{gap:7px}
+ .tabs{margin:8px 0}
+ #mapArea,#mapPA{height:250px}
+ .guide-summary-note{display:none}
+}
+
 </style>
 </head>
 <body data-bqlrph-module="lamnghiep">
@@ -131,9 +180,9 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
     <button type="button" class="tab" data-tab="dientich" onclick="showTab(this)">Đo diện tích</button>
   </div>
 
-  <section class="card" id="huongDanChung" style="border-left:4px solid #059669">
-    <h2><i class="fa-solid fa-book-open"></i> Hướng dẫn sử dụng công cụ lâm nghiệp</h2>
-    <p class="sub">Dành cho cán bộ lâm nghiệp, chủ rừng, hộ nhận khoán và người dân. Chọn chức năng bên dưới, đọc hướng dẫn trước khi nhập và xuất hồ sơ.</p>
+  <details class="card guide-compact" id="huongDanChung">
+    <summary><i class="fa-solid fa-book-open"></i> Hướng dẫn sử dụng công cụ lâm nghiệp <span class="guide-summary-note">· Chọn để xem hướng dẫn và căn cứ pháp lý</span></summary>
+    <p class="sub">Hướng dẫn nhanh cho cán bộ lâm nghiệp, chủ rừng, hộ nhận khoán và người dân.</p>
     <div class="grid2">
       <div class="sec-note"><b>1. Tính khối lượng gỗ tròn</b><br>Chọn cách đo đường kính hoặc đo vanh; nhập loài gỗ, số đo (cm), chiều dài (m) và số khúc. Kiểm tra tổng m³ trước khi chuyển sang bảng kê. Kết quả tính toán chỉ hỗ trợ lập hồ sơ, cần đối chiếu số đo thực tế.</div>
       <div class="sec-note"><b>2. Bảng kê lâm sản</b><br>Khai thông tin chủ lâm sản, bên mua/nhận chuyển giao, loại lâm sản, nguồn gốc, khối lượng, số lượng và thông tin lô khai thác. Không bỏ trống nguồn gốc hoặc tự xác nhận thay cơ quan có thẩm quyền.</div>
@@ -148,7 +197,7 @@ table.data tbody tr{animation:rowIn .3s both}table.data tbody tr:hover td{backgr
       <a class="btn btn-sm" target="_blank" rel="noopener" href="https://vanban.chinhphu.vn/?docid=216774&pageid=27160"><i class="fa-solid fa-scale-balanced"></i> Thông tư 84/2025</a>
       <a class="btn btn-sm" target="_blank" rel="noopener" href="https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/84-bnnmt-kem.pdf"><i class="fa-solid fa-file-pdf"></i> Phụ lục mẫu thay thế TT84</a>
     </div>
-  </section>
+  </details>
 
   <!-- m3 -->
   
