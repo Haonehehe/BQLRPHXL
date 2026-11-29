@@ -1226,6 +1226,7 @@ function docVP(table){
     }
   }
   var patterns={
+    stt:[/^stt$/, /so thu tu vu/, /ma vu vi pham/],
     so:[/^so hd$/, /so hop dong/, /hop dong giao khoan/],
     ngay:[/ngay ky/,/ngay hop dong/,/^ngay hd$/],
     ho:[/^ho ten$/,/^ho nhan khoan$/,/^ho hop dong$/,/^ho$/,/ten chu ho/,/ho gia dinh/],
@@ -1262,7 +1263,7 @@ function docVP(table){
   // AL/AM: nhóm, tình trạng; AO: đối tượng thực hiện.
   var wide=(table.cols||[]).length>38||((rows[0]&&rows[0].c||[]).length>38);
   if(wide){
-    var qlbvr={so:6,ngay:7,ho:1,diaChi:4,tieuKhu:14,phanTruong:16,ngayVP:21,
+    var qlbvr={stt:0,so:6,ngay:7,ho:1,diaChi:4,tieuKhu:14,phanTruong:16,ngayVP:21,
       hanhVi:24,hanhViChiTiet:25,dienTichM2:27,dienTichHa:28,loaiCay:29,
       namTrong:30,soLuong:31,khoiLuongM3:32,coQuan:35,ketQuaPhapLy:36,
       tinhTrang:38,doiTuong:40};
@@ -1301,7 +1302,7 @@ function docVP(table){
       for(var pi=0;pi<pts.length;pi++)if(stripVN(blob).indexOf(stripVN(pts[pi]))>=0){phanTruong=pts[pi];break;}
     }
     out.push({
-      soHD:soHD,ngayHD:ngayHD,parts:parts,cells:cells,hoTen:hoTen,doiTuong:doiTuong,diaChi:diaChi,
+      stt:val('stt'),soHD:soHD,ngayHD:ngayHD,parts:parts,cells:cells,hoTen:hoTen,doiTuong:doiTuong,diaChi:diaChi,
       ngayVP:ngayVP,hanhVi:hanhVi,hanhViChiTiet:hanhViChiTiet,coQuan:coQuan,
       vanBan:vanBan,ngayVB:ngayVB,ketQua:ketQua,ketQuaPhapLy:ketQuaPhapLy,
       tinhTrang:tinhTrang,khacPhuc:khacPhuc,ghiChu:ghiChu,
@@ -1357,24 +1358,49 @@ function namTuNgayVP(v){
   return m?m[1]:'';
 }
 function danhSachVuVPHopDong(hits){
-  var map={},out=[];
-  (hits||[]).forEach(function(v){
-    // Gộp các dòng cùng một vụ theo ngày, hành vi, đối tượng và vị trí;
-    // không gộp các vụ khác ngày hoặc khác nội dung.
-    var key=[
-      normNgay(v.ngayVP||''),stripVN(v.hanhVi||''),stripVN(v.hanhViChiTiet||''),
-      stripVN(v.hoTen||v.doiTuong||''),stripVN(formatViTriVP(v)||v.diaChi||''),
-      String(v.soLuong||''),String(v.khoiLuongM3||''),String(v.dienTichM2||''),String(v.dienTichHa||'')
-    ].join('|');
-    if(!key.replace(/\\|/g,''))key='row:'+String(v.rowIndex||out.length);
-    if(!map[key]){map[key]=Object.assign({},v);out.push(map[key]);}
-    else{
-      var a=map[key];
-      ['coQuan','vanBan','ngayVB','ketQuaPhapLy','ketQua','tinhTrang','khacPhuc','ghiChu','_source'].forEach(function(k){
-        if(v[k]&&(!a[k]||String(a[k]).length<String(v[k]).length))a[k]=v[k];
-      });
+  var cases={},out=[];
+  function normKey(x){return stripVN(String(x||'')).toLowerCase().replace(/\s+/g,' ').trim();}
+  function addNum(a,b){
+    var x=String(a||'').replace(/\s/g,'').replace(',','.'),y=String(b||'').replace(/\s/g,'').replace(',','.');
+    if(!x)return b||'';if(!y)return a||'';
+    var nx=Number(x),ny=Number(y);
+    return isFinite(nx)&&isFinite(ny)?String(nx+ny):[a,b].filter(Boolean).join(' + ');
+  }
+  function mergeRows(a,v){
+    a.nguon=a.nguon||[];a.nguon.push(v);
+    if(v.loaiCay){
+      var dk=normKey(v.loaiCay)+'|'+String(v.namTrong||'');
+      var sp=a.thietHaiMap[dk];
+      if(!sp){sp={loaiCay:v.loaiCay,namTrong:v.namTrong||'',soLuong:'',khoiLuongM3:'',dienTichM2:'',dienTichHa:''};a.thietHaiMap[dk]=sp;a.thietHai.push(sp);}
+      ['soLuong','khoiLuongM3','dienTichM2','dienTichHa'].forEach(function(k){sp[k]=addNum(sp[k],v[k]);});
+    }else{
+      ['soLuong','khoiLuongM3','dienTichM2','dienTichHa'].forEach(function(k){a[k]=addNum(a[k],v[k]);});
     }
+    ['coQuan','vanBan','ngayVB','ketQuaPhapLy','ketQua','tinhTrang','khacPhuc','ghiChu'].forEach(function(k){
+      if(v[k]&&(!a[k]||String(v[k]).length>String(a[k]).length))a[k]=v[k];
+    });
+    ['doiTuong','diaChi','tieuKhu','phanTruong'].forEach(function(k){if(!a[k]&&v[k])a[k]=v[k];});
+  }
+  (hits||[]).forEach(function(v){
+    var nam=namTuNgayVP(v)||'chua-ro-nam';
+    var hv=normKey(v.hanhVi||v.hanhViChiTiet||'chua-ro-hanh-vi');
+    var ho=normKey(v.hoTen||v.doiTuong||'chua-ro-ho'),stt=normKey(v.stt);
+    // STT là mã vụ: cùng hộ + STT + năm + hành vi là một vụ.
+    // Không có STT thì giữ từng ngày thành vụ riêng, tránh tự suy diễn.
+    var caseKey=stt?[ho,stt,nam,hv].join('|'):[ho,nam,hv,normNgay(v.ngayVP||''),String(v.rowIndex||'')].join('|');
+    if(!cases[caseKey]){
+      cases[caseKey]={stt:v.stt||'',nam:nam==='chua-ro-nam'?'':nam,hoTen:v.hoTen||v.doiTuong||'',hanhVi:v.hanhVi||v.hanhViChiTiet||'',lanMap:{},lan:[]};
+      out.push(cases[caseKey]);
+    }
+    var c=cases[caseKey],ngay=normNgay(v.ngayVP||'')||('khong-ro-ngay-'+String(v.rowIndex||''));
+    var lanKey=[ngay,hv].join('|');
+    if(!c.lanMap[lanKey]){
+      var lan=Object.assign({},v,{thietHai:[],thietHaiMap:{},nguon:[]});
+      c.lanMap[lanKey]=lan;c.lan.push(lan);
+    }
+    mergeRows(c.lanMap[lanKey],v);
   });
+  out.forEach(function(c){delete c.lanMap;c.soLan=c.lan.length;});
   return out;
 }
 function dienTichHienThiVP(v){
@@ -1396,32 +1422,35 @@ function dienTichHienThiVP(v){
 function tomTatVPHopDongHtml(hits,tenHo){
   var ds=danhSachVuVPHopDong(hits);
   if(!ds.length)return '<p><b>Qua đối chiếu dữ liệu vi phạm QLBVR theo số hợp đồng và ngày ký, chưa ghi nhận vụ vi phạm nào trên diện tích thuộc hợp đồng này.</b></p>';
-  var h='<p><b>Qua đối chiếu dữ liệu quản lý bảo vệ rừng, hợp đồng ghi nhận '+ds.length+' vụ vi phạm.</b> Cụ thể:</p><ol style="margin:6px 0 10px 22px;padding:0">';
+  var tongLan=ds.reduce(function(n,v){return n+(v.soLan||0);},0);
+  var h='<p><b>Qua đối chiếu dữ liệu quản lý bảo vệ rừng, hợp đồng ghi nhận '+ds.length+' vụ vi phạm, tương ứng '+tongLan+' lần vi phạm.</b> Cụ thể:</p><ol style="margin:6px 0 10px 22px;padding:0">';
   ds.forEach(function(v,i){
-    var nam=namTuNgayVP(v);
-    var ho=v.hoTen||tenHo||'Chưa xác định hộ vi phạm';
-    var hanhVi=[v.hanhVi,v.hanhViChiTiet&&v.hanhViChiTiet!==v.hanhVi?v.hanhViChiTiet:''].filter(Boolean).join(' – ')||'Chưa có thông tin hành vi trong biểu nguồn';
-    var doiTuong=v.doiTuong||'Chưa có thông tin đối tượng thực hiện trong biểu nguồn';
-    var thietHai=[];
-    if(v.loaiCay)thietHai.push('loài cây '+v.loaiCay+(v.namTrong?' (năm trồng '+v.namTrong+')':''));
-    if(v.soLuong)thietHai.push(v.soLuong+' cây');
-    if(v.khoiLuongM3)thietHai.push(v.khoiLuongM3+' m³');
-    var dtVP=dienTichHienThiVP(v);
-    if(dtVP)thietHai.push('diện tích vi phạm '+dtVP);
-    var viTri=formatViTriVP(v)||v.diaChi||v.diaDiem||'';
-    h+='<li style="margin:0 0 8px"><b>Vụ '+(i+1)+(nam?' (năm '+nam+')':' (chưa xác định năm)')+':</b> Hộ vi phạm: <b>'+esc(ho)+'</b>; hành vi: '+esc(hanhVi)+'. Đối tượng thực hiện: '+esc(doiTuong)+'. Thiệt hại: '+esc(thietHai.join(', ')||'Chưa có số liệu thiệt hại trong biểu nguồn')+'.';
-    if(viTri)h+=' Vị trí: '+esc(viTri)+'.';
-    h+=' Cơ quan thụ lý: '+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'.';
-    var vb=[v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ');
-    if(vb)h+=' Văn bản: '+esc(vb)+'.';
-    h+=' Kết quả xử lý: '+esc(v.ketQuaPhapLy||v.ketQua||'Chưa có thông tin trong biểu nguồn')+'.';
-    if(v.tinhTrang)h+=' Tình trạng xử lý: '+esc(v.tinhTrang)+'.';
-    if(v.khacPhuc)h+=' Khắc phục hậu quả: '+esc(v.khacPhuc)+'.';
-    if(v.ghiChu)h+=' Ghi chú: '+esc(v.ghiChu)+'.';
-    h+='</li>';
+    var ho=v.hoTen||tenHo||'Chưa xác định hộ vi phạm',hanhVi=v.hanhVi||'Chưa có thông tin hành vi trong biểu nguồn';
+    h+='<li style="margin:0 0 8px"><b>Vụ '+(i+1)+(v.stt?' (STT '+esc(v.stt)+')':'')+(v.nam?' (năm '+esc(v.nam)+')':' (chưa xác định năm)')+':</b> Hộ vi phạm: <b>'+esc(ho)+'</b>; hành vi: '+esc(hanhVi)+'. Ghi nhận '+v.soLan+' lần vi phạm.';
+    h+='<ol style="margin:4px 0 4px 20px;padding:0">';
+    v.lan.forEach(function(l,j){
+      var damage=[];
+      (l.thietHai||[]).forEach(function(sp){
+        var x='loài cây '+sp.loaiCay+(sp.namTrong?' (năm trồng '+sp.namTrong+')':''),q=[];
+        if(sp.soLuong)q.push(sp.soLuong+' cây');if(sp.khoiLuongM3)q.push(sp.khoiLuongM3+' m³');
+        if(sp.dienTichHa)q.push(sp.dienTichHa+' ha');if(sp.dienTichM2)q.push(sp.dienTichM2+' m²');
+        damage.push(x+(q.length?': '+q.join(', '):''));
+      });
+      if(!damage.length){
+        if(l.soLuong)damage.push(l.soLuong+' cây');if(l.khoiLuongM3)damage.push(l.khoiLuongM3+' m³');
+        var dt=dienTichHienThiVP(l);if(dt)damage.push('diện tích '+dt);
+      }
+      h+='<li><b>Lần '+(j+1)+(l.ngayVP?' – ngày '+esc(l.ngayVP):' – chưa rõ ngày')+':</b> '+esc(l.hanhViChiTiet&&l.hanhViChiTiet!==l.hanhVi?l.hanhViChiTiet:hanhVi)+'.';
+      if(damage.length)h+=' Thiệt hại: '+esc(damage.join('; '))+'.';
+      var viTri=formatViTriVP(l)||l.diaChi||'';if(viTri)h+=' Vị trí: '+esc(viTri)+'.';
+      h+=' Cơ quan thụ lý: '+esc(l.coQuan||'Chưa có thông tin trong biểu nguồn')+'.';
+      h+=' Kết quả xử lý: '+esc(l.ketQuaPhapLy||l.ketQua||'Chưa có thông tin trong biểu nguồn')+'.';
+      if(l.tinhTrang)h+=' Tình trạng: '+esc(l.tinhTrang)+'.';if(l.khacPhuc)h+=' Khắc phục hậu quả: '+esc(l.khacPhuc)+'.';
+      if(l.ghiChu)h+=' Ghi chú: '+esc(l.ghiChu)+'.';h+='</li>';
+    });
+    h+='</ol></li>';
   });
-  h+='</ol>';
-  return h;
+  h+='</ol>';return h;
 }
 function moTaVPHit(v){
   if(!v)return '';
