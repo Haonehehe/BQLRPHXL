@@ -382,7 +382,7 @@ input:focus,select:focus,textarea:focus{
       <button type="button" class="on" data-t="noi" onclick="doiTab('noi')"><i class="fa-solid fa-link"></i> Nối</button>
       <button type="button" data-t="tach" onclick="doiTab('tach')"><i class="fa-solid fa-scissors"></i> Tách</button>
       <button type="button" data-t="bientap" onclick="doiTab('bientap')"><i class="fa-solid fa-marker"></i> Biên tập PDF</button>
-      <button type="button" data-t="sua" onclick="doiTab('sua')"><i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa</button>
+      <button type="button" data-t="sua" onclick="doiTab('sua')"><i class="fa-solid fa-pen-to-square"></i> Quản lý trang</button>
       <button type="button" data-t="xoay" onclick="doiTab('xoay')"><i class="fa-solid fa-rotate"></i> Xoay</button>
       <button type="button" data-t="ocr" onclick="doiTab('ocr')"><i class="fa-solid fa-eye"></i> OCR</button>
       <button type="button" data-t="tienich" onclick="doiTab('tienich')"><i class="fa-solid fa-toolbox"></i> Tiện ích PDF</button>
@@ -1502,9 +1502,9 @@ async function utilCompressPdf(){
   try{
     var input='/input.pdf',output='/compressed.pdf',bytes=await qpdfProcess(['--object-streams=generate','--compress-streams=y','--recompress-flate','--compression-level=9',input,output],fileUtil.bytes,input,output);
     var before=fileUtil.size,after=bytes.byteLength;
-    if(after>=before){toast('QPDF đã tối ưu cấu trúc nhưng không giảm thêm dung lượng. PDF có thể chủ yếu là ảnh đã nén sẵn.');}
-    else toast('Đã giảm '+Math.round((before-after)*100/before)+'%: '+fmtSize(before)+' → '+fmtSize(after));
     await utilSavePdf(bytes,'-nen');
+    if(after>=before){toast('Đã tạo bản PDF tối ưu cấu trúc nhưng dung lượng không giảm. Tài liệu có thể chủ yếu là ảnh đã nén sẵn.');}
+    else toast('Đã nén giảm '+Math.round((before-after)*100/before)+'%: '+fmtSize(before)+' → '+fmtSize(after));
   }catch(e){toast('Lỗi nén PDF: '+(e.message||e));}setProg(null);
 }
 async function utilExportPagesAsImages(){
