@@ -1199,74 +1199,58 @@ function normNgay(s){
 }
 function docVP(table){
   if(!table||!table.rows)return [];
-  var out=[];
-  // QUY TẮC GIỐNG WEB QUẢN LÝ VI PHẠM ĐANG HOẠT ĐỘNG:
-  // Biểu vi phạm hiện hành có Số HĐ giao khoán ở cột G (index 6)
-  // và Ngày ký ở cột H (index 7). Không lấy ngày xảy ra vi phạm.
-  // Layout tham chiếu (có thể lệch nhẹ theo sheet):
-  // 0 STT · 1 Hộ · 2 Đối tượng · 3 Địa chỉ · 4… · 6 Số HĐ · 7 Ngày ký · …
-  var soCol=6, ngayCol=7;
-  for(var i=0;i<table.rows.length;i++){
+  var out=[], start=0, soCol=6, ngayCol=7;
+  // Ưu tiên nhận diện tiêu đề của từng biểu (đặc biệt dữ liệu lưu trữ 2019–2025);
+  // nếu biểu không có tiêu đề thì giữ quy tắc cột G/H đã dùng cho biểu hiện hành.
+  for(var hr=0;hr<Math.min(15,table.rows.length);hr++){
+    var cellsH=table.rows[hr]&&table.rows[hr].c||[], joinedH=[];
+    for(var hc=0;hc<cellsH.length;hc++)joinedH.push(stripVN(cell(table.rows[hr],hc)));
+    var rowH=joinedH.join('|');
+    if(/so hd|so hop dong|hop dong giao khoan/.test(rowH)){
+      var sc=-1,nc=-1;
+      for(var hi=0;hi<joinedH.length;hi++){
+        var hh=joinedH[hi];
+        if(sc<0&&(/so hd|so hop dong|so hop dong giao khoan/.test(hh)))sc=hi;
+        if(nc<0&&(/ngay ky|ngay hd|ngay hop dong/.test(hh)))nc=hi;
+      }
+      if(sc>=0&&nc>=0){soCol=sc;ngayCol=nc;start=hr+1;}
+      break;
+    }
+  }
+  for(var i=start;i<table.rows.length;i++){
     var r=table.rows[i]; if(!r||!r.c)continue;
     var soHD=cell(r,soCol), ngayHD=cell(r,ngayCol);
     if(!normHD(soHD)||!normNgay(ngayHD))continue;
     var parts=[], cells=[];
     for(var j=0;j<r.c.length;j++){
-      var v=cell(r,j);
-      cells[j]=v;
-      if(v!=='')parts.push(v);
+      var v=cell(r,j);cells[j]=v;if(v!=='')parts.push(v);
     }
-    // Trích các trường thường gặp (fallback an toàn)
-    var hoTen=cells[1]||'';
-    var doiTuong=cells[2]||'';
-    var diaChi=cells[3]||'';
-    var hanhVi='';
-    var tinhTrang='';
-    var tieuKhu='';
-    var phanTruong='';
+    var hoTen=cells[1]||'', doiTuong=cells[2]||'', diaChi=cells[3]||'';
+    var hanhVi='',tinhTrang='',tieuKhu='',phanTruong='';
     var PT_LIST=['trản táo','gia huynh','lán cát','suối cát','bàu hàm','đầm voi','núi le','gia phu'];
-    function pickTK(s){
-      // Chỉ nhận khi có tiền tố TK — tránh nhầm số HĐ (vd. 175)
-      var m=String(s).match(/\bTK\s*([0-9]{2,4}[A-Za-z]?)\b/i);
-      return m?('TK '+m[1].toUpperCase()):'';
-    }
+    function pickTK(s){var m=String(s).match(/\bTK\s*([0-9]{2,4}[A-Za-z]?)\b/i);return m?('TK '+m[1].toUpperCase()):'';}
     function pickPT(s){
       var low=stripVN(s);
       for(var pi=0;pi<PT_LIST.length;pi++){
-        if(low.indexOf(PT_LIST[pi])>=0){
-          // Giữ tên gốc gần đúng từ chuỗi
+        if(low.indexOf(stripVN(PT_LIST[pi]))>=0){
           var re=new RegExp(PT_LIST[pi].replace(/ /g,'\\s*'),'i');
-          var mm=String(s).match(re);
-          return mm?mm[0].replace(/\s+/g,' ').trim():PT_LIST[pi];
+          var mm=String(s).match(re);return mm?mm[0].replace(/\s+/g,' ').trim():PT_LIST[pi];
         }
       }
       var m2=String(s).match(/\bPT\s*([A-Za-zÀ-ỹ\s]{2,20})/i);
       return m2?m2[1].replace(/\s+/g,' ').trim():'';
     }
-    // Ưu tiên cột địa chỉ / vị trí lâm phận
-    tieuKhu=pickTK(diaChi);
-    phanTruong=pickPT(diaChi);
+    tieuKhu=pickTK(diaChi);phanTruong=pickPT(diaChi);
     parts.forEach(function(p){
-      var s=String(p).replace(/\s+/g,' ').trim();
-      if(!s)return;
-      if(!hanhVi && /(phá|khai thác|sang nhượng|đào|xây|chặt|phá hoại|vi phạm)/i.test(s) && s.length>8 && s.length<=220) hanhVi=s;
-      if(!tinhTrang && /(niêm yết|mời|khắc phục|chấm dứt|thu hồi|đã gửi|thông báo|làm việc|hòa giải|tòa án|xét xử)/i.test(s) && s.length>6 && s.length<=220) tinhTrang=s;
-      if(!tieuKhu) tieuKhu=pickTK(s);
-      if(!phanTruong) phanTruong=pickPT(s);
+      var z=String(p).replace(/\s+/g,' ').trim();if(!z)return;
+      if(!hanhVi&&/(phá|khai thác|sang nhượng|đào|xây|chặt|phá hoại|vi phạm)/i.test(z)&&z.length>8&&z.length<=220)hanhVi=z;
+      if(!tinhTrang&&/(niêm yết|mời|khắc phục|chấm dứt|thu hồi|đã gửi|thông báo|làm việc|hòa giải|tòa án|xét xử)/i.test(z)&&z.length>6&&z.length<=220)tinhTrang=z;
+      if(!tieuKhu)tieuKhu=pickTK(z);if(!phanTruong)phanTruong=pickPT(z);
     });
-    // Chuẩn hoá tên PT viết hoa chữ cái đầu
-    if(phanTruong){
-      phanTruong=phanTruong.replace(/\s+/g,' ').trim();
-      phanTruong=phanTruong.replace(/(^|\s)\S/g,function(c){return c.toUpperCase();});
-    }
-    if(hanhVi&&hanhVi.length>200) hanhVi=hanhVi.slice(0,200);
-    if(tinhTrang&&tinhTrang.length>200) tinhTrang=tinhTrang.slice(0,200);
-    out.push({
-      soHD:soHD, ngayHD:ngayHD, parts:parts, cells:cells,
-      hoTen:hoTen, doiTuong:doiTuong, diaChi:diaChi,
-      hanhVi:hanhVi, tinhTrang:tinhTrang, tieuKhu:tieuKhu, phanTruong:phanTruong,
-      blob:parts.join(' | ').toLowerCase(), rowIndex:i
-    });
+    if(phanTruong)phanTruong=phanTruong.replace(/\s+/g,' ').trim().replace(/(^|\s)\S/g,function(c){return c.toUpperCase();});
+    out.push({soHD:soHD,ngayHD:ngayHD,parts:parts,cells:cells,hoTen:hoTen,doiTuong:doiTuong,diaChi:diaChi,
+      hanhVi:hanhVi,tinhTrang:tinhTrang,tieuKhu:tieuKhu,phanTruong:phanTruong,
+      blob:parts.join(' | ').toLowerCase(),rowIndex:i});
   }
   return out;
 }
