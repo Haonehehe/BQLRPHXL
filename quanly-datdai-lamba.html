@@ -1350,6 +1350,63 @@ function formatViTriVP(v){
   }
   return parts.join(' · ');
 }
+function namTuNgayVP(v){
+  var x=String(v&&v.ngayVP||'').trim();
+  var m=x.match(/(?:^|[^0-9])(20[0-9]{2}|19[0-9]{2})(?:[^0-9]|$)/);
+  return m?m[1]:'';
+}
+function danhSachVuVPHopDong(hits){
+  var map={},out=[];
+  (hits||[]).forEach(function(v){
+    // Gộp các dòng cùng một vụ theo ngày, hành vi, đối tượng và vị trí;
+    // không gộp các vụ khác ngày hoặc khác nội dung.
+    var key=[
+      normNgay(v.ngayVP||''),stripVN(v.hanhVi||''),stripVN(v.hanhViChiTiet||''),
+      stripVN(v.hoTen||v.doiTuong||''),stripVN(formatViTriVP(v)||v.diaChi||''),
+      String(v.soLuong||''),String(v.khoiLuongM3||''),String(v.dienTichM2||''),String(v.dienTichHa||'')
+    ].join('|');
+    if(!key.replace(/\\|/g,''))key='row:'+String(v.rowIndex||out.length);
+    if(!map[key]){map[key]=Object.assign({},v);out.push(map[key]);}
+    else{
+      var a=map[key];
+      ['coQuan','vanBan','ngayVB','ketQuaPhapLy','ketQua','tinhTrang','khacPhuc','ghiChu','_source'].forEach(function(k){
+        if(v[k]&&(!a[k]||String(a[k]).length<String(v[k]).length))a[k]=v[k];
+      });
+    }
+  });
+  return out;
+}
+function tomTatVPHopDongHtml(hits,tenHo){
+  var ds=danhSachVuVPHopDong(hits);
+  if(!ds.length)return '<p>Chưa có bản ghi vi phạm chi tiết khớp đồng thời số hợp đồng và ngày ký trong nguồn QLBVR đã tải.</p>';
+  var h='<p><b>Qua đối chiếu dữ liệu quản lý bảo vệ rừng, hợp đồng ghi nhận '+ds.length+' vụ vi phạm.</b> Cụ thể:</p><ol style="margin:6px 0 10px 22px;padding:0">';
+  ds.forEach(function(v,i){
+    var nam=namTuNgayVP(v);
+    var ho=v.hoTen||tenHo||'Chưa xác định hộ vi phạm';
+    var hanhVi=[v.hanhVi,v.hanhViChiTiet&&v.hanhViChiTiet!==v.hanhVi?v.hanhViChiTiet:''].filter(Boolean).join(' – ')||'Chưa có thông tin hành vi trong biểu nguồn';
+    var doiTuong=v.doiTuong||'Chưa có thông tin đối tượng thực hiện trong biểu nguồn';
+    var thietHai=[];
+    if(v.loaiCay)thietHai.push('loài cây '+v.loaiCay+(v.namTrong?' (năm trồng '+v.namTrong+')':''));
+    if(v.soLuong)thietHai.push(v.soLuong+' cây');
+    if(v.khoiLuongM3)thietHai.push(v.khoiLuongM3+' m³');
+    if(v.dienTichM2)thietHai.push(v.dienTichM2+' m²');
+    if(v.dienTichHa)thietHai.push(v.dienTichHa+' ha');
+    if(!thietHai.length&&v.dienTich)thietHai.push(String(v.dienTich));
+    var viTri=formatViTriVP(v)||v.diaChi||v.diaDiem||'';
+    h+='<li style="margin:0 0 8px"><b>Vụ '+(i+1)+(nam?' (năm '+nam+')':' (chưa xác định năm)')+':</b> Hộ vi phạm: <b>'+esc(ho)+'</b>; hành vi: '+esc(hanhVi)+'. Đối tượng thực hiện: '+esc(doiTuong)+'. Thiệt hại: '+esc(thietHai.join(', ')||'Chưa có số liệu thiệt hại trong biểu nguồn')+'.';
+    if(viTri)h+=' Vị trí: '+esc(viTri)+'.';
+    h+=' Cơ quan thụ lý: '+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'.';
+    var vb=[v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ');
+    if(vb)h+=' Văn bản: '+esc(vb)+'.';
+    h+=' Kết quả xử lý: '+esc(v.ketQuaPhapLy||v.ketQua||'Chưa có thông tin trong biểu nguồn')+'.';
+    if(v.tinhTrang)h+=' Tình trạng xử lý: '+esc(v.tinhTrang)+'.';
+    if(v.khacPhuc)h+=' Khắc phục hậu quả: '+esc(v.khacPhuc)+'.';
+    if(v.ghiChu)h+=' Ghi chú: '+esc(v.ghiChu)+'.';
+    h+='</li>';
+  });
+  h+='</ol>';
+  return h;
+}
 function moTaVPHit(v){
   if(!v)return '';
   var lines=[];
@@ -2229,7 +2286,7 @@ window.xemHD=function(ma){
   // Trích xuất chi tiết vi phạm theo đúng cấu trúc dữ liệu của module QLBVR.
   html+='<div class="vp-card '+(dc.tt==='CO'?'vp-co':dc.tt==='KHONG'?'vp-kh':'vp-cd')+'" style="margin:10px 0;padding:10px;border:1px solid #e2e8f0;border-radius:10px">';
   html+='<div class="vp-head"><b><i class="fa-solid fa-scale-balanced"></i> ĐỐI CHIẾU VI PHẠM QLBVR</b>'+badgeVP(dc.tt)+'</div>';
-  html+='<div class="vp-meta">'+esc(dc.msg||'')+'</div>';
+  html+='<div class="vp-meta">'+tomTatVPHopDongHtml(dc.hits,c0.ho)+'</div>';
   if(dc.hits&&dc.hits.length){
     dc.hits.forEach(function(v,i){
       html+='<div class="vp-hit"><b>'+(i+1)+'. '+esc(v.hoTen||v.doiTuong||c0.ho||'Đối tượng chưa xác định')+'</b><br>'+moTaVPHit(v)+'</div>';
@@ -2433,16 +2490,8 @@ function buildBaoCaoHoHtml(h){
     if(th.tt==='THUHOI') body+='<p>'+esc(th.msg)+'. Hồ sơ được xếp vào nhóm có vi phạm để phục vụ công tác rà soát, đối chiếu.</p>';
     else if(th.msg) body+='<p>'+esc(th.msg)+'</p>';
     if(dc.hits&&dc.hits.length){
-      dc.hits.forEach(function(v,j){
-        body+='<table><tr><th>Hộ/đối tượng</th><td>'+esc(v.hoTen||v.doiTuong||h.ten||'—')+'</td><th>Vị trí</th><td>'+esc(formatViTriVP(v)||v.diaChi||'—')+'</td></tr>';
-        body+='<tr><th>Hành vi vi phạm</th><td colspan="3">'+esc(v.hanhVi||v.viPham||'Thông tin vi phạm được ghi nhận trong hồ sơ thu hồi hợp đồng')+(v.hanhViChiTiet&&v.hanhViChiTiet!==v.hanhVi?'<br><b>Nội dung chi tiết:</b> '+esc(v.hanhViChiTiet):'')+(v.ngayVP?'<br><b>Ngày vi phạm/lập biên bản:</b> '+esc(v.ngayVP):'')+'</td></tr>';
-        var thongSoVP=[];if(v.loaiCay)thongSoVP.push('Loài cây: '+v.loaiCay+(v.namTrong?' (năm trồng '+v.namTrong+')':''));if(v.soLuong)thongSoVP.push('Số lượng: '+v.soLuong+' cây');if(v.khoiLuongM3)thongSoVP.push('Khối lượng: '+v.khoiLuongM3+' m³');if(v.dienTichM2)thongSoVP.push('Diện tích: '+v.dienTichM2+' m²');if(v.dienTichHa)thongSoVP.push('Diện tích: '+v.dienTichHa+' ha');
-        if(thongSoVP.length)body+='<tr><th>Thông số vi phạm</th><td colspan="3">'+esc(thongSoVP.join(' · '))+'</td></tr>';
-        body+='<tr><th>Cơ quan/đơn vị thụ lý</th><td colspan="3">'+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'</td></tr>';
-        body+='<tr><th>Văn bản xử lý</th><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><th>Kết quả xử lý</th><td>'+esc(v.ketQuaPhapLy||v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td></tr>';
-        body+='<tr><th>Tình trạng/ghi chú</th><td colspan="3">'+esc([v.tinhTrang,v.ghiChu].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td></tr></table>';
-      });
-      tongVP+=dc.hits.length;
+      body+=tomTatVPHopDongHtml(dc.hits,h.ten);
+      tongVP+=danhSachVuVPHopDong(dc.hits).length;
     }else if(dc.tt==='CO'){
       body+='<p>Hồ sơ được xếp vào nhóm có vi phạm do hợp đồng đã thu hồi; biểu nguồn hiện chưa cung cấp chi tiết hành vi hoặc kết quả xử lý tương ứng.</p>';
     }else if(dc.tt==='KHONG'){
@@ -2533,17 +2582,11 @@ function buildBaoCaoHDHtml(c){
   h+='<tr><th>Diện tích HĐ</th><td>'+fmt(c.dtHD)+' ha</td><th>Hiện trạng</th><td>'+fmt(c.tongHT||s)+' ha'+(chenh?' <b>(chênh '+fmt(chenh)+')</b>':'')+'</td></tr>';
   h+='<tr><th>Trạng thái thu hồi</th><td colspan="3"><b>'+status+'</b><br>'+esc(th.msg)+'</td></tr></table>';
 
-  h+='<h2>II. ĐỐI CHIẾU VI PHẠM QLBVR</h2>';
+  h+='<h2>II. TÌNH HÌNH VI PHẠM QLBVR</h2>';
   h+='<p><b>'+(/CO/.test(dc.tt)?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG CÓ VI PHẠM':'CHƯA ĐỦ DỮ LIỆU')+'</b></p>';
   if(th.tt==='THUHOI') h+='<p>'+esc(th.msg)+'. Hồ sơ được xếp vào nhóm có vi phạm để phục vụ công tác rà soát, đối chiếu.</p>';
-  else h+='<p>'+esc(dc.msg)+'</p>';
-  if(dc.hits&&dc.hits.length){
-    h+='<table><tr><th>STT</th><th>Hộ/đối tượng</th><th>Vị trí</th><th>Hành vi vi phạm</th><th>Cơ quan thụ lý</th><th>Văn bản xử lý</th><th>Kết quả xử lý</th><th>Tình trạng/ghi chú</th></tr>';
-    dc.hits.slice(0,30).forEach(function(v,i){
-      h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.hoTen||v.doiTuong||'—')+'</td><td>'+esc(formatViTriVP(v)||v.diaChi||v.diaDiem||'—')+'</td><td>'+esc([v.hanhVi,v.hanhViChiTiet?'Chi tiết: '+v.hanhViChiTiet:'',v.ngayVP?'Ngày: '+v.ngayVP:'',v.loaiCay?'Loài cây: '+v.loaiCay+(v.namTrong?' ('+v.namTrong+')':''):'',v.soLuong?'Số lượng: '+v.soLuong+' cây':'',v.khoiLuongM3?'Khối lượng: '+v.khoiLuongM3+' m³':'',v.dienTichM2?'Diện tích: '+v.dienTichM2+' m²':'',v.dienTichHa?'Diện tích: '+v.dienTichHa+' ha':''].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc(v.ketQuaPhapLy||v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td><td>'+esc([v.tinhTrang,v.soToa,v.ngayToa,v.ghiChu].filter(Boolean).join(' · ')||'—')+'</td></tr>';
-    });
-    h+='</table>';
-  }
+  h+=tomTatVPHopDongHtml(dc.hits,c.ho||'');
+
 
   h+='<h2>III. VỊ TRÍ VÀ TỔNG HỢP DIỆN TÍCH</h2>';
 
