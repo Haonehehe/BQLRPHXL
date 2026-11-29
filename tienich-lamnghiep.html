@@ -12,7 +12,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
 :root{--g:#059669;--g2:#047857;--gs:#ecfdf5;--gl:#a7f3d0;--bg:#f1f5f4;--card:#fff;--bd:#e2e8f0;--tx:#0f172a;--mu:#64748b;--sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -686,16 +686,20 @@ function bkAddFromM3(){
 }
 function bkData(){return[...document.querySelectorAll('#bkBody tr')].map(function(tr){return{ten:tr.querySelector('.bk-ten').value.trim(),qc:tr.querySelector('.bk-qc').value.trim(),dvt:tr.querySelector('.bk-dvt').value.trim(),sl:parseFloat(tr.querySelector('.bk-sl').value)||0,m3:parseFloat(tr.querySelector('.bk-m3').value)||0,gc:tr.querySelector('.bk-gc').value.trim(),maNhan:tr.querySelector('.bk-maNhan')?.value.trim()||'',tenAnh:tr.querySelector('.bk-tenAnh')?.value.trim()||'',tenKhoaHoc:tr.querySelector('.bk-tenKH')?.value.trim()||'',nhomLoai:tr.querySelector('.bk-nhomLoai')?.value.trim()||'',dai:tr.querySelector('.bk-dai')?.value.trim()||'',rong:tr.querySelector('.bk-rong')?.value.trim()||'',dkDay:tr.querySelector('.bk-dkDay')?.value.trim()||''}}).filter(function(r){return r.ten||r.qc||r.gc||r.maNhan||r.tenAnh||r.tenKhoaHoc||r.nhomLoai||r.dai||r.rong||r.dkDay}).map(function(r,i){r.stt=i+1;return r})}
 function bkMakeQR(){
- if(typeof QRCode==='undefined'){toast('Thư viện tạo QR chưa tải được. Kiểm tra kết nối Internet rồi tải lại trang.');return false}
+ if(typeof QRCode==='undefined'){toast('Thư viện QR chưa tải được từ CDN. Hãy tải lại trang hoặc kiểm tra Internet.');return false}
  try{
- var p={mau:"Mẫu số 01 Phụ lục VIII TT84/2025/TT-BNNMT",so:vget('bkSo'),ngay:vget('bkNgay'),chu:{loai:vget('bkChuLoai'),ten:vget('bkChu'),giayTo:vget('bkCccd'),diaChi:vget('bkDiaChi')},benNhan:{loai:vget('bkBenLoai'),ten:vget('bkBenTen'),giayTo:vget('bkBenGiayTo')},hoSoLienKeTruoc:vget('bkQRHoSo'),phuongAnKhaiThac:vget('bkQRPhuongAn'),nguonGoc:vget('bkNguonGoc'),donViKhoiLuong:vget('bkDVTKhoiLuong'),donViSoLuong:vget('bkDVTSoLuong'),chiTiet:bkData().map(r=>({ten:r.ten,quyCach:r.qc,soLuong:r.sl,donVi:r.dvt,khoiLuong:r.m3,tenKhoaHoc:r.tenKhoaHoc,nhomLoai:r.nhomLoai}))};
- p.tongSoLuong= bkData().reduce(function(a,r){return a+r.sl},0);p.tongSoLuongBangChu=vget('bkSLChu');p.tongKhoiLuong=bkSum();p.tongKhoiLuongBangChu=vget('bkKLChu');var t=JSON.stringify(p);if(t.length>2800){toast('QR quá nhiều dữ liệu; rút gọn mô tả');return false}
- var box=document.getElementById('qrBox');if(!box)throw new Error('Không tìm thấy vùng hiển thị QR');
- box.style.display='inline-block';box.innerHTML='';
- new QRCode(box,{text:t,width:180,height:180,correctLevel:QRCode.CorrectLevel&&QRCode.CorrectLevel.M?QRCode.CorrectLevel.M:1});
- box.dataset.payload=t;
- if(!box.querySelector('canvas')&&!box.querySelector('img'))throw new Error('Thư viện QR không tạo được ảnh');
- return true;
+  var rows=bkData();
+  var p={v:1,m:'BKLS-M01-TT84/2025',so:vget('bkSo'),ngay:vget('bkNgay'),chu:[vget('bkChuLoai'),vget('bkChu'),vget('bkCccd'),vget('bkDiaChi')],ben:[vget('bkBenLoai'),vget('bkBenTen'),vget('bkBenGiayTo')],hs:vget('bkQRHoSo'),pa:vget('bkQRPhuongAn'),ng:vget('bkNguonGoc'),dvtkl:vget('bkDVTKhoiLuong'),dvt:vget('bkDVTSoLuong'),sl:rows.reduce(function(a,r){return a+r.sl},0),slbc:vget('bkSLChu'),kl:bkSum(),klbc:vget('bkKLChu'),ct:rows.map(function(r){return [r.ten,r.qc,r.sl,r.dvt,r.m3,r.tenKhoaHoc,r.nhomLoai].map(function(x){return x||''})})};
+  var t=JSON.stringify(p),bytes=unescape(encodeURIComponent(t)).length;
+  if(bytes>2500){toast('Dữ liệu QR quá dài ('+bytes+' byte). Hãy rút gọn tên/quy cách/ghi chú hoặc giảm số dòng.');return false}
+  var box=document.getElementById('qrBox');if(!box)throw new Error('Không tìm thấy vùng hiển thị QR');
+  box.style.display='inline-block';box.innerHTML='';
+  new QRCode(box,{text:t,width:220,height:220,correctLevel:QRCode.CorrectLevel?QRCode.CorrectLevel.L:1});
+  var node=box.querySelector('canvas')||box.querySelector('img');
+  if(!node)throw new Error('Thư viện không sinh được ảnh QR');
+  box.dataset.payload=t;
+  if(node.tagName==='CANVAS'){var im=document.createElement('img');im.alt='Mã QR bảng kê lâm sản';im.width=220;im.height=220;im.src=node.toDataURL('image/png');node.style.display='none';box.appendChild(im)}
+  return true;
  }catch(e){console.error('bkMakeQR:',e);toast('Lỗi tạo mã QR: '+(e&&e.message?e.message:String(e)));return false}
 }
 function vget(id){var e=document.getElementById(id);return e?e.value:''}
@@ -874,7 +878,7 @@ function areaExport(){if(!drawnItems||!drawnItems.getLayers().length){toast('Ch�
 
 /* ===== Bổ sung ===== */
 function asPDF(fn){_pdf=true;try{fn()}finally{_pdf=false}toast('Hộp thoại in đã mở — chọn "Lưu thành PDF"')}
-function qrImgHtml(){var im=document.querySelector('#qrBox img');return(im&&im.src)?'<p><img src="'+im.src+'" width="110" height="110"><br><i>Mã QR tóm tắt hồ sơ</i></p>':''}
+function qrImgHtml(){var box=document.getElementById('qrBox'),im=box&&box.querySelector('img');if(!im&&box){var cv=box.querySelector('canvas');if(cv){im=document.createElement('img');im.src=cv.toDataURL('image/png')}}return(im&&im.src)?'<p><img src="'+im.src+'" width="110" height="110"><br><i>Mã QR tóm tắt hồ sơ</i></p>':''}
 function kmlDoc(name,body){return '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+esc(name)+'</name>'+body+'</Document></kml>'}
 function tdExportKML(){if(!tdPoints.length){toast('Chưa có điểm');return}downloadText('Toa_do_'+todayStr()+'.kml',kmlDoc('Toạ độ',tdPoints.map(function(p,i){return '<Placemark><name>Điểm '+(i+1)+'</name><description>X='+p.x.toFixed(3)+' Y='+p.y.toFixed(3)+'</description><Point><coordinates>'+p.lng+','+p.lat+',0</coordinates></Point></Placemark>'}).join('')),'application/vnd.google-earth.kml+xml');toast('Đã xuất KML')}
 function areaExportKML(){if(!areaLast){toast('Chưa có hình');return}var c=areaLast.ll.map(function(p){return p.lng+','+p.lat+',0'});c.push(c[0]);downloadText('Dien_tich_'+todayStr()+'.kml',kmlDoc('Lô rừng','<Placemark><name>Lô rừng</name><description>'+(areaLast.m2/10000).toFixed(4)+' ha</description><Polygon><outerBoundaryIs><LinearRing><coordinates>'+c.join(' ')+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'),'application/vnd.google-earth.kml+xml');toast('Đã xuất KML')}
