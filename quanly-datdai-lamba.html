@@ -1322,7 +1322,8 @@ function moTaVPHit(v){
   if(v.dienTich) lines.push('<b>Diện tích liên quan:</b> '+esc(String(v.dienTich))+(String(v.dienTich).indexOf('ha')>=0?'':' ha'));
   if(v._source) lines.push('<b>Nguồn dữ liệu:</b> '+esc(v._source));
   lines.push('<b>HĐ khớp:</b> '+esc(v.soHD||'—')+' · '+esc(v.ngayHD||'—'));
-  if(v.ghiChu) lines.push('<span style="color:#64748b">'+esc(rutGon(v.ghiChu,100))+'</span>');
+  if(v.ghiChu) lines.push('<b>Ghi chú/kết luận:</b> '+esc(v.ghiChu));
+  if(v.parts&&v.parts.length) lines.push('<details style="margin-top:6px"><summary style="cursor:pointer;color:#0369a1;font-weight:700">Xem toàn bộ nội dung dòng dữ liệu gốc</summary><div style="margin-top:5px;white-space:pre-wrap;color:#475569">'+esc(v.parts.join(' | '))+'</div></details>');
   return lines.join('<br>');
 }
 function moTaVPHitText(v){
@@ -1337,6 +1338,9 @@ function moTaVPHitText(v){
   a.push('Kết quả xử lý: '+(v.ketQua||'Chưa có thông tin'));
   if(v.tinhTrang) a.push('Tình trạng: '+v.tinhTrang);
   if(v.khacPhuc) a.push('Khắc phục: '+v.khacPhuc);
+  if(v.vanBan||v.ngayVB) a.push('Văn bản: '+[v.vanBan,v.ngayVB].filter(Boolean).join(' · '));
+  if(v.ghiChu) a.push('Ghi chú/kết luận: '+v.ghiChu);
+  if(v.parts&&v.parts.length) a.push('Nội dung nguồn: '+v.parts.join(' | '));
   a.push('HĐ '+(v.soHD||'—')+' · '+(v.ngayHD||'—'));
   return a.join(' · ');
 }
