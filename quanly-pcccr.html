@@ -457,4 +457,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCap
 window.addEventListener('focus',refreshCapFromAdmin);
 setupCapPermissions();loadCapReference();loadAll();setInterval(()=>{loadAll();loadCapReference()},15000); // Đồng bộ cấp cháy định kỳ 15 giây
 </script>
+<script src="js/activity-log.js"></script>
+<script>try { if (window.BQLRPHLog) BQLRPHLog.page('pcccr'); } catch (e) {}</script>
 </body></html>
