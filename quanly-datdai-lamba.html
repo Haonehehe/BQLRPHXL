@@ -1462,7 +1462,7 @@ function doiChieu(soHD,ngay){
       }
     }
     if(!hits.length) hits=hitTh;
-    return{tt:'CO',hits:hits,msg:'HĐ đã thu hồi → mặc định CÓ VI PHẠM. '+th.msg};
+    return{tt:'CO',hits:hits,msg:'Hợp đồng đã được thu hồi theo hồ sơ theo dõi của Ban Quản lý ('+th.msg+'); được xếp vào nhóm hồ sơ có vi phạm để phục vụ công tác rà soát, đối chiếu.'};
   }
 
   if(!daTaiVP)return{tt:'CHUA',hits:[],msg:'Chưa tải được bảng vi phạm QLBVR'};
@@ -1623,7 +1623,7 @@ function doiChieuThuHoi(soHD,ngay){
     var soVB=t.soQD||'—';
     var ngayVB=t.ngayQD||'';
     var loai=/tb[\s\-]|thong bao/i.test(String(soVB))?'thông báo':'quyết định';
-    return {tt:'THUHOI', msg:'HĐ đã thu hồi theo '+loai+' số '+soVB+(ngayVB?' ngày '+ngayVB:''), hit:t, soVB:soVB, ngayVB:ngayVB};
+    return {tt:'THUHOI', msg:'Hợp đồng đã được thu hồi theo '+loai+' số '+soVB+(ngayVB?' ngày '+ngayVB:''), hit:t, soVB:soVB, ngayVB:ngayVB};
   }
 
   // Có cùng số HĐ nhưng khác ngày ký → không phải HĐ này
@@ -2310,10 +2310,11 @@ window.xemHo=function(key){
     '<p style="margin-top:4px">Đứng tên HĐ: '+esc(h.hoDungTen||'—')+' · Ban đầu: '+esc(h.hoBanDau||'—')+'<br>'+esc(h.dc||'')+'</p>'+
     '<p>'+fmt(h.tong)+' ha · '+hds.length+' HĐ · '+rows.length+' dòng · '+Object.keys(pts).length+' phân trường · '+Object.keys(tks).length+' tiểu khu</p>'+
     '<p style="font-size:11px;color:#64748b">PT: '+Object.keys(pts).map(esc).join(', ')+'<br>TK: '+Object.keys(tks).map(esc).join(', ')+'</p>'+
-    '<div style="margin-top:8px"><b>Hợp đồng</b></div>'+
+    '<div class="hd-toolbar"><button type="button" class="btn btn-o" onclick=\'xuatBaoCaoHo('+JSON.stringify(h.key)+')\'><i class="fa-solid fa-file-word"></i> Xuất báo cáo hộ</button><button type="button" class="btn btn-b" onclick=\'inBaoCaoHo('+JSON.stringify(h.key)+')\'><i class="fa-solid fa-print"></i> In báo cáo hộ</button></div>'+
+    '<div style="margin-top:8px"><b>Hợp đồng và kết quả đối chiếu</b></div>'+
     '<div style="font-size:12px">'+hds.map(function(x){
-      var dc=doiChieu(x.so,x.ngay);
-      return'<div style="padding:4px 0;border-bottom:1px solid #f1f5f9">HĐ <b>'+esc(x.so)+'</b> · '+esc(x.ngay||'—')+' '+badgeVP(dc.tt)+'</div>';
+      var dc=doiChieu(x.so,x.ngay), th=doiChieuThuHoi(x.so,x.ngay);
+      return'<div style="padding:7px 0;border-bottom:1px solid #f1f5f9">HĐ <b>'+esc(x.so)+'</b> · '+esc(x.ngay||'—')+' '+badgeVP(dc.tt)+(th.tt==='THUHOI'?'<div style="margin-top:3px;color:#991b1b">'+esc(th.msg)+'</div>':'')+'</div>';
     }).join('')+'</div>'+
     htmlHienTrangCay(rows)+
     '<div style="margin-top:12px"><b>Danh sách thửa / lô</b></div>'+
@@ -2330,6 +2331,71 @@ window.xemHo=function(key){
     '</div>'
   );
 };
+function timHoTheoKey(key){
+  for(var i=0;i<ho.length;i++) if(ho[i].key===key) return ho[i];
+  return null;
+}
+function buildBaoCaoHoHtml(h){
+  if(!h)return '';
+  var hds=Object.keys(h.hd||{}).map(function(k){return h.hd[k];});
+  var units=Object.keys(h.units||{}).map(function(k){return h.units[k];});
+  var rows=[];
+  if(units.length) units.forEach(function(u){rows=rows.concat(u.rows||[]);});
+  else rows=h.dong||[];
+  var pt={},tk={},areaByPT={},tongVP=0;
+  rows.forEach(function(p){
+    if(p.phanTruong){pt[p.phanTruong]=1;areaByPT[p.phanTruong]=(areaByPT[p.phanTruong]||0)+(p.AC||0);}
+    if(p.tieuKhu)tk[p.tieuKhu]=1;
+  });
+  var body='<div class="report"><h1>BÁO CÁO TỔNG HỢP HỒ SƠ HỘ</h1><p style="text-align:center">BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</p><hr>';
+  body+='<h2>I. THÔNG TIN HỘ</h2><table><tr><th>Hộ đang sử dụng</th><td><b>'+esc(h.ten||'—')+'</b></td><th>Đứng tên hợp đồng</th><td>'+esc(h.hoDungTen||'—')+'</td></tr>';
+  body+='<tr><th>Hộ ban đầu</th><td>'+esc(h.hoBanDau||'—')+'</td><th>Địa chỉ</th><td>'+esc(h.dc||'—')+'</td></tr>';
+  body+='<tr><th>Tổng diện tích</th><td><b>'+fmt(h.tong)+' ha</b></td><th>Số hợp đồng</th><td>'+hds.length+'</td></tr>';
+  body+='<tr><th>Phân trường</th><td>'+esc(Object.keys(pt).join(', ')||'—')+'</td><th>Tiểu khu</th><td>'+esc(Object.keys(tk).join(', ')||'—')+'</td></tr></table>';
+  body+='<h2>II. TÌNH HÌNH HỢP ĐỒNG VÀ ĐỐI CHIẾU VI PHẠM</h2>';
+  if(!hds.length) body+='<p>Chưa có thông tin hợp đồng giao khoán.</p>';
+  hds.forEach(function(x,i){
+    var dc=doiChieu(x.so,x.ngay),th=doiChieuThuHoi(x.so,x.ngay);
+    var label=dc.tt==='CO'?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG CÓ VI PHẠM':'CHƯA ĐỦ DỮ LIỆU';
+    body+='<h3>'+(i+1)+'. Hợp đồng số '+esc(x.so||'—')+' · ngày ký '+esc(x.ngay||'—')+'</h3>';
+    body+='<p><b>Kết quả đối chiếu: '+label+'</b></p>';
+    if(th.tt==='THUHOI') body+='<p>'+esc(th.msg)+'. Theo dữ liệu theo dõi của Ban Quản lý, hợp đồng được xếp vào nhóm hồ sơ có vi phạm.</p>';
+    else if(th.msg) body+='<p>'+esc(th.msg)+'</p>';
+    if(dc.hits&&dc.hits.length){
+      dc.hits.forEach(function(v,j){
+        body+='<table><tr><th>Hộ/đối tượng</th><td>'+esc(v.hoTen||v.doiTuong||h.ten||'—')+'</td><th>Vị trí</th><td>'+esc(formatViTriVP(v)||v.diaChi||'—')+'</td></tr>';
+        body+='<tr><th>Hành vi vi phạm</th><td colspan="3">'+esc(v.hanhVi||v.viPham||'Thông tin vi phạm được ghi nhận trong hồ sơ thu hồi hợp đồng')+'</td></tr>';
+        body+='<tr><th>Cơ quan/đơn vị thụ lý</th><td colspan="3">'+esc(v.coQuan||'Chưa có thông tin trong biểu nguồn')+'</td></tr>';
+        body+='<tr><th>Văn bản xử lý</th><td>'+esc([v.vanBan,v.soQĐ,v.ngayVB,v.ngayQĐ].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td><th>Kết quả xử lý</th><td>'+esc(v.ketQua||'Chưa có thông tin trong biểu nguồn')+'</td></tr>';
+        body+='<tr><th>Tình trạng/ghi chú</th><td colspan="3">'+esc([v.tinhTrang,v.ghiChu].filter(Boolean).join(' · ')||'Chưa có thông tin trong biểu nguồn')+'</td></tr></table>';
+      });
+      tongVP+=dc.hits.length;
+    }else if(dc.tt==='CO'){
+      body+='<p>Hồ sơ được xếp vào nhóm có vi phạm do hợp đồng đã thu hồi; biểu nguồn hiện chưa cung cấp chi tiết hành vi hoặc kết quả xử lý tương ứng.</p>';
+    }else if(dc.tt==='KHONG'){
+      body+='<p>Chưa ghi nhận bản ghi vi phạm khớp đồng thời số hợp đồng và ngày ký trong biểu QLBVR đã đối chiếu.</p>';
+    }else{
+      body+='<p>Chưa đủ dữ liệu để kết luận đối chiếu.</p>';
+    }
+  });
+  body+='<h2>III. TỔNG HỢP HIỆN TRẠNG SỬ DỤNG</h2><p>Tổng số dòng lâm bạ: '+rows.length+'; diện tích theo hộ: <b>'+fmt(h.tong)+' ha</b>.</p>';
+  body+='<table><tr><th>STT</th><th>Thửa/Tờ bản đồ</th><th>Lô/Khoảnh</th><th>Tiểu khu</th><th>Phân trường</th><th>Mô hình</th><th>Diện tích (ha)</th></tr>';
+  rows.filter(function(p){return !p.isChild;}).forEach(function(p,i){
+    body+='<tr><td>'+(p.stt||i+1)+'</td><td>'+esc((p.thua||'—')+' / '+(p.toBD||'—'))+'</td><td>'+esc((p.lo||'—')+' / '+(p.khoanh||'—'))+'</td><td>'+esc(p.tieuKhu||'—')+'</td><td>'+esc(p.phanTruong||'—')+'</td><td>'+esc(p.AH||'—')+'</td><td>'+fmt(p.AC)+'</td></tr>';
+  });
+  body+='</table></div>';
+  return body;
+}
+window.xuatBaoCaoHo=function(key){
+  var h=timHoTheoKey(key);if(!h){toast('Không tìm thấy hồ sơ hộ');return;}
+  taiFileNoiDung(baoCaoDocHtml('Bao cao ho '+h.ten,buildBaoCaoHoHtml(h)),'Bao_cao_ho_'+String(h.ten||'').replace(/[^a-z0-9_-]/ig,'_')+'.doc','application/msword;charset=utf-8');
+  toast('Đã xuất báo cáo hộ '+h.ten);
+};
+window.inBaoCaoHo=function(key){
+  var h=timHoTheoKey(key);if(!h){toast('Không tìm thấy hồ sơ hộ');return;}
+  printHtmlDoc('Báo cáo hộ '+h.ten,buildBaoCaoHoHtml(h));
+};
+
 window.xemDong=function(id){
   var p=null;for(var i=0;i<dong.length;i++)if(dong[i].id===id){p=dong[i];break;}
   if(!p)return;
@@ -2395,11 +2461,13 @@ function buildBaoCaoHDHtml(c){
   h+='<tr><th>Trạng thái thu hồi</th><td colspan="3"><b>'+status+'</b><br>'+esc(th.msg)+'</td></tr></table>';
 
   h+='<h2>II. ĐỐI CHIẾU VI PHẠM QLBVR</h2>';
-  h+='<p><b>'+(/CO/.test(dc.tt)?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG CÓ VI PHẠM':'CHƯA ĐỦ DỮ LIỆU')+'</b> — '+esc(dc.msg)+'</p>';
+  h+='<p><b>'+(/CO/.test(dc.tt)?'CÓ VI PHẠM':dc.tt==='KHONG'?'KHÔNG CÓ VI PHẠM':'CHƯA ĐỦ DỮ LIỆU')+'</b></p>';
+  if(th.tt==='THUHOI') h+='<p>'+esc(th.msg)+'. Theo dữ liệu theo dõi của Ban Quản lý, hợp đồng được xếp vào nhóm hồ sơ có vi phạm.</p>';
+  else h+='<p>'+esc(dc.msg)+'</p>';
   if(dc.hits&&dc.hits.length){
     h+='<table><tr><th>STT</th><th>Hộ</th><th>Đối tượng</th><th>Hành vi / nội dung</th><th>Tình trạng</th><th>Địa chỉ</th></tr>';
     dc.hits.slice(0,30).forEach(function(v,i){
-      h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.hoTen||'—')+'</td><td>'+esc(v.doiTuong||'—')+'</td><td>'+esc(v.hanhVi||moTaVPHitText(v))+'</td><td>'+esc(v.tinhTrang||'—')+'</td><td>'+esc(v.diaChi||'—')+'</td></tr>';
+      h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.hoTen||'—')+'</td><td>'+esc(v.doiTuong||'—')+'</td><td>'+esc(v.hanhVi||v.viPham||moTaVPHitText(v))+'</td><td>'+esc([v.tinhTrang,v.ketQua].filter(Boolean).join(' · ')||'—')+'</td><td>'+esc(v.diaChi||v.diaDiem||formatViTriVP(v)||'—')+'</td></tr>';
     });
     h+='</table>';
   }
