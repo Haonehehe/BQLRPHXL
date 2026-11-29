@@ -1200,68 +1200,112 @@ function normNgay(s){
 }
 function docVP(table){
   if(!table||!table.rows)return [];
-  var out=[], rows=table.rows, start=0;
-  var map={so:6,ngay:7};
+  var out=[],rows=table.rows,start=0,map={so:6,ngay:7};
   function findCol(headers,patterns){
-    for(var c=0;c<headers.length;c++){
-      var h=headers[c];
-      for(var p=0;p<patterns.length;p++)if(patterns[p].test(h))return c;
+    for(var p=0;p<patterns.length;p++){
+      for(var c=0;c<headers.length;c++)if(patterns[p].test(headers[c]))return c;
     }
     return -1;
   }
-  // Tìm dòng tiêu đề và ánh xạ cột theo tên trường; không phụ thuộc cứng vào thứ tự cột.
+  function cleanHead(v){
+    return stripVN(String(v||'')).toLowerCase().replace(/[_\\n\\r]+/g,' ').replace(/\\s+/g,' ').trim();
+  }
+  // Dùng đồng thời nhãn cột của Google Sheets và dòng tiêu đề thực tế.
+  var headers=[];
+  for(var ci=0;ci<(table.cols||[]).length;ci++)headers[ci]=cleanHead(table.cols[ci]&&table.cols[ci].label);
   for(var hr=0;hr<Math.min(20,rows.length);hr++){
-    var cells=rows[hr]&&rows[hr].c||[], hs=[];
-    for(var hc=0;hc<cells.length;hc++)hs.push(stripVN(cell(rows[hr],hc)).replace(/\s+/g,' ').trim());
-    var joined=hs.join('|');
+    var rc=rows[hr]&&rows[hr].c||[];
+    for(var hc=0;hc<rc.length;hc++){
+      var rh=cleanHead(cell(rows[hr],hc));
+      if(rh&&!headers[hc])headers[hc]=rh;
+    }
+    var joined=headers.join('|');
     if(/so hd|so hop dong|hop dong giao khoan/.test(joined)){
-      var candidate={
-        so:findCol(hs,[/^so hd$/, /so hop dong/, /so hop dong giao khoan/]),
-        ngay:findCol(hs,[/ngay ky/,/ngay hop dong/,/^ngay hd$/]),
-        ho:findCol(hs,[/^ho ten$/,/^ho$/, /ten chu ho/,/ho gia dinh/]),
-        doiTuong:findCol(hs,[/doi tuong vi pham/,/^doi tuong$/]),
-        diaChi:findCol(hs,[/dia diem/,/vi tri vi pham/,/tieu khu/]),
-        hanhVi:findCol(hs,[/hanh vi/,/noi dung vi pham/,/dien bien vi pham/,/mo ta vi pham/]),
-        coQuan:findCol(hs,[/co quan thu ly/,/co quan xu ly/,/don vi xu ly/,/co quan phat hien/,/don vi phat hien/,/don vi lap bien ban/]),
-        vanBan:findCol(hs,[/so quyet dinh/,/^so qd$/, /so bien ban/,/so van ban/,/so thong bao/]),
-        ngayVB:findCol(hs,[/ngay quyet dinh/,/ngay lap bien ban/,/ngay van ban/,/ngay thong bao/]),
-        ketQua:findCol(hs,[/ket qua xu ly/,/ket qua giai quyet/,/ket qua thuc hien/,/^ket qua$/]),
-        tinhTrang:findCol(hs,[/tinh trang xu ly/,/tien do xu ly/,/tinh trang khac phuc/,/^tinh trang$/]),
-        khacPhuc:findCol(hs,[/khac phuc/,/bien phap khac phuc/]),
-        ghiChu:findCol(hs,[/ghi chu/,/y kien/,/ket luan/]),
-        dienTich:findCol(hs,[/dien tich vi pham/,/^dien tich$/])
-      };
-      if(candidate.so>=0&&candidate.ngay>=0){map=candidate;start=hr+1;}
+      start=hr+1;
       break;
     }
   }
+  var patterns={
+    so:[/^so hd$/, /so hop dong/, /hop dong giao khoan/],
+    ngay:[/ngay ky/,/ngay hop dong/,/^ngay hd$/],
+    ho:[/^ho ten$/,/^ho nhan khoan$/,/^ho hop dong$/,/^ho$/,/ten chu ho/,/ho gia dinh/],
+    doiTuong:[/^doi tuong$/, /doi tuong thuc hien/,/doi tuong vi pham/],
+    diaChi:[/^dia diem$/, /vi tri vi pham/,/^dia chi$/, /dia ban/],
+    tieuKhu:[/^tieu khu$/,/^tk$/, /tieu khu vi pham/],
+    phanTruong:[/^phan truong$/, /don vi quan ly/],
+    ngayVP:[/ngay vi pham/,/ngay lap bien ban/,/ngay lap bb/],
+    hanhVi:[/^hanh vi$/, /hanh vi vi pham/],
+    hanhViChiTiet:[/hanh vi chi tiet/,/noi dung vi pham/,/dien bien vi pham/,/mo ta vi pham/],
+    dienTichM2:[/dien tich m2/,/dien tich vi pham m2/],
+    dienTichHa:[/dien tich ha/,/dien tich vi pham ha/],
+    loaiCay:[/^loai cay$/, /loai cay vi pham/],
+    namTrong:[/nam trong/],
+    soLuong:[/^so luong$/, /^so cay$/, /so luong cay/],
+    khoiLuongM3:[/khoi luong m3/,/^khoi luong$/,/the tich m3/],
+    coQuan:[/co quan thu ly/,/co quan xu ly/,/don vi xu ly/,/co quan phat hien/,/don vi phat hien/,/don vi lap bien ban/],
+    ketQuaPhapLy:[/ket qua xu ly theo phap luat/,/ket qua xu ly phap luat/,/ket qua xu ly/],
+    moiLamViec:[/moi lam viec/,/giay moi/],
+    ketQua:[/^ket qua$/, /ket qua thuc hien/,/ket qua giai quyet/],
+    tinhTrang:[/tinh trang xu ly/,/tien do xu ly/,/tinh trang khac phuc/,/^tinh trang$/],
+    khacPhuc:[/khac phuc/,/bien phap khac phuc/],
+    vanBan:[/so quyet dinh/,/^so qd$/, /so bien ban/,/so van ban/,/so thong bao/],
+    ngayVB:[/ngay quyet dinh/,/ngay van ban/,/ngay thong bao/],
+    ghiChu:[/ghi chu/,/y kien/,/ket luan/]
+  };
+  Object.keys(patterns).forEach(function(k){
+    var ix=findCol(headers,patterns[k]);
+    if(ix>=0)map[k]=ix;
+  });
+  // Cấu trúc QLBVR hiện hành: G/H là số và ngày ký HĐ; V: ngày BB;
+  // Y/Z: hành vi và hành vi chi tiết; AB/AC: diện tích; AD: loài cây;
+  // AE: năm trồng; AF/AG: số lượng, m³; AJ/AK: cơ quan, kết quả pháp lý;
+  // AL/AM: nhóm, tình trạng; AO: đối tượng thực hiện.
+  var wide=(table.cols||[]).length>38||((rows[0]&&rows[0].c||[]).length>38);
+  if(wide){
+    var qlbvr={so:6,ngay:7,ho:1,diaChi:4,tieuKhu:14,phanTruong:16,ngayVP:21,
+      hanhVi:24,hanhViChiTiet:25,dienTichM2:27,dienTichHa:28,loaiCay:29,
+      namTrong:30,soLuong:31,khoiLuongM3:32,coQuan:35,ketQuaPhapLy:36,
+      tinhTrang:38,doiTuong:40};
+    Object.keys(qlbvr).forEach(function(k){if(map[k]==null)map[k]=qlbvr[k];});
+  }
+  // Số HĐ + ngày ký là khóa đối chiếu bắt buộc; không ghép theo tên hộ đơn thuần.
   for(var i=start;i<rows.length;i++){
     var r=rows[i];if(!r||!r.c)continue;
-    var soHD=cell(r,map.so),ngayHD=cell(r,map.ngay);
+    function raw(k){return map[k]!=null&&map[k]>=0?cell(r,map[k]):'';}
+    var soHD=raw('so'),ngayHD=raw('ngay');
     if(!normHD(soHD)||!normNgay(ngayHD))continue;
     var cells=[],parts=[];
     for(var j=0;j<r.c.length;j++){var v=cell(r,j);cells[j]=v;if(v!=='')parts.push(v);}
-    function val(k){return map[k]!=null&&map[k]>=0?(cells[map[k]]||''):'';}
+    function val(k){return raw(k);}
     var hoTen=val('ho'),doiTuong=val('doiTuong'),diaChi=val('diaChi');
-    var hanhVi=val('hanhVi'),coQuan=val('coQuan'),vanBan=val('vanBan'),ngayVB=val('ngayVB');
-    var ketQua=val('ketQua'),tinhTrang=val('tinhTrang'),khacPhuc=val('khacPhuc'),ghiChu=val('ghiChu');
-    var dienTich=val('dienTich'),blob=parts.join(' | ');
-    // Biểu không có tiêu đề chi tiết: giữ toàn bộ nội dung từng cột để không làm mất thông tin.
-    if(!hanhVi){
+    var hanhVi=val('hanhVi'),hanhViChiTiet=val('hanhViChiTiet');
+    var coQuan=val('coQuan'),vanBan=val('vanBan'),ngayVB=val('ngayVB');
+    var ketQua=val('ketQua'),ketQuaPhapLy=val('ketQuaPhapLy');
+    var tinhTrang=val('tinhTrang'),khacPhuc=val('khacPhuc'),ghiChu=val('ghiChu');
+    var ngayVP=val('ngayVP'),loaiCay=val('loaiCay'),namTrong=val('namTrong');
+    var soLuong=val('soLuong'),khoiLuongM3=val('khoiLuongM3');
+    var dienTichM2=val('dienTichM2'),dienTichHa=val('dienTichHa');
+    var blob=parts.join(' | ');
+    if(!hanhVi&&!hanhViChiTiet){
       for(var z=0;z<parts.length;z++){
         var t=parts[z];
         if(/(phá hoại|khai thác|sang nhượng|chuyển nhượng|xây dựng|đào múc|lấn chiếm|vận chuyển|vi phạm)/i.test(t)&&t.length>12){hanhVi=t;break;}
       }
     }
-    var tieuKhu='',phanTruong='';
-    var mt=String(diaChi||blob).match(/\bTK\s*([0-9]{2,4}[A-Za-z]?)\b/i);if(mt)tieuKhu='TK '+mt[1].toUpperCase();
-    var pts=['Trản Táo','Gia Huynh','Lán Cát','Đầm Voi','Núi Le','Gia Phu'];
-    for(var pi=0;pi<pts.length;pi++)if(stripVN(blob).indexOf(stripVN(pts[pi]))>=0){phanTruong=pts[pi];break;}
+    var tieuKhu=val('tieuKhu'),phanTruong=val('phanTruong');
+    if(!tieuKhu){var mt=String(diaChi||blob).match(/\\bTK\\s*([0-9]{2,4}[A-Za-z]?)\\b/i);if(mt)tieuKhu='TK '+mt[1].toUpperCase();}
+    if(!phanTruong){
+      var pts=['Trản Táo','Gia Huynh','Lán Cát','Đầm Voi','Núi Le','Gia Phu'];
+      for(var pi=0;pi<pts.length;pi++)if(stripVN(blob).indexOf(stripVN(pts[pi]))>=0){phanTruong=pts[pi];break;}
+    }
     out.push({
       soHD:soHD,ngayHD:ngayHD,parts:parts,cells:cells,hoTen:hoTen,doiTuong:doiTuong,diaChi:diaChi,
-      hanhVi:hanhVi,coQuan:coQuan,vanBan:vanBan,ngayVB:ngayVB,ketQua:ketQua,tinhTrang:tinhTrang,
-      khacPhuc:khacPhuc,ghiChu:ghiChu,dienTich:dienTich,tieuKhu:tieuKhu,phanTruong:phanTruong,
-      blob:blob.toLowerCase(),rowIndex:i
+      ngayVP:ngayVP,hanhVi:hanhVi,hanhViChiTiet:hanhViChiTiet,coQuan:coQuan,
+      vanBan:vanBan,ngayVB:ngayVB,ketQua:ketQua,ketQuaPhapLy:ketQuaPhapLy,
+      tinhTrang:tinhTrang,khacPhuc:khacPhuc,ghiChu:ghiChu,
+      dienTich:dienTichHa||dienTichM2,dienTichM2:dienTichM2,dienTichHa:dienTichHa,
+      loaiCay:loaiCay,namTrong:namTrong,soLuong:soLuong,khoiLuongM3:khoiLuongM3,
+      tieuKhu:tieuKhu,phanTruong:phanTruong,blob:blob.toLowerCase(),rowIndex:i
     });
   }
   return out;
