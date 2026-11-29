@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/shpjs@3.6.3/dist/shp.min.js"></script>
@@ -163,12 +164,41 @@ table.mini th{background:#f8fafc;font-size:10.5px;text-transform:uppercase;color
   </div>
 
   <div class="panel" id="tab-excel">
-    <h2>Xử lý dữ liệu Excel nhanh</h2><p class="sub">Dán vùng dữ liệu từ Excel (giữ nguyên tab giữa các cột). Xử lý ngay trên trình duyệt, không tải dữ liệu lên máy chủ.</p>
-    <div class="field"><label>Dữ liệu đầu vào</label><textarea id="xlInput" style="min-height:150px" placeholder="Dán dữ liệu Excel vào đây..."></textarea></div>
-    <div class="grid2"><div class="field"><label>Thao tác</label><select id="xlAction"><option value="dedupe">Loại dòng trùng lặp</option><option value="trim">Chuẩn hóa khoảng trắng</option><option value="upper">Viết HOA toàn bộ</option><option value="proper">Viết Hoa Chữ Đầu</option><option value="sort">Sắp xếp theo cột</option><option value="merge">Gộp các dòng giống nhau (đếm số lần)</option></select></div>
-    <div class="field"><label>Cột xử lý (1 là cột đầu tiên)</label><input id="xlCol" type="number" min="1" value="1"></div></div>
-    <div class="row-actions"><button class="btn btn-g" onclick="runExcel()">Thực hiện</button><button class="btn" onclick="copyResult('xlOutput')">Sao chép kết quả</button><button class="btn" onclick="downloadText('xlOutput','du_lieu_da_xu_ly.tsv')">Tải TSV mở bằng Excel</button></div>
-    <div class="result" id="xlInfo">Chưa xử lý dữ liệu.</div><div class="field"><label>Kết quả</label><textarea id="xlOutput" style="min-height:150px" readonly></textarea></div>
+    <h2>Bộ xử lý Excel nâng cao</h2>
+    <p class="sub">Tải trực tiếp một hoặc nhiều tệp Excel. Xử lý trên trình duyệt; dữ liệu không tải lên máy chủ.</p>
+    <div class="drop" onclick="document.getElementById('xlFiles').click()">
+      <i class="fa-solid fa-file-excel"></i> Chọn hoặc kéo thả tệp Excel / CSV
+      <div style="font-size:11px;margin-top:5px">Hỗ trợ .xlsx · .xls · .xlsm · .csv</div>
+      <input id="xlFiles" type="file" accept=".xlsx,.xls,.xlsm,.csv" multiple style="display:none" onchange="xlLoadFiles(event)">
+    </div>
+    <div class="result" id="xlInfo">Chưa có tệp. Có thể chọn nhiều tệp cùng lúc.</div>
+    <div class="grid2">
+      <div class="field"><label>Sheet đang xử lý</label><select id="xlSheet" onchange="xlSelectSheet()"><option value="">Chưa có dữ liệu</option></select></div>
+      <div class="field"><label>Dòng tiêu đề</label><input id="xlHeader" type="number" min="1" value="1" title="Dòng chứa tên cột"></div>
+    </div>
+    <div class="field"><label>Công cụ xử lý</label>
+      <select id="xlAction2" onchange="xlActionChanged()">
+        <option value="merge">Gộp tất cả sheet/tệp thành một bảng</option>
+        <option value="dedupe">Loại trùng theo cột chọn</option>
+        <option value="blank">Xóa dòng trống hoàn toàn</option>
+        <option value="sort">Sắp xếp tăng dần theo cột</option>
+        <option value="normalize">Chuẩn hóa khoảng trắng và văn bản</option>
+        <option value="group">Nhóm dữ liệu và cộng tổng</option>
+        <option value="split">Tách thành nhiều sheet theo giá trị cột</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Cột khóa / cột sắp xếp / cột nhóm</label><select id="xlKeyCol"><option value="0">Cột 1</option></select></div>
+      <div class="field" id="xlSumWrap" style="display:none"><label>Cột số liệu cần cộng</label><select id="xlSumCol"><option value="1">Cột 2</option></select></div>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-g" onclick="xlRun()">Thực hiện xử lý</button>
+      <button class="btn btn-b" onclick="xlExport()">Tải Excel kết quả</button>
+      <button class="btn" onclick="xlReset()">Xóa và làm lại</button>
+    </div>
+    <div class="result" id="xlResult">Kết quả xử lý sẽ hiển thị tại đây.</div>
+    <div class="field"><label>Xem trước dữ liệu (tối đa 30 dòng)</label><div class="attr-wrap" style="max-height:360px"><table class="mini" id="xlPreview"><thead></thead><tbody></tbody></table></div></div>
+    <p class="hint">Lưu ý: tệp kết quả được tạo thành workbook Excel mới. Nên giữ bản gốc để đối chiếu trước khi sử dụng số liệu chính thức.</p>
   </div>
   <div class="panel" id="tab-kiemtra">
     <h2>Kiểm tra và đối chiếu số liệu</h2><p class="sub">Kiểm tra dòng trống, trùng lặp, số không hợp lệ và đối chiếu tổng giữa hai bảng dữ liệu.</p>
@@ -394,6 +424,113 @@ function runExcel(){
  else if(act==='merge'){var map={};rows.forEach(function(r){var k=JSON.stringify(r);map[k]=(map[k]||0)+1});out=[rows[0].concat(['Số lần'])];Object.keys(map).forEach(function(k){out.push(JSON.parse(k).concat([map[k]]))});}
  var txt=out.map(function(r){return r.join('\\t')}).join('\\n');document.getElementById('xlOutput').value=txt;document.getElementById('xlInfo').innerHTML='Đầu vào: <b>'+rows.length+'</b> dòng · Kết quả: <b>'+out.length+'</b> dòng.';
 }
+
+/* Excel nâng cao: đọc/ghi workbook ngay trên trình duyệt bằng SheetJS */
+var xlBooks=[],xlCurrentRows=[],xlCurrentName='Ket_qua',xlOutputBook=null;
+function xlLoadFiles(ev){
+  var files=Array.from(ev.target.files||[]); if(!files.length)return;
+  if(typeof XLSX==='undefined'){alert('Không tải được thư viện xử lý Excel. Vui lòng tải lại trang.');return;}
+  xlBooks=[]; var pending=files.length,errors=[];
+  files.forEach(function(file){
+    var fr=new FileReader();
+    fr.onload=function(e){
+      try{
+        var wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+        xlBooks.push({name:file.name,wb:wb});
+      }catch(err){errors.push(file.name+': '+err.message);}
+      pending--; if(!pending) xlFinishLoad(errors);
+    };
+    fr.onerror=function(){errors.push(file.name+': không đọc được tệp');pending--;if(!pending)xlFinishLoad(errors);};
+    fr.readAsArrayBuffer(file);
+  });
+}
+function xlFinishLoad(errors){
+  var sel=document.getElementById('xlSheet');sel.innerHTML='';
+  xlBooks.forEach(function(item,bi){item.wb.SheetNames.forEach(function(sn,si){
+    var op=document.createElement('option');op.value=bi+'|'+si;op.textContent=item.name+' — '+sn;sel.appendChild(op);
+  });});
+  if(sel.options.length){sel.selectedIndex=0;xlSelectSheet();}
+  document.getElementById('xlInfo').innerHTML='Đã đọc <b>'+xlBooks.length+'</b> tệp · <b>'+sel.options.length+'</b> sheet.'+(errors.length?'<br>Lỗi: '+errors.join(' | '):'');
+}
+function xlRowsFromSheet(bookIndex,sheetIndex){
+  var item=xlBooks[bookIndex],sn=item.wb.SheetNames[sheetIndex],ws=item.wb.Sheets[sn];
+  return XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+}
+function xlSelectSheet(){
+  var v=document.getElementById('xlSheet').value;if(!v)return;
+  var p=v.split('|').map(Number);xlCurrentRows=xlRowsFromSheet(p[0],p[1]);
+  xlCurrentName=xlBooks[p[0]].wb.SheetNames[p[1]];
+  xlSetColumns();xlRender(xlCurrentRows);
+  document.getElementById('xlResult').textContent='Đang xem '+xlCurrentName+' · '+xlCurrentRows.length+' dòng.';
+}
+function xlSetColumns(){
+  var max=Math.max(1,...xlCurrentRows.map(function(r){return r.length;}));
+  ['xlKeyCol','xlSumCol'].forEach(function(id){var el=document.getElementById(id),old=el.value;el.innerHTML='';
+    for(var i=0;i<max;i++){var o=document.createElement('option');o.value=i;o.textContent='Cột '+(i+1);el.appendChild(o);}
+    if(old<max)el.value=old;
+  });
+  xlActionChanged();
+}
+function xlActionChanged(){
+  var a=document.getElementById('xlAction2').value;
+  document.getElementById('xlSumWrap').style.display=a==='group'?'block':'none';
+}
+function xlRender(rows){
+  var t=document.getElementById('xlPreview');t.querySelector('thead').innerHTML='';t.querySelector('tbody').innerHTML='';
+  if(!rows||!rows.length)return;
+  var max=Math.max(1,...rows.slice(0,30).map(function(r){return r.length;}));
+  var tr=document.createElement('tr');
+  for(var c=0;c<max;c++){var th=document.createElement('th');th.textContent=String((rows[0]||[])[c]??('Cột '+(c+1)));tr.appendChild(th);}
+  t.querySelector('thead').appendChild(tr);
+  rows.slice(1,30).forEach(function(row){var tr=document.createElement('tr');for(var c=0;c<max;c++){var td=document.createElement('td');td.textContent=String(row[c]??'');tr.appendChild(td);}t.querySelector('tbody').appendChild(tr);});
+}
+function xlRun(){
+  if(!xlBooks.length){alert('Hãy tải tệp Excel lên trước.');return;}
+  var action=document.getElementById('xlAction2').value,key=Number(document.getElementById('xlKeyCol').value)||0,sum=Number(document.getElementById('xlSumCol').value)||0;
+  var header=Math.max(1,Number(document.getElementById('xlHeader').value)||1)-1;
+  var rows=[],outBook=XLSX.utils.book_new(),sourceRows=[];
+  if(action==='merge'){
+    xlBooks.forEach(function(item){item.wb.SheetNames.forEach(function(sn){
+      var a=XLSX.utils.sheet_to_json(item.wb.Sheets[sn],{header:1,defval:'',raw:false});
+      a.forEach(function(r,i){if(i>=header)sourceRows.push([item.name,sn].concat(r));});
+    });});
+    var max=Math.max(0,...sourceRows.map(function(r){return r.length;}));
+    rows=[['Tệp nguồn','Sheet nguồn'].concat(sourceRows[0]?sourceRows[0].slice(2).map(function(_,i){return 'Cột '+(i+1);}):[])].concat(sourceRows);
+    XLSX.utils.book_append_sheet(outBook,XLSX.utils.aoa_to_sheet(rows),'Du_lieu_gop');
+  }else{
+    rows=xlCurrentRows.map(function(r){return r.slice();});
+    var head=rows.slice(0,header),data=rows.slice(header);
+    if(action==='dedupe'){
+      var seen={};data=data.filter(function(r){var k=String(r[key]??'').trim().toLocaleLowerCase('vi-VN');if(!k||seen[k])return false;seen[k]=1;return true;});
+    }else if(action==='blank'){data=data.filter(function(r){return r.some(function(v){return String(v??'').trim()!=='';});});}
+    else if(action==='sort'){data.sort(function(a,b){return String(a[key]??'').localeCompare(String(b[key]??''),'vi',{numeric:true,sensitivity:'base'});});}
+    else if(action==='normalize'){data=data.map(function(r){return r.map(function(v){return typeof v==='string'?v.replace(/\s+/g,' ').trim():v;});});}
+    else if(action==='group'){
+      var map=new Map();data.forEach(function(r){var k=String(r[key]??'').trim();if(!map.has(k)){var nr=r.slice();nr[sum]=Number(String(nr[sum]??'').replace(/,/g,''))||0;map.set(k,nr);}else{var nr=map.get(k);nr[sum]=(Number(nr[sum])||0)+(Number(String(r[sum]??'').replace(/,/g,''))||0);}});
+      data=Array.from(map.values());
+    }else if(action==='split'){
+      var groups=new Map();data.forEach(function(r){var k=String(r[key]??'Chua_phan_nhom').trim()||'Trong';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);});
+      groups.forEach(function(arr,k){var name=k.replace(/[\\\\/?*\[\]:]/g,'_').slice(0,31)||'Sheet';XLSX.utils.book_append_sheet(outBook,XLSX.utils.aoa_to_sheet(head.concat(arr)),name);});
+    }
+    if(action!=='split')XLSX.utils.book_append_sheet(outBook,XLSX.utils.aoa_to_sheet(head.concat(data)),'Ket_qua');
+  }
+  xlOutputBook=outBook;
+  var first=outBook.Sheets[outBook.SheetNames[0]],preview=XLSX.utils.sheet_to_json(first,{header:1,defval:'',raw:false});
+  xlRender(preview);
+  document.getElementById('xlResult').innerHTML='Đã xử lý xong · <b>'+outBook.SheetNames.length+'</b> sheet kết quả · <b>'+preview.length+'</b> dòng ở sheet đầu tiên. Nhấn “Tải Excel kết quả” để xuất tệp.';
+}
+function xlExport(){
+  if(!xlOutputBook){alert('Hãy thực hiện xử lý trước khi tải.');return;}
+  XLSX.writeFile(xlOutputBook,'Du_lieu_da_xu_ly.xlsx',{compression:true});
+}
+function xlReset(){
+  xlBooks=[];xlCurrentRows=[];xlOutputBook=null;
+  document.getElementById('xlFiles').value='';document.getElementById('xlSheet').innerHTML='<option value="">Chưa có dữ liệu</option>';
+  document.getElementById('xlInfo').textContent='Chưa có tệp. Có thể chọn nhiều tệp cùng lúc.';
+  document.getElementById('xlResult').textContent='Kết quả xử lý sẽ hiển thị tại đây.';
+  document.getElementById('xlPreview').querySelector('thead').innerHTML='';document.getElementById('xlPreview').querySelector('tbody').innerHTML='';
+}
+
 function checkData(){
  var t=document.getElementById('ckInput').value;if(!t.trim()){alert('Hãy dán bảng dữ liệu');return;}
  var rows=parseTabular(t),head=rows.shift()||[],seen={},dups=[],blank=[],bad=[];
