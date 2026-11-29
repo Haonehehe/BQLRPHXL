@@ -151,6 +151,35 @@ footer{text-align:center;font-size:11.5px;color:var(--mu);margin-top:16px}
   .detail-close{display:inline-flex!important}
 }
 .detail-close{display:none}
+
+/* ===== MODULE TRA CỨU PHÁP LUẬT APIBOX ===== */
+.law-api{margin:14px 0;padding:18px;border:1px solid #c7d2fe;border-radius:18px;background:linear-gradient(145deg,#fff 0%,#f8fafc 100%);box-shadow:var(--shadow)}
+.law-api-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.law-api-title{font-size:16px;font-weight:800;color:#312e81}
+.law-api-sub{font-size:11.5px;color:var(--mu);margin-top:4px;line-height:1.5}
+.law-api-search{display:flex;gap:8px;flex-wrap:wrap}
+.law-api-search input,.law-api-search select{height:42px;border:1px solid var(--bd);border-radius:11px;padding:0 12px;font:500 13px "Be Vietnam Pro",system-ui;background:#fff;min-width:0}
+.law-api-search input{flex:1;min-width:220px}
+.law-api-search select{min-width:145px}
+.law-api-cats{display:flex;flex-wrap:wrap;gap:7px;margin:11px 0}
+.law-api-cat{border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:999px;padding:7px 10px;font:600 11px "Be Vietnam Pro",system-ui;cursor:pointer}
+.law-api-cat:hover{background:#e0e7ff}
+.law-api-state{font-size:12px;color:#64748b;margin:10px 0}
+.law-api-results{display:grid;gap:8px}
+.law-api-item{border:1px solid var(--bd);background:#fff;border-radius:12px;padding:12px;text-align:left;cursor:pointer;width:100%;font:inherit;color:inherit}
+.law-api-item:hover{border-color:#818cf8;box-shadow:0 4px 14px rgba(79,70,229,.08)}
+.law-api-item strong{display:block;font-size:13px;color:#312e81;margin:3px 0}
+.law-api-meta{font-size:11px;color:#64748b;display:flex;flex-wrap:wrap;gap:6px 12px}
+.law-api-tag{display:inline-block;padding:3px 7px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:10px;font-weight:700}
+.law-api-pager{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px}
+.law-api-pager span{font-size:12px;color:#64748b}
+.law-api-detail{margin-top:14px;padding:14px;border:1px solid #c7d2fe;border-radius:14px;background:#fff}
+.law-api-detail h3{font-size:15px;color:#312e81;margin:6px 0 10px}
+.law-api-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.7 "Be Vietnam Pro",system-ui;color:#1e293b;background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:12px;max-height:560px;overflow:auto}
+.law-api-rel{margin:8px 0;padding:9px 10px;border-radius:9px;background:#f8fafc;font-size:11.5px}
+.law-api-disclaimer{font-size:10.5px;color:#64748b;line-height:1.5;margin-top:10px}
+@media(max-width:600px){.law-api{padding:13px}.law-api-search input{min-width:100%}.law-api-search select{flex:1}.law-api-title{font-size:14px}}
+
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#047857">
@@ -176,6 +205,44 @@ footer{text-align:center;font-size:11.5px;color:var(--mu);margin-top:16px}
 </div>
 
 <div class="wrap">
+
+  <section class="law-api" id="lawApiModule">
+    <div class="law-api-head">
+      <div>
+        <div class="law-api-title"><i class="fa-solid fa-scale-balanced"></i> Tra cứu quy định pháp luật nâng cao</div>
+        <div class="law-api-sub">Tìm theo hành vi, lĩnh vực hoặc số hiệu văn bản; xem tình trạng hiệu lực, quan hệ sửa đổi và nội dung toàn văn khi dữ liệu có sẵn.</div>
+      </div>
+      <span class="sync" id="lawApiStatus">API chưa kiểm tra</span>
+    </div>
+    <div class="law-api-search">
+      <input id="lawApiQ" type="search" maxlength="200" placeholder="Ví dụ: tự ý khai thác cây rừng, phá rừng, xây dựng trái phép, 168/2025/NĐ-CP">
+      <select id="lawApiType">
+        <option value="">Tất cả loại văn bản</option>
+        <option>Luật</option><option>Nghị định</option><option>Thông tư</option><option>Quyết định</option>
+      </select>
+      <select id="lawApiStatus">
+        <option value="">Mọi tình trạng</option>
+        <option>Còn hiệu lực</option><option>Hết hiệu lực</option>
+      </select>
+      <button class="btn btn-b" type="button" onclick="lawApiSearch(1)"><i class="fa-solid fa-magnifying-glass"></i> Tra cứu</button>
+    </div>
+    <div class="law-api-cats" aria-label="Nhóm hành vi tra cứu">
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('khai thác rừng trái pháp luật')">Khai thác rừng</button>
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('phá rừng trái pháp luật')">Phá rừng</button>
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('lấn chiếm đất lâm nghiệp')">Lấn chiếm đất</button>
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('sử dụng đất rừng sai mục đích')">Sai mục đích sử dụng</button>
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('xây dựng công trình trái phép trên đất lâm nghiệp')">Xây dựng trái phép</button>
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('vận chuyển lâm sản trái pháp luật')">Vận chuyển lâm sản</button>
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('phòng cháy chữa cháy rừng')">PCCCR</button>
+      <button class="law-api-cat" type="button" onclick="lawApiPreset('xử phạt vi phạm hành chính lĩnh vực lâm nghiệp')">Xử phạt lâm nghiệp</button>
+    </div>
+    <div class="law-api-state" id="lawApiMessage">Nhập từ khóa hoặc chọn một nhóm hành vi để tìm văn bản pháp luật.</div>
+    <div class="law-api-results" id="lawApiResults"></div>
+    <div class="law-api-pager" id="lawApiPager"></div>
+    <div id="lawApiDocument"></div>
+    <div class="law-api-disclaimer">Nguồn dữ liệu tham khảo: APIBox khai thác dữ liệu từ Cơ sở dữ liệu quốc gia về pháp luật (vbpl.vn), đồng bộ định kỳ. Kết quả tìm kiếm chỉ gợi ý văn bản cần đối chiếu, không tự kết luận hành vi vi phạm hoặc mức xử lý. Cần kiểm tra văn bản gốc, điều khoản chuyển tiếp, hiệu lực tại thời điểm xảy ra vụ việc và tình tiết thực tế; văn bản đăng Công báo được ưu tiên khi xác định giá trị pháp lý.</div>
+  </section>
+
 <div class="bar">
     <input type="search" id="q" placeholder="Tìm số hiệu, tên, nội dung, cơ quan, lĩnh vực…" oninput="onSearch()">
     <button class="btn btn-o btn-sm" type="button" onclick="xoaLoc()"><i class="fa-solid fa-filter-circle-xmark"></i> Xóa lọc</button>
@@ -564,6 +631,116 @@ function copySo(so){
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(so).then(function(){toast('Đã copy: '+so);}).catch(function(){toast(so);});
   } else toast(so);
+}
+
+
+/* ===== KẾT NỐI MODULE APIBOX QUA GOOGLE APPS SCRIPT ===== */
+var LAW_API_PROXY='https://script.google.com/macros/s/AKfycbzHy4eH7hhVT_Uf5AoYA5MKysPuAQs00FPaiRhIyPUbta7M5X53YpWvCbs7Qam1PSDd/exec';
+var lawApiPage=1, lawApiLastQuery='', lawApiBusy=false;
+
+function lawApiCall(params){
+  return new Promise(function(resolve,reject){
+    var cb='lawcb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+    var script=document.createElement('script');
+    var done=false;
+    var timer=setTimeout(function(){finish(new Error('Quá thời gian chờ máy chủ tra cứu.'));},30000);
+    function finish(err,data){
+      if(done)return; done=true; clearTimeout(timer);
+      try{delete window[cb];}catch(e){window[cb]=undefined;}
+      if(script.parentNode)script.parentNode.removeChild(script);
+      if(err)reject(err);else resolve(data);
+    }
+    window[cb]=function(data){finish(null,data);};
+    var query=Object.keys(params).map(function(k){
+      return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);
+    }).join('&');
+    script.onerror=function(){finish(new Error('Không kết nối được máy chủ tra cứu pháp luật.'));};
+    script.src=LAW_API_PROXY+'?'+query+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
+    document.head.appendChild(script);
+  });
+}
+function lawApiPreset(q){
+  document.getElementById('lawApiQ').value=q;
+  document.getElementById('lawApiType').value='';
+  document.getElementById('lawApiStatus').value='';
+  lawApiSearch(1);
+}
+function lawApiSearch(p){
+  if(lawApiBusy)return;
+  var q=(document.getElementById('lawApiQ').value||'').trim();
+  var type=document.getElementById('lawApiType').value;
+  var status=document.getElementById('lawApiStatus').value;
+  if(!q&&!type&&!status){document.getElementById('lawApiMessage').textContent='Vui lòng nhập từ khóa hoặc chọn bộ lọc.';return;}
+  if(q.length>200){document.getElementById('lawApiMessage').textContent='Từ khóa tối đa 200 ký tự.';return;}
+  lawApiBusy=true;lawApiPage=p||1;lawApiLastQuery=q;
+  document.getElementById('lawApiStatus').textContent='Đang truy vấn…';
+  document.getElementById('lawApiMessage').textContent='Đang tìm trong cơ sở dữ liệu văn bản pháp luật…';
+  document.getElementById('lawApiResults').innerHTML='';
+  document.getElementById('lawApiPager').innerHTML='';
+  document.getElementById('lawApiDocument').innerHTML='';
+  lawApiCall({action:'search',q:q,type:type,status:status,page:lawApiPage,page_size:10,sort:q?'relevance':'newest'})
+    .then(function(res){
+      if(!res||!res.success)throw new Error(res&&res.error?res.error:'Máy chủ không trả về kết quả hợp lệ.');
+      var data=res.data||{},items=Array.isArray(data.items)?data.items:[];
+      document.getElementById('lawApiStatus').textContent='Đã kết nối';
+      document.getElementById('lawApiMessage').textContent='Tìm thấy '+(data.total||items.length)+' văn bản'+(data.approximate?' (số lượng ước tính)':'')+'. Chọn một văn bản để xem nội dung và quan hệ pháp lý.';
+      if(!items.length){document.getElementById('lawApiResults').innerHTML='<div class="empty-state">Không tìm thấy văn bản phù hợp. Thử từ khóa ngắn hơn hoặc bỏ bớt bộ lọc.</div>';return;}
+      document.getElementById('lawApiResults').innerHTML=items.map(function(x){
+        var id=String(x.id||'');
+        return '<button class="law-api-item" type="button" onclick="lawApiDocument(\''+esc(id)+'\')">'+
+          '<span class="law-api-tag">'+esc(x.type||'Văn bản')+'</span> '+
+          '<strong>'+esc(x.number||'Chưa rõ số hiệu')+' — '+esc(x.title||'')+'</strong>'+
+          '<div class="law-api-meta"><span>'+esc(x.status||'Chưa xác định hiệu lực')+'</span>'+
+          '<span>Ban hành: '+esc(x.issuedDate||'Chưa rõ')+'</span>'+
+          '<span>'+esc(x.agency||'')+'</span></div></button>';
+      }).join('');
+      var pages=Math.max(1,Math.ceil((Number(data.total)||items.length)/10));
+      if(pages>1){
+        document.getElementById('lawApiPager').innerHTML=
+          '<button class="btn btn-o btn-sm" '+(lawApiPage<=1?'disabled':'')+' onclick="lawApiSearch('+(lawApiPage-1)+')">‹ Trước</button>'+
+          '<span>Trang '+lawApiPage+' / '+pages+'</span>'+
+          '<button class="btn btn-o btn-sm" '+(lawApiPage>=pages?'disabled':'')+' onclick="lawApiSearch('+(lawApiPage+1)+')">Sau ›</button>';
+      }
+    })
+    .catch(function(err){
+      document.getElementById('lawApiStatus').textContent='Chưa kết nối';
+      document.getElementById('lawApiMessage').textContent='Lỗi tra cứu: '+err.message+' Nếu tiếp tục gặp HTTP 404, cần kiểm tra lại URL endpoint APIBox trong Apps Script.';
+    })
+    .then(function(){lawApiBusy=false;});
+}
+function lawApiDocument(id){
+  if(!id)return;
+  document.getElementById('lawApiDocument').innerHTML='<div class="law-api-state">Đang tải nội dung văn bản…</div>';
+  lawApiCall({action:'document',id:id,content:'text'})
+    .then(function(res){
+      if(!res||!res.success)throw new Error(res&&res.error?res.error:'Không lấy được nội dung văn bản.');
+      var d=res.data||{};
+      var rel=d.relations||{};
+      var relHtml='';
+      if(Array.isArray(rel)){
+        relHtml=rel.map(function(r){return '<div class="law-api-rel">'+esc(r.number||r.title||r.id||'Văn bản liên quan')+' — '+esc(r.status||'')+'</div>';}).join('');
+      }else if(rel&&typeof rel==='object'){
+        Object.keys(rel).forEach(function(k){
+          var arr=Array.isArray(rel[k])?rel[k]:[];
+          if(arr.length) relHtml+='<div class="law-api-rel"><b>'+esc(k)+'</b>: '+arr.map(function(r){return esc(r.number||r.title||r.id||'');}).join('; ')+'</div>';
+        });
+      }
+      var content=d.content;
+      var contentText=typeof content==='string'?content:(content==null?'Không có bản toàn văn dạng văn bản trong cơ sở dữ liệu. Có thể văn bản chỉ có bản PDF.':JSON.stringify(content,null,2));
+      var html='<div class="law-api-detail">'+
+        '<div class="law-api-meta"><span class="law-api-tag">'+esc(d.type||'Văn bản')+'</span><span>'+esc(d.status||'Chưa xác định hiệu lực')+'</span></div>'+
+        '<h3>'+esc(d.number||'')+' — '+esc(d.title||'')+'</h3>'+
+        '<div class="law-api-meta"><span>Cơ quan: '+esc(d.agency||'')+'</span><span>Ban hành: '+esc(d.issuedDate||'')+'</span><span>Hiệu lực: '+esc(d.effectiveDate||'')+'</span><span>Hết hiệu lực: '+esc(d.expiryDate||'')+'</span></div>'+
+        (d.url?'<p style="margin:9px 0"><a target="_blank" rel="noopener" href="'+esc(d.url)+'">Mở nguồn văn bản <i class="fa-solid fa-up-right-from-square"></i></a></p>':'')+
+        (relHtml?'<h3>Văn bản liên quan, sửa đổi, thay thế</h3>'+relHtml:'')+
+        '<h3>Nội dung toàn văn</h3><pre>'+esc(contentText)+'</pre>'+
+        '<div class="law-api-disclaimer">Mã văn bản: '+esc(d.id||id)+'. Đối chiếu thêm với văn bản gốc và Công báo trước khi viện dẫn trong hồ sơ xử lý.</div></div>';
+      document.getElementById('lawApiDocument').innerHTML=html;
+      document.getElementById('lawApiDocument').scrollIntoView({behavior:'smooth',block:'start'});
+    })
+    .catch(function(err){
+      document.getElementById('lawApiDocument').innerHTML='<div class="empty-state">Không tải được văn bản: '+esc(err.message)+'</div>';
+    });
 }
 
 window.taiLai=taiLai; window.veLai=veLai; window.moChiTiet=moChiTiet;
