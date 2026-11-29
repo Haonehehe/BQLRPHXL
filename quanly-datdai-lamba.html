@@ -1320,6 +1320,7 @@ function moTaVPHit(v){
   if(v.soQĐ||v.ngayQĐ) lines.push('<b>QĐ/TB:</b> '+esc([v.soQĐ,v.ngayQĐ].filter(Boolean).join(' · ')));
   if(v.soToa||v.ngayToa) lines.push('<b>Tòa:</b> '+esc([v.soToa,v.ngayToa].filter(Boolean).join(' · ')));
   if(v.dienTich) lines.push('<b>DT liên quan:</b> '+esc(String(v.dienTich))+(String(v.dienTich).indexOf('ha')>=0?'':' ha'));
+  if(v._source) lines.push('<b>Nguồn dữ liệu:</b> '+esc(v._source));
   lines.push('<b>HĐ khớp:</b> '+esc(v.soHD||'—')+' · '+esc(v.ngayHD||'—'));
   if(v.ghiChu) lines.push('<span style="color:#64748b">'+esc(rutGon(v.ghiChu,100))+'</span>');
   return lines.join('<br>');
@@ -1699,7 +1700,7 @@ function taiLai(silent){
     vpOld.forEach(function(v){v._source='Lưu trữ 2019–2025';});
     var vpSeen={};
     vpList=vpNow.concat(vpOld).filter(function(v){
-      var k=[normHD(v.soHD),normNgay(v.ngayHD),tenKey(v.hoTen),tenKey(v.doiTuong),tenKey(v.hanhVi),tenKey(v.diaChi)].join('||');
+      var k=[normHD(v.soHD),normNgay(v.ngayHD),stripVN(v.hoTen),stripVN(v.doiTuong),stripVN(v.hanhVi),stripVN(v.diaChi)].join('||');
       if(vpSeen[k])return false;vpSeen[k]=1;return true;
     });
     daTaiVP=res[3].ok||res[5].ok;
