@@ -800,52 +800,50 @@ function hideThongBao_(data) {
 function ensureLogSheet_() {
   var ss = ss_();
   var sh = ss.getSheetByName(LOG_SHEET);
+  var headers = ['time', 'email', 'name', 'action', 'module', 'detail', 'location', 'ua'];
   if (!sh) {
     sh = ss.insertSheet(LOG_SHEET);
-    sh.appendRow(['time', 'email', 'name', 'action', 'module', 'detail', 'ip', 'ua']);
+    sh.appendRow(headers);
     sh.setFrozenRows(1);
+  } else {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
   }
   return sh;
 }
 
 function appendLog_(rec) {
-  var sh = ensureLogSheet_();
-  sh.appendRow([
-    new Date().toISOString(),
-    String(rec.email || ''),
-    String(rec.name || ''),
-    String(rec.action || ''),
-    String(rec.module || ''),
-    String(rec.detail || '').slice(0, 500),
-    String(rec.ip || ''),
-    String(rec.ua || '').slice(0, 200)
-  ]);
-  // Giữ tối đa ~5000 dòng gần nhất (đơn giản)
-  var last = sh.getLastRow();
-  if (last > 5002) {
-    sh.deleteRows(2, last - 5001);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = ensureLogSheet_();
+    sh.appendRow([
+      new Date().toISOString(),
+      String(rec.email || ''),
+      String(rec.name || ''),
+      String(rec.action || '').slice(0, 80),
+      String(rec.module || '').slice(0, 80),
+      String(rec.detail || '').slice(0, 500),
+      String(rec.location || ''),
+      String(rec.ua || '').slice(0, 250)
+    ]);
+    // Header + đúng 100 log mới nhất; xóa các dòng cũ nhất ngay khi vượt giới hạn.
+    var last = sh.getLastRow();
+    if (last > 101) sh.deleteRows(2, last - 100);
+  } finally {
+    lock.releaseLock();
   }
 }
 
 function logActivity_(data) {
-  // Cho phép ghi log khi đã login (token hoặc email+pass)
-  var user = null;
-  try {
-    user = requireUser_(data);
-  } catch (e) {
-    // Vẫn ghi được log ẩn danh nếu muốn (ví dụ mở trang công khai)
-    user = {
-      email: String(data.email || 'anonymous'),
-      name: String(data.name || '')
-    };
-  }
+  // Không nhận log ẩn danh hoặc danh tính do trình duyệt tự khai; bắt buộc xác thực phiên.
+  var user = requireUser_(data);
   appendLog_({
     email: user.email,
-    name: user.name || data.name || '',
-    action: String(data.logAction || data.event || 'view'),
+    name: user.name,
+    action: String(data.logAction || data.event || 'interaction'),
     module: String(data.module || data.page || ''),
     detail: String(data.detail || data.note || ''),
-    ip: String(data.ip || ''),
+    location: String(data.location || ''),
     ua: String(data.ua || '')
   });
   return { ok: true };
@@ -857,12 +855,11 @@ function listLog_(data) {
   var values = sh.getDataRange().getValues();
   if (values.length < 2) return { ok: true, logs: [] };
 
-  var limit = Math.min(parseInt(data.limit, 10) || 200, 1000);
+  var limit = Math.min(Math.max(parseInt(data.limit, 10) || 100, 1), 100);
   var emailFilter = String(data.email || '').trim().toLowerCase();
   var moduleFilter = String(data.module || '').trim().toLowerCase();
 
   var logs = [];
-  // Đọc từ cuối (mới nhất)
   for (var r = values.length - 1; r >= 1 && logs.length < limit; r--) {
     var row = values[r];
     var email = String(row[1] || '').toLowerCase();
@@ -876,7 +873,7 @@ function listLog_(data) {
       action: String(row[3] || ''),
       module: String(row[4] || ''),
       detail: String(row[5] || ''),
-      ip: String(row[6] || ''),
+      location: String(row[6] || ''),
       ua: String(row[7] || '')
     });
   }
