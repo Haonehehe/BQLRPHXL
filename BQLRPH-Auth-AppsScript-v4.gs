@@ -602,13 +602,17 @@ function requestForgotPass_(data) {
     new Date().toISOString(), u.email, u.name,
     'Chờ xử lý', '', '', 'Người dùng đề nghị Admin đặt lại mật khẩu'
   ]);
-  appendLog_({
-    email: u.email,
-    name: u.name,
-    action: 'Yêu cầu quên mật khẩu',
-    module: 'auth',
-    detail: 'Đã tạo yêu cầu riêng, đang chờ Admin xử lý'
-  });
+  try {
+    appendLog_({
+      email: u.email,
+      name: u.name,
+      action: 'Yêu cầu quên mật khẩu',
+      module: 'auth',
+      detail: 'Đã tạo yêu cầu riêng, đang chờ Admin xử lý'
+    });
+  } catch (logErr) {
+    // Không làm mất yêu cầu đã lưu chỉ vì lỗi ghi nhật ký phụ.
+  }
   props.setProperty(key, String(Date.now()));
   return { ok: true, message: 'Đã gửi yêu cầu đến Admin' };
 }
