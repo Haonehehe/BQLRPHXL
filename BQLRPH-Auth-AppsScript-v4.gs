@@ -35,7 +35,7 @@ var RECENT_MINUTES = 60;
 var SESSION_TTL_HOURS = 72;
 var MAX_LOGIN_ATTEMPTS = 5;
 var LOCK_MINUTES = 15;
-var VERSION = 8;
+var VERSION = 9;
 
 /* ===================== Entry ===================== */
 
@@ -54,6 +54,8 @@ function doPost(e) {
 
     if (action === 'register') return jsonOut(startRegistration_(data));
     if (action === 'verifyregister') return jsonOut(verifyRegistration_(data));
+    if (action === 'sendemailotp') return jsonOut(sendEmailOtp_(data));
+    if (action === 'verifyemailotp') return jsonOut(verifyEmailOtp_(data));
     if (action === 'login') return jsonOut(login_(data));
     if (action === 'list') return jsonOut(list_(data));
     if (action === 'approve') return jsonOut(approve_(data));
@@ -173,6 +175,8 @@ function ensureSheet_() {
       new Date().toISOString()
     ]);
   }
+  var headers = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').toLowerCase().trim();});
+  if (headers.indexOf('emailverified') < 0) { sh.getRange(1,sh.getLastColumn()+1).setValue('emailVerified'); }
   ensureLogSheet_();
 }
 
@@ -203,7 +207,8 @@ function readUsers_() {
       role: String(row[map.role] || 'user').toLowerCase(),
       perms: String(row[map.perms] || ''),
       created: String(row[map.created] || ''),
-      approvedAt: String(row[map.approvedat] || '')
+      approvedAt: String(row[map.approvedat] || ''),
+      emailVerified: String(row[map.emailverified] || '').toLowerCase()==='true' || String(row[map.emailverified] || '')==='1'
     });
   }
   return users;
@@ -303,6 +308,7 @@ function validateSession_(data) {
   if (!s) return { ok: false, error: 'Phiên hết hạn hoặc không hợp lệ' };
   var u = findUser_(s.email);
   if (!u || u.status !== 'approved') return { ok: false, error: 'Tài khoản không hợp lệ' };
+  if (u.role !== 'admin' && !u.emailVerified) return {ok:false,error:'Email chưa được xác minh'};
   return {
     ok: true,
     user: {
@@ -310,7 +316,8 @@ function validateSession_(data) {
       name: u.name,
       role: u.role,
       perms: u.perms,
-      status: u.status
+      status: u.status,
+      emailVerified: u.role === 'admin' || u.emailVerified
     }
   };
 }
@@ -407,69 +414,71 @@ function requireUser_(data) {
     var s = getSession_(token);
     if (s) {
       var u = findUser_(s.email);
-      if (u && u.status === 'approved') return u;
+      if (u && u.status === 'approved' && (u.role === 'admin' || u.emailVerified)) return u;
     }
   }
   var email = String(data.email || data.adminEmail || '').trim().toLowerCase();
   var pass = String(data.pass || data._pass || data.adminPass || '');
   if (email && pass) {
     var u2 = findUser_(email);
-    if (u2 && u2.status === 'approved' && verifyPass_(u2.pass, pass)) return u2;
+    if (u2 && u2.status === 'approved' && (u2.role === 'admin' || u2.emailVerified) && verifyPass_(u2.pass, pass)) return u2;
   }
   throw new Error('Cần đăng nhập');
 }
 
 /* ===================== Actions ===================== */
 
-/* Xác minh email đăng ký bằng OTP trước khi tạo tài khoản chờ duyệt */
-var REG_OTP_SHEET = 'RegistrationOTP';
-function ensureRegistrationOtpSheet_(){
-  var ss=ss_(),sh=ss.getSheetByName(REG_OTP_SHEET);
-  if(!sh){sh=ss.insertSheet(REG_OTP_SHEET);sh.appendRow(['email','name','passHash','otpHash','createdAt','expiresAt','attempts','lastSentAt']);sh.setFrozenRows(1);}
-  return sh;
-}
+/* Đăng ký chỉ tạo tài khoản chờ Admin duyệt; xác minh email thực hiện sau khi được duyệt. */
 function startRegistration_(data){
   var name=String(data.name||'').trim(),email=String(data.email||'').trim().toLowerCase(),pass=String(data.pass||'');
   if(name.length<2)throw new Error('Nhập họ tên hợp lệ');
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Email không hợp lệ');
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Email không hợp lệ');
   if(pass.length<6)throw new Error('Mật khẩu tối thiểu 6 ký tự');
   if(findUser_(email))throw new Error('Email đã được đăng ký');
-  var sh=ensureRegistrationOtpSheet_(),last=sh.getLastRow(),row=0,now=Date.now(),vals=last>1?sh.getRange(2,1,last-1,8).getValues():[];
-  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===email){row=i+2;break;}
-  if(row){
-    var old=sh.getRange(row,1,1,8).getValues()[0],lastSent=new Date(old[7]).getTime();
-    if(isFinite(lastSent)&&now-lastSent<60000)throw new Error('Vui lòng chờ 60 giây trước khi gửi lại mã OTP.');
-  }
-  var otp=('000000'+Math.floor(Math.random()*1000000)).slice(-6),created=new Date(now),expires=new Date(now+5*60*1000);
-  var record=[email,name,hashForStore_(pass),hashLegacy_(otp),created.toISOString(),expires.toISOString(),0,created.toISOString()];
-  if(row)sh.getRange(row,1,1,8).setValues([record]);else sh.appendRow(record);
-  try{
-    MailApp.sendEmail({to:email,subject:'[BQLRPH Xuân Lộc] Mã xác minh email đăng ký',body:'Xin chào '+name+',\n\nMã xác minh email của bạn là: '+otp+'\nMã có hiệu lực trong 5 phút và chỉ sử dụng một lần.\n\nNếu bạn không thực hiện đăng ký, vui lòng bỏ qua email này.'});
-  }catch(e){
-    if(row)sh.deleteRow(row);else sh.deleteRow(sh.getLastRow());
-    throw new Error('Không gửi được email OTP. Vui lòng kiểm tra địa chỉ email hoặc thử lại sau.');
-  }
-  return {ok:true,message:'Đã gửi mã OTP đến email đăng ký.'};
+  sh_().appendRow([email,name,hashForStore_(pass),'pending','user','pdf',new Date().toISOString(),'','FALSE']);
+  return {ok:true,message:'Đã gửi yêu cầu đăng ký. Vui lòng chờ Admin duyệt.'};
 }
-function verifyRegistration_(data){
-  var email=String(data.email||'').trim().toLowerCase(),otp=String(data.otp||'').trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Email không hợp lệ');
-  if(!/^\d{6}$/.test(otp))throw new Error('Mã OTP phải gồm 6 chữ số');
-  if(findUser_(email))throw new Error('Email đã được đăng ký');
-  var sh=ensureRegistrationOtpSheet_(),last=sh.getLastRow(),row=0,vals=last>1?sh.getRange(2,1,last-1,8).getValues():[];
-  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===email){row=i+2;break;}
-  if(!row)throw new Error('Không tìm thấy yêu cầu xác minh. Vui lòng gửi lại mã OTP.');
-  var r=sh.getRange(row,1,1,8).getValues()[0],expires=new Date(r[5]).getTime(),attempts=Number(r[6])||0;
-  if(!isFinite(expires)||Date.now()>expires){sh.deleteRow(row);throw new Error('Mã OTP đã hết hạn. Vui lòng gửi lại mã.');}
-  if(attempts>=5){sh.deleteRow(row);throw new Error('Bạn đã nhập sai quá 5 lần. Vui lòng gửi lại mã OTP.');}
-  if(hashLegacy_(otp)!==String(r[3]||'')){
-    sh.getRange(row,7).setValue(attempts+1);
-    throw new Error('Mã OTP không chính xác. Bạn còn '+(4-attempts)+' lần thử.');
-  }
-  sh_().appendRow([email,String(r[1]||''),String(r[2]||''),'pending','user','pdf',new Date().toISOString(),'']);
-  sh.deleteRow(row);
-  try{appendLog_({email:email,name:String(r[1]||''),action:'register',module:'auth',detail:'Đăng ký tài khoản sau khi xác minh email OTP'});}catch(e){}
-  return {ok:true,message:'Email đã xác minh; tài khoản đang chờ Admin duyệt.'};
+function verifyRegistration_(data){throw new Error('Xác minh email chỉ thực hiện sau khi tài khoản được Admin duyệt.');}
+
+/* OTP xác minh email sau khi duyệt tài khoản */
+var EMAIL_OTP_SHEET='EmailVerificationOTP';
+function ensureEmailOtpSheet_(){
+  var ss=ss_(),sh=ss.getSheetByName(EMAIL_OTP_SHEET);
+  if(!sh){sh=ss.insertSheet(EMAIL_OTP_SHEET);sh.appendRow(['email','otpHash','createdAt','expiresAt','attempts','lastSentAt']);sh.setFrozenRows(1);}
+  return sh;
+}
+function sendEmailOtp_(data){
+  var token=String(data.token||data.sessionToken||''),sess=getSession_(token);
+  if(!sess)throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
+  var u=findUser_(sess.email);
+  if(!u||u.status!=='approved')throw new Error('Tài khoản chưa được Admin duyệt.');
+  if(u.role==='admin'||u.emailVerified)return {ok:true,verified:true};
+  var sh=ensureEmailOtpSheet_(),last=sh.getLastRow(),row=0,now=Date.now(),vals=last>1?sh.getRange(2,1,last-1,6).getValues():[];
+  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===u.email){row=i+2;break;}
+  if(row){var old=sh.getRange(row,1,1,6).getValues()[0],sent=new Date(old[5]).getTime();if(isFinite(sent)&&now-sent<60000)throw new Error('Mã xác minh đã được gửi. Vui lòng kiểm tra hộp thư hoặc chờ 60 giây để gửi lại.');}
+  var otp=('000000'+Math.floor(Math.random()*1000000)).slice(-6),created=new Date(now);
+  var rec=[u.email,hashLegacy_(otp),created.toISOString(),new Date(now+5*60000).toISOString(),0,created.toISOString()];
+  if(row)sh.getRange(row,1,1,6).setValues([rec]);else sh.appendRow(rec);
+  try{MailApp.sendEmail({to:u.email,subject:'[BQLRPH Xuân Lộc] Mã xác minh email tài khoản',body:'Xin chào '+u.name+',\\n\\nMã xác minh email của bạn là: '+otp+'\\nMã có hiệu lực trong 5 phút, chỉ sử dụng một lần. Sau khi xác minh, bạn mới được sử dụng các module chuyên môn.\\n\\nNếu bạn không thực hiện thao tác này, vui lòng liên hệ Admin.'});}
+  catch(e){if(row)sh.deleteRow(row);else sh.deleteRow(sh.getLastRow());throw new Error('Không gửi được OTP. Vui lòng thử lại sau hoặc liên hệ Admin.');}
+  return {ok:true,message:'Đã gửi OTP đến email đã đăng ký.'};
+}
+function verifyEmailOtp_(data){
+  var token=String(data.token||data.sessionToken||''),sess=getSession_(token),otp=String(data.otp||'').trim();
+  if(!sess)throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
+  if(!/^\\d{6}$/.test(otp))throw new Error('Mã OTP phải gồm 6 chữ số.');
+  var u=findUser_(sess.email);if(!u||u.status!=='approved')throw new Error('Tài khoản chưa được duyệt.');
+  if(u.role==='admin'||u.emailVerified)return {ok:true,verified:true};
+  var sh=ensureEmailOtpSheet_(),last=sh.getLastRow(),row=0,vals=last>1?sh.getRange(2,1,last-1,6).getValues():[];
+  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===u.email){row=i+2;break;}
+  if(!row)throw new Error('Chưa có mã OTP. Vui lòng yêu cầu gửi mã xác minh.');
+  var r=sh.getRange(row,1,1,6).getValues()[0],exp=new Date(r[3]).getTime(),attempts=Number(r[4])||0;
+  if(!isFinite(exp)||Date.now()>exp){sh.deleteRow(row);throw new Error('Mã OTP đã hết hạn. Vui lòng gửi mã mới.');}
+  if(attempts>=5){sh.deleteRow(row);throw new Error('Đã nhập sai quá 5 lần. Vui lòng gửi mã mới.');}
+  if(hashLegacy_(otp)!==String(r[1]||'')){sh.getRange(row,5).setValue(attempts+1);throw new Error('Mã OTP không chính xác. Còn '+(4-attempts)+' lần thử.');}
+  updateUserRow_(u,{emailverified:'TRUE'});sh.deleteRow(row);
+  try{appendLog_({email:u.email,name:u.name,action:'Xác minh email thành công',module:'auth',detail:'Xác minh email lần đầu'});}catch(e){}
+  return {ok:true,verified:true};
 }
 
 function login_(data) {
@@ -1195,6 +1204,7 @@ function pcccrUser_(data) {
   if (!user || user.status !== 'approved') {
     throw new Error('Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.');
   }
+  if(user.role!=='admin'&&!user.emailVerified)throw new Error('Email chưa được xác minh. Vui lòng xác minh email trên Menu trước khi sử dụng PCCCR.');
   var perms = String(user.perms || '').split(/[,;|]/).map(function(x){return x.trim();});
   if (user.role !== 'admin' && perms.indexOf('pcccr') < 0) throw new Error('Tài khoản chưa được cấp quyền PCCCR.');
   return user;
