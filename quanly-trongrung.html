@@ -493,7 +493,7 @@ function taiLai(silent){
     .then(function(rows){
       dong=rows; lastSync=new Date();
       veLai();
-      document.getElementById('syncTxt').textContent=dong.length+' hạng mục · '+lastSync.toLocaleTimeString('vi-VN');
+      document.getElementById('syncTxt').textContent=dong.length+' hạng mục · '+lastSync.toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
       if(!silent) toast('Đã tải '+dong.length+' hạng mục');
     })
     .catch(function(e){
@@ -531,7 +531,7 @@ function veLai(){
     st.textContent = list.length+' hạng mục'
       +(nh?(nh==='TRONG'?' · Trồng':' · Chăm sóc'):'')
       +(fPT?' · '+fPT:'')
-      +' · '+lastSync.toLocaleTimeString('vi-VN');
+      +' · '+lastSync.toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
   }
 }
 
@@ -667,7 +667,7 @@ function xuatWord(){
   h+='<h1 style="text-align:center">BÁO CÁO TIẾN ĐỘ TRỒNG &amp; CHĂM SÓC RỪNG NĂM 2026</h1>';
   h+='<p style="text-align:center">Ban Quản lý Rừng phòng hộ Xuân Lộc</p>';
   h+='<p><b>Bộ lọc:</b> '+nhLabel+(fPT?' · Phân trường: '+fPT:' · Tất cả phân trường')+'</p>';
-  h+='<p>Số hạng mục: <b>'+list.length+'</b> · Xuất lúc: '+new Date().toLocaleString('vi-VN')+'</p>';
+  h+='<p>Số hạng mục: <b>'+list.length+'</b> · Xuất lúc: '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</p>';
   h+='<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:11pt">';
   h+='<tr style="background:#e2e8f0">'
     +'<th>TT</th><th>Hạng mục</th><th>Nhóm</th><th>ĐVT</th><th>Chỉ tiêu</th><th>Kết quả</th><th>%</th>';
