@@ -407,8 +407,8 @@ function requireUser_(data) {
       if (u && u.status === 'approved') return u;
     }
   }
-  var email = String(data.email || '').trim().toLowerCase();
-  var pass = String(data.pass || data._pass || '');
+  var email = String(data.email || data.adminEmail || '').trim().toLowerCase();
+  var pass = String(data.pass || data._pass || data.adminPass || '');
   if (email && pass) {
     var u2 = findUser_(email);
     if (u2 && u2.status === 'approved' && verifyPass_(u2.pass, pass)) return u2;
