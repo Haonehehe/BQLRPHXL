@@ -261,6 +261,17 @@ footer{text-align:center;margin-top:30px;padding-top:18px;border-top:1px solid v
 .grid-inner{display:flex;flex-wrap:wrap;gap:12px}
 .grid-inner .card{flex:var(--grow,1) 1 calc((100% - (var(--pr,4) - 1)*12px)/var(--pr,4) - .5px);min-width:0;align-content:center}
 .brand-logo{width:76px;height:76px;object-fit:contain;border-radius:50%}
+
+/* Điều chỉnh thanh điều hướng và chân trang */
+.wrap{padding-bottom:48px}
+.hint#hintBox{display:none!important}
+footer{margin-top:18px;padding:13px 8px 4px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--mu)}
+footer small{font-size:10px;font-weight:500;color:var(--dim)}
+.fb-fab{bottom:42px}
+.btn-info{bottom:42px;font-family:"Be Vietnam Pro",sans-serif;font-style:normal;font-size:16px}
+.motto-ticker{height:28px}
+.motto-track{padding:6px 0}
+@media(max-width:600px){.wrap{padding-bottom:44px}.fb-fab,.btn-info{bottom:38px}footer{margin-top:14px}}
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#0c1322" id="metaTheme">
@@ -287,7 +298,7 @@ document.documentElement.setAttribute('data-theme',t);})();
   </div>
   <div class="grid" id="grid"></div>
   <p class="hint" id="hintBox"></p>
-  <footer><i class="fa-solid fa-leaf" style="color:#34d399;margin-right:6px;opacity:.7"></i>BQLRPH Xuân Lộc</footer>
+  <footer><span>Ban Quản lý rừng phòng hộ Xuân Lộc</span><small>Hệ thống quản lý lâm nghiệp trực tuyến</small></footer>
 </div>
 
 
@@ -394,7 +405,7 @@ document.documentElement.setAttribute('data-theme',t);})();
 </div>
 
 
-<button type="button" class="btn-info" id="btnGuide" title="Hướng dẫn sử dụng" onclick="openGuide()" aria-label="Hướng dẫn">i</button>
+<button type="button" class="btn-info" id="btnGuide" title="Hướng dẫn sử dụng" onclick="openGuide()" aria-label="Hướng dẫn sử dụng"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button>
 
 <div class="modal" id="modalGuide" onclick="if(event.target===this)closeModal()">
   <div class="mbox guide-box">
@@ -409,7 +420,7 @@ document.documentElement.setAttribute('data-theme',t);})();
 
     <details open><summary><i class="fa-solid fa-rocket"></i> Bắt đầu nhanh</summary>
       <ul>
-        <li>Địa chỉ: <a href="https://www.bqlrphxuanloc.site/</a> — dùng <b>Chrome</b> hoặc <b>Edge</b>, có mạng để tải dữ liệu Google Sheet.</li>
+        <li>Địa chỉ: <a href="https://www.bqlrphxuanloc.site/" target="_blank" rel="noopener">https://www.bqlrphxuanloc.site/</a> — dùng <b>Chrome</b> hoặc <b>Edge</b>, có mạng để tải dữ liệu Google Sheet.</li>
         <li><b>Không cần đăng nhập</b> vẫn dùng được nhóm <b>Tiện ích</b> (PDF, Thông báo, Pháp luật, Bộ tiện ích, Công cụ lâm nghiệp).</li>
         <li>Nhóm <b>Chuyên môn</b> cần tài khoản đã được admin duyệt và cấp quyền từng module.</li>
         <li>Thẻ có biểu tượng <i class="fa-solid fa-lock"></i> là cần đăng nhập; <i class="fa-solid fa-user-lock"></i> là đã đăng nhập nhưng <b>chưa được cấp quyền</b>.</li>
@@ -1149,9 +1160,8 @@ function render(){
   renderAuthBar();
   renderGrid();
   var s=currentUser();
-  document.getElementById('hintBox').innerHTML=s
-    ?(s.role==='admin'?'Bạn là <b>Admin</b> — duyệt tài khoản tại Khu vực quản trị.':'Quyền module: <b>'+(sanitizePerms(s.perms).map(function(p){return PERM_LABEL[p]||p;}).filter(function(x){return x!=='Công cụ PDF';}).join(', ')||'PDF')+'</b>.')
-    :'Khách chỉ dùng <b>Công cụ PDF</b>. Module nghiệp vụ cần đăng nhập sau khi admin duyệt.';
+  var hint=document.getElementById('hintBox');
+  if(hint){hint.textContent='';hint.hidden=true;}
 }
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape')closeModal();
