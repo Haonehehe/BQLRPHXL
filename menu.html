@@ -990,6 +990,52 @@ function doForgotHint(){
   });
 }
 
+/* ===== Thông báo riêng từ Admin ===== */
+var userNoticeBaseline=null,userNoticeBusy=false;
+function userNoticeAuth(markRead){
+ var p={action:'usernotifications',markRead:!!markRead},a=authPayload();
+ Object.keys(a).forEach(function(k){p[k]=a[k];});
+ return p;
+}
+function pollUserNotifications(){
+ var s=currentUser();if(!s||s.role==='admin'||!useCloud()||userNoticeBusy)return;
+ userNoticeBusy=true;
+ apiCall(userNoticeAuth(false)).then(function(r){
+  if(!r||!r.ok)return;
+  var n=Number(r.unread)||0,b=document.getElementById('userNoticeBadge');
+  if(b){b.textContent=n>99?'99+':String(n);b.style.display=n?'inline-block':'none';}
+  if(userNoticeBaseline!==null&&n>userNoticeBaseline){
+   var msg='Bạn có '+(n-userNoticeBaseline)+' thông báo mới từ Admin.';
+   if(typeof toast==='function')toast(msg);
+   if('Notification' in window&&Notification.permission==='granted'){
+    try{new Notification('Thông báo từ Admin',{body:msg,icon:'favicon-bqlrph.png'});}catch(e){}
+   }
+  }
+  userNoticeBaseline=n;
+ }).catch(function(){}).then(function(){userNoticeBusy=false;});
+}
+function openUserNotifications(){
+ var old=document.getElementById('userNoticePopup');if(old){old.remove();return;}
+ var p=document.createElement('div');p.id='userNoticePopup';
+ p.style.cssText='position:fixed;z-index:9999;right:16px;top:110px;width:min(390px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--line2);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.25);padding:14px';
+ p.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><b><i class="fa-solid fa-bell" style="color:#d97706"></i> Thông báo từ Admin</b><button type="button" onclick="document.getElementById(\'userNoticePopup\').remove()" style="font-size:20px;color:var(--tx)">×</button></div><div id="userNoticeItems" style="font-size:12.5px;color:var(--tx2)">Đang tải…</div><button type="button" onclick="requestUserBrowserNotifications()" style="width:100%;margin-top:10px;padding:9px;border:1px solid var(--line2);border-radius:10px;background:var(--field);color:var(--tx);font:600 12px inherit"><i class="fa-solid fa-desktop"></i> Bật thông báo trên trình duyệt</button>';
+ document.body.appendChild(p);
+ apiCall(userNoticeAuth(true)).then(function(r){
+  if(!r||!r.ok)throw new Error(r.error||'Không tải được thông báo');
+  var box=document.getElementById('userNoticeItems');if(!box)return;
+  var items=r.items||[];
+  box.innerHTML=items.length?items.map(function(x){
+   return '<div style="padding:11px 2px;border-bottom:1px solid var(--line)"><b>'+esc(x.title||'Thông báo')+'</b><div style="white-space:pre-wrap;line-height:1.55;margin-top:5px">'+esc(x.body||'')+'</div><div style="font-size:10.5px;color:var(--mu);margin-top:6px">'+esc(x.time||'')+'</div></div>';
+  }).join(''):'<div style="padding:18px 4px;text-align:center;color:var(--mu)">Chưa có thông báo.</div>';
+  var b=document.getElementById('userNoticeBadge');if(b){b.textContent='0';b.style.display='none';}
+  userNoticeBaseline=0;
+ }).catch(function(e){var box=document.getElementById('userNoticeItems');if(box)box.textContent=e.message||String(e);});
+}
+function requestUserBrowserNotifications(){
+ if(!('Notification' in window)){toast('Trình duyệt không hỗ trợ thông báo desktop');return;}
+ Notification.requestPermission().then(function(p){toast(p==='granted'?'Đã bật thông báo trên trình duyệt':'Chưa được cấp quyền thông báo');});
+}
+
 /* ===== Hộp thư trao đổi trực tiếp với Admin ===== */
 var userChatPoll=null;
 function userChatAuth(){var p={action:'chatlist'};var a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});return p;}
@@ -1021,7 +1067,8 @@ function refreshUserChatBadge(){
  apiCall(userChatAuth()).then(function(res){if(!res||!res.ok)return;var n=Number(res.unread)||0;badge.textContent=n>99?'99+':String(n);badge.style.display=n?'inline-block':'none';}).catch(function(){});
 }
 setTimeout(refreshUserChatBadge,1500);
-setInterval(function(){if(!document.hidden)refreshUserChatBadge();},30000);
+setInterval(function(){if(!document.hidden){refreshUserChatBadge();pollUserNotifications();}},25000);
+setTimeout(pollUserNotifications,1800);
 function sendUserChat(){
  var input=document.getElementById('userChatBody'),body=String(input?input.value:'').trim(),err=document.getElementById('userChatErr'),btn=document.getElementById('userChatSend');
  err.textContent='';if(!body){err.textContent='Nhập nội dung tin nhắn.';return;}
@@ -1130,7 +1177,7 @@ function renderAuthBar(){
   if(s){
     if(s.role==='admin') actions+='<a class="btn btn-v" href="admin.html"><i class="fa-solid fa-gauge-high"></i> Khu vực quản trị</a>';
     actions+='<button type="button" class="btn btn-o" title="Đồng bộ quyền mới từ máy chủ" onclick="doRefreshPerms()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới quyền</button>';
-    if(s.role!=='admin') actions+='<button type="button" class="btn btn-o" onclick="openUserChat()"><i class="fa-solid fa-comments"></i> Nhắn Admin <span id="userChatBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:1px 6px;font-size:10px;margin-left:4px">0</span></button>';
+    if(s.role!=='admin') actions+='<button type="button" class="btn btn-o" onclick="openUserNotifications()"><i class="fa-solid fa-bell"></i> Thông báo <span id="userNoticeBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:1px 6px;font-size:10px;margin-left:4px">0</span></button><button type="button" class="btn btn-o" onclick="openUserChat()"><i class="fa-solid fa-comments"></i> Nhắn Admin <span id="userChatBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:1px 6px;font-size:10px;margin-left:4px">0</span></button>';
      actions+='<button type="button" class="btn btn-o" onclick="openChangePass()"><i class="fa-solid fa-key"></i> Đổi mật khẩu</button>';
     actions+='<button type="button" class="btn btn-o" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>';
   }else{
