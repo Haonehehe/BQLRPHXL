@@ -610,7 +610,7 @@ function taiLai(silent){
       napBoLoc();
       veLai();
       document.getElementById('syncTxt').textContent=
-        'Tổng số nhà: '+tongSoNha(dong).toLocaleString('vi-VN')+' · '+lastSync.toLocaleTimeString('vi-VN');
+        'Tổng số nhà: '+tongSoNha(dong).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' · '+lastSync.toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
       if(!silent) toast('Đã tải dữ liệu 6 phân trường');
     })
     .catch(function(e){
@@ -694,7 +694,7 @@ function veLai(){
   veDS(list);
   vePTCards(list);
   var el=document.getElementById('printMeta');
-  if(el) el.textContent='PT: '+(ptFilter==='ALL'?'Tất cả':ptFilter)+' · '+tongSoNha(list)+' nhà · '+list.length+' dòng · '+new Date().toLocaleString('vi-VN');
+  if(el) el.textContent='PT: '+(ptFilter==='ALL'?'Tất cả':ptFilter)+' · '+tongSoNha(list)+' nhà · '+list.length+' dòng · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
 }
 
 function veKPI(list){
@@ -938,7 +938,7 @@ function xuatExcel(){
     'Phân trường': ptFilter==='ALL'?'Tất cả':ptFilter,
     'Số dòng':list.length,
     'Tổng số nhà':tongSoNha(list),
-    'Ngày xuất':new Date().toLocaleString('vi-VN')
+    'Ngày xuất':new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})
   }];
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(meta), 'Thong tin');
@@ -952,7 +952,7 @@ function xuatExcel(){
 function inBaoCao(){
   var list=locDong();
   var el=document.getElementById('printMeta');
-  if(el) el.textContent='PT: '+(ptFilter==='ALL'?'Tất cả':ptFilter)+' · '+tongSoNha(list)+' nhà · '+list.length+' dòng · In '+new Date().toLocaleString('vi-VN');
+  if(el) el.textContent='PT: '+(ptFilter==='ALL'?'Tất cả':ptFilter)+' · '+tongSoNha(list)+' nhà · '+list.length+' dòng · In '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
   doiTab('tongquan');
   setTimeout(function(){ window.print(); }, 150);
 }
