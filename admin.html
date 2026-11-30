@@ -252,6 +252,22 @@ a{color:inherit}
  .admin-chat-thread{height:300px;max-height:45vh;min-height:180px}
 }
 
+
+/* Hộp thư: không dựng lại ô nhập khi đồng bộ */
+.admin-chat-layout{grid-template-columns:minmax(210px,280px) minmax(0,1fr);gap:16px;padding:16px}
+.admin-chat-list{border-right:1px solid #e2e8f0;padding-right:14px}
+.admin-chat-list-title{display:block;margin:2px 0 10px;font-size:13px}
+.admin-chat-list-items{display:grid;gap:7px;max-height:430px;overflow:auto;padding-right:3px}
+.admin-chat-person{position:relative;display:block;width:100%;min-width:0;text-align:left;padding:10px 34px 10px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;color:#0f172a}
+.admin-chat-person.active{border-color:#0d9488;background:#f0fdfa}
+.admin-chat-person b,.admin-chat-person span,.admin-chat-person small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-chat-person b{font-size:12px}.admin-chat-person span{font-size:10px;color:#64748b;margin-top:3px}.admin-chat-person small{font-size:11px;color:#475569;margin-top:5px}
+.admin-chat-person em{position:absolute;right:9px;top:10px;font-style:normal;background:#e11d48;color:#fff;border-radius:99px;padding:2px 6px;font-size:10px}
+.admin-chat-empty{font-size:12px;color:#64748b;padding:12px}
+.admin-chat-send-row{display:flex;justify-content:flex-end}
+.admin-chat-thread{height:380px;max-height:52vh;min-height:230px;overscroll-behavior:contain}
+.admin-chat-compose textarea{min-height:76px;max-height:180px;resize:vertical}
+@media(max-width:640px){.admin-chat-layout{grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}.admin-chat-list{border-right:0;border-bottom:1px solid #e2e8f0;padding:0 0 12px}.admin-chat-list-items{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));max-height:210px}.admin-chat-thread{height:300px;max-height:45vh;min-height:190px}.admin-chat-head{align-items:flex-start}}
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#047857">
@@ -1249,49 +1265,83 @@ function openForgotRequests(){
 
 /* ===== Hộp thư trao đổi hai chiều ===== */
 var adminChatSelected='';
-var adminChatPoll=null;
+var adminChatBusy=false,adminThreadBusy=false,adminChatFingerprint='',adminThreadFingerprint='';
+function adminChatMessageHtml(ms){
+ return ms.length?ms.map(function(m){
+  var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();
+  return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:12px;background:'+(mine?'#dcfce7':'#f1f5f9')+';color:#0f172a"><div style="font-size:11px;color:#64748b;margin-bottom:4px">'+esc(mine?'Admin':m.fromName)+' · '+esc(m.time||'')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body)+'</div></div></div>';
+ }).join(''):'<p style="text-align:center;color:#64748b;padding:30px 10px">Chưa có tin nhắn.</p>';
+}
+function renderAdminChatShell(){
+ var box=document.getElementById('adminChatBox');if(!box||document.getElementById('adminChatThread'))return;
+ box.innerHTML='<div class="admin-chat-layout"><aside class="admin-chat-list"><b class="admin-chat-list-title">Người trao đổi</b><div id="adminChatConversations" class="admin-chat-list-items"><p class="admin-chat-empty">Đang tải danh sách…</p></div></aside><section class="admin-chat-main"><div class="admin-chat-head"><b id="adminChatSelectedLabel">Chọn người dùng</b><button type="button" class="btn btn-o btn-sm" onclick="loadAdminChat(false)"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div><div id="adminChatThread" class="admin-chat-thread"><p class="admin-chat-empty">Chọn một người dùng để xem nội dung trao đổi.</p></div><div class="admin-chat-compose"><textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…"></textarea><div class="admin-chat-send-row"><button type="button" class="btn btn-g" id="adminChatSendBtn" onclick="sendAdminChat()"><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></section></div>';
+}
+function renderAdminConversations(conv){
+ window._adminChatConversations=conv||[];
+ var list=document.getElementById('adminChatConversations');if(!list)return;
+ var signature=JSON.stringify(conv.map(function(x){return [x.email,x.name,x.unread,x.lastTime,x.lastBody];}));
+ if(signature===adminChatFingerprint)return;
+ adminChatFingerprint=signature;
+ var sorted=conv.slice().sort(function(x,y){return String(y.lastTime).localeCompare(String(x.lastTime));});
+ list.innerHTML=sorted.length?sorted.map(function(x){
+  var active=x.email===adminChatSelected;
+  return '<button type="button" class="admin-chat-person'+(active?' active':'')+'" onclick="selectAdminChat('+JSON.stringify(x.email)+')"><b>'+esc(x.name)+'</b><span>'+esc(x.email)+'</span><small>'+esc(x.lastBody||'')+'</small>'+(Number(x.unread)>0?'<em>'+Number(x.unread)+'</em>':'')+'</button>';
+ }).join(''):'<p class="admin-chat-empty">Chưa có tin nhắn.</p>';
+}
 function loadAdminChat(silent){
- if(!useCloud())return;
+ if(!useCloud()||adminChatBusy)return;
  var c;try{c=adminCred();}catch(e){return;}
+ adminChatBusy=true;
  apiCall(Object.assign({action:'chatlist'},c)).then(function(res){
   if(!res||!res.ok)throw new Error(res.error||'Không tải được hộp thư');
-  var conv=res.conversations||[],box=document.getElementById('adminChatBox');
-  var badge=document.getElementById('adminChatBadge');
+  var conv=res.conversations||[],badge=document.getElementById('adminChatBadge');
   var unread=conv.reduce(function(n,x){return n+(Number(x.unread)||0);},0);
   if(badge){badge.textContent=String(unread);badge.style.display=unread?'inline-flex':'none';}
-  if(!box)return;
-  if(!adminChatSelected&&conv.length)adminChatSelected=conv[0].email;
-  var html='<div class="admin-chat-layout">';
-  html+='<div class="admin-chat-list"><b style="display:block;margin-bottom:8px">Người trao đổi ('+conv.length+')</b><div class="admin-chat-list-items">';
-  if(!conv.length)html+='<p style="font-size:12px;color:#64748b">Chưa có tin nhắn.</p>';
-  conv.slice().sort(function(x,y){return String(y.lastTime).localeCompare(String(x.lastTime));}).forEach(function(x){
-   html+='<button type="button" onclick="selectAdminChat(\''+esc(x.email).replace(/'/g,"\\'")+'\')" style="display:block;width:100%;text-align:left;border:1px solid '+(x.email===adminChatSelected?'#0d9488':'#e2e8f0')+';background:'+(x.email===adminChatSelected?'#f0fdfa':'white')+';border-radius:9px;padding:9px;margin:5px 0;cursor:pointer"><b style="font-size:12px">'+esc(x.name)+'</b><div style="font-size:10px;color:#64748b">'+esc(x.email)+'</div><div style="font-size:11px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.lastBody||'')+'</div></button>';
-  });
-  html+='</div></div><div class="admin-chat-main"><div class="admin-chat-head"><b style="overflow-wrap:anywhere">'+(adminChatSelected?esc(adminChatSelected):'Chọn người dùng')+'</b><button type="button" class="btn btn-o btn-sm" onclick="loadAdminChat()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div>';
-  html+='<div id="adminChatThread" class="admin-chat-thread">Đang tải…</div>';
-  html+='<div class="admin-chat-compose"><textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…" '+(!adminChatSelected?'disabled':'')+'></textarea><div style="display:flex;justify-content:flex-end"><button type="button" class="btn btn-g" onclick="sendAdminChat()" '+(!adminChatSelected?'disabled':'')+'><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></div></div>';
-  box.innerHTML=html;
-  var chatPanel=document.getElementById('acc-chat');if(adminChatSelected&&chatPanel&&chatPanel.classList.contains('open'))loadAdminChatThread(adminChatSelected);
- }).catch(function(e){if(!silent){var box=document.getElementById('adminChatBox');if(box)box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; }});
+  renderAdminChatShell();
+  if(!adminChatSelected&&conv.length)adminChatSelected=conv.slice().sort(function(x,y){return String(y.lastTime).localeCompare(String(x.lastTime));})[0].email;
+  renderAdminConversations(conv);
+  var label=document.getElementById('adminChatSelectedLabel');if(label)label.textContent=adminChatSelected||'Chọn người dùng';
+  var send=document.getElementById('adminChatSendBtn');if(send)send.disabled=!adminChatSelected;
+  var panel=document.getElementById('acc-chat');
+  if(adminChatSelected&&panel&&panel.classList.contains('open'))loadAdminChatThread(adminChatSelected);
+ }).catch(function(e){if(!silent){var box=document.getElementById('adminChatBox');if(box&&!document.getElementById('adminChatThread'))box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>';else toast(e.message||e);}}).then(function(){adminChatBusy=false;});
 }
 function loadAdminChatThread(email){
- var box=document.getElementById('adminChatThread');if(!box||!email)return;
+ var box=document.getElementById('adminChatThread');if(!box||!email||adminThreadBusy)return;
  var c;try{c=adminCred();}catch(e){return;}
+ adminThreadBusy=true;
+ var old=box.scrollTop,near=box.scrollHeight-box.clientHeight-old<70;
  apiCall(Object.assign({action:'chatlist',targetEmail:email},c)).then(function(res){
   if(!res||!res.ok)throw new Error(res.error||'Không tải được hội thoại');
-  var ms=res.messages||[];
-  box.innerHTML=ms.length?ms.map(function(m){var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:12px;background:'+(mine?'#dcfce7':'#f1f5f9')+';color:#0f172a"><div style="font-size:11px;color:#64748b;margin-bottom:4px">'+esc(mine?'Admin':m.fromName)+' · '+esc(m.time||'')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body)+'</div></div></div>';}).join(''):'<p style="text-align:center;color:#64748b;padding:30px 10px">Chưa có tin nhắn.</p>';
-  box.scrollTop=box.scrollHeight;
- }).catch(function(e){box.textContent=e.message||String(e);});
+  if(email!==adminChatSelected)return;
+  var ms=res.messages||[],signature=JSON.stringify(ms.map(function(m){return [m.id,m.read,m.body];}));
+  if(signature!==adminThreadFingerprint){
+   adminThreadFingerprint=signature;box.innerHTML=adminChatMessageHtml(ms);
+   if(near)box.scrollTop=box.scrollHeight;else box.scrollTop=old;
+  }
+ }).catch(function(e){box.textContent=e.message||String(e);}).then(function(){adminThreadBusy=false;if(adminChatSelected!==email)loadAdminChatThread(adminChatSelected);});
 }
-function selectAdminChat(email){adminChatSelected=email;loadAdminChat();}
+function selectAdminChat(email){
+ if(email===adminChatSelected)return;
+ adminChatSelected=email;adminThreadFingerprint='';adminChatFingerprint='';
+ var label=document.getElementById('adminChatSelectedLabel');if(label)label.textContent=email;
+ renderAdminConversations(window._adminChatConversations||[]);
+ loadAdminChatThread(email);
+}
 function sendAdminChat(){
- var body=String((document.getElementById('adminChatBody')||{}).value||'').trim();if(!body||!adminChatSelected){toast('Nhập nội dung phản hồi');return;}
+ var input=document.getElementById('adminChatBody'),body=String(input?input.value:'').trim();
+ if(!body||!adminChatSelected){toast('Nhập nội dung phản hồi');return;}
  var c;try{c=adminCred();}catch(e){toast(e.message||e);return;}
- apiCall(Object.assign({action:'chatsend',targetEmail:adminChatSelected,body:body},c)).then(function(res){if(!res||!res.ok)throw new Error(res.error||'Gửi thất bại');document.getElementById('adminChatBody').value='';loadAdminChat();}).catch(function(e){toast(e.message||e);});
+ var btn=document.getElementById('adminChatSendBtn');if(btn)btn.disabled=true;
+ apiCall(Object.assign({action:'chatsend',targetEmail:adminChatSelected,body:body},c)).then(function(res){
+  if(!res||!res.ok)throw new Error(res.error||'Gửi thất bại');
+  if(input)input.value='';adminThreadFingerprint='';loadAdminChatThread(adminChatSelected);loadAdminChat(true);
+ }).catch(function(e){toast(e.message||e);}).then(function(){if(btn)btn.disabled=false;});
 }
 function openAdminChat(){
- var p=document.getElementById('acc-chat');if(!p)return;p.classList.add('open');loadAdminChat();p.scrollIntoView({behavior:'smooth',block:'start'});
+ var p=document.getElementById('acc-chat');if(!p)return;
+ p.classList.add('open');renderAdminChatShell();loadAdminChat(false);
+ p.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 /* ===== Nhật ký hoạt động ===== */
@@ -1330,7 +1380,7 @@ function loadActivityLog(){
   }).catch(function(e){ toast(e.message||e); if(box) box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; });
 }
 
-setInterval(function(){ try{loadForgotRequests();loadAdminChat(true);}catch(e){} },8000);
+setInterval(function(){ if(document.hidden)return;try{loadForgotRequests();loadAdminChat(true);}catch(e){} },25000);
 loadUsers();
 loadAdminChat();
 function openActivityLog(){
