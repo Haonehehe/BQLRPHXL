@@ -766,12 +766,14 @@ function registerUser(name, email, pass) {
   name = String(name || '').trim();
   email = String(email || '').trim().toLowerCase();
   pass = String(pass || '');
-  if (!name || name.length < 2) throw new Error('Nhập họ tên hợp lệ');
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Email không hợp lệ');
-  if (pass.length < 6) throw new Error('Mật khẩu tối thiểu 6 ký tự');
-  if (!useCloud()) throw new Error('Đăng ký cần kết nối máy chủ. Vui lòng kiểm tra cấu hình Apps Script.');
-  return apiCall({ action: 'register', name: name, email: email, pass: pass }).then(function (res) {
-    if (!res || !res.ok) throw new Error(res.error || 'Không gửi được yêu cầu đăng ký');
+  return Promise.resolve().then(function () {
+    if (!name || name.length < 2) throw new Error('Nhập họ tên hợp lệ (tối thiểu 2 ký tự).');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Email không hợp lệ. Vui lòng kiểm tra lại địa chỉ email.');
+    if (pass.length < 6) throw new Error('Mật khẩu tối thiểu 6 ký tự.');
+    if (!useCloud()) throw new Error('Chưa kết nối máy chủ. Vui lòng báo Admin kiểm tra cấu hình.');
+    return apiCall({ action: 'register', name: name, email: email, pass: pass });
+  }).then(function (res) {
+    if (!res || !res.ok) throw new Error((res && res.error) || 'Không gửi được yêu cầu đăng ký. Vui lòng thử lại.');
     return true;
   });
 }
@@ -988,10 +990,22 @@ function doLogin(){var err=document.getElementById('loginErr'),btn=document.getE
 function doRegister(){
  var err=document.getElementById('regErr'),btn=document.getElementById('btnReg');
  err.style.color='var(--bad)';err.textContent='';btn.disabled=true;
+ btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi đăng ký…';
  registerUser(document.getElementById('regName').value,document.getElementById('regEmail').value,document.getElementById('regPass').value)
- .then(function(){err.style.color='var(--good)';err.textContent='Đã gửi yêu cầu đăng ký. Vui lòng chờ Admin duyệt. Sau khi được duyệt, bạn sẽ xác minh email ở lần đăng nhập đầu tiên.';setTimeout(function(){closeModal();openLogin();},2600);})
- .catch(function(e){err.textContent=e.message||String(e);})
- .then(function(){btn.disabled=false;});
+ .then(function(){
+   err.style.color='var(--good)';
+   err.textContent='Đã gửi yêu cầu đăng ký thành công. Vui lòng chờ Admin duyệt; sau khi được duyệt, bạn đăng nhập và chủ động nhấn “Nhận mã xác minh” để xác minh email.';
+   btn.innerHTML='<i class="fa-solid fa-check"></i> Đã gửi đăng ký';
+   setTimeout(function(){closeModal();openLogin();},3000);
+ })
+ .catch(function(e){
+   err.style.color='var(--bad)';
+   err.textContent=(e&&e.message)||String(e)||'Có lỗi khi đăng ký. Vui lòng thử lại.';
+ })
+ .then(function(){
+   btn.disabled=false;
+   if(btn.textContent.indexOf('Đã gửi đăng ký')<0)btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Gửi đăng ký';
+ });
 }
 function doLogout(){logoutUser();render();}
 function doForgotHint(){
