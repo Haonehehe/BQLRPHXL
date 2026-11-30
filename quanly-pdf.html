@@ -1129,7 +1129,7 @@ function taiOcrWord(){
   var t=document.getElementById('ocrText').value;
   if(!t){toast('Chưa có kết quả');return;}
   var title=fileOcr?baseName(fileOcr.name):'OCR';
-  var body='<h1>Kết quả OCR — '+esc(title)+'</h1><p><i>BQLRPH Xuân Lộc · '+new Date().toLocaleString('vi-VN')+'</i></p><hr><pre>'+esc(t)+'</pre>';
+  var body='<h1>Kết quả OCR — '+esc(title)+'</h1><p><i>BQLRPH Xuân Lộc · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</i></p><hr><pre>'+esc(t)+'</pre>';
   downloadWord(body,(fileOcr?baseName(fileOcr.name):'ocr')+'-OCR.doc');
   toast('Đã xuất Word (.doc)');
 }
