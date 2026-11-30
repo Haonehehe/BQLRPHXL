@@ -1304,6 +1304,7 @@ function loadActivityLog(){
 
 setInterval(function(){ try{loadForgotRequests();loadAdminChat(true);}catch(e){} },8000);
 loadUsers();
+loadAdminChat();
 function openActivityLog(){
   var p=document.getElementById('acc-log');
   if(!p){ toast('Đang tải trang, thử lại sau giây lát'); return; }
