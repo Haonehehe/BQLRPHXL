@@ -666,6 +666,31 @@ function ensureChatSheet_() {
   return sh;
 }
 
+/* Dọn các tin nhắn đã lưu quá 2 giờ, không xóa hội thoại mới. */
+function cleanupChatMessagesEvery2Hours() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = ensureChatSheet_(), last = sh.getLastRow();
+    if (last < 2) return;
+    var cutoff = Date.now() - 2 * 60 * 60 * 1000;
+    var times = sh.getRange(2, 2, last - 1, 1).getValues();
+    for (var i = times.length - 1; i >= 0; i--) {
+      var value = times[i][0];
+      var stamp = value instanceof Date ? value.getTime() : Date.parse(String(value || ''));
+      if (stamp && stamp < cutoff) sh.deleteRow(i + 2);
+    }
+  } finally { lock.releaseLock(); }
+}
+// Chạy hàm này một lần trong Apps Script để cài lịch tự dọn 2 giờ/lần.
+function setupChatCleanupTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  var exists = triggers.some(function(t) { return t.getHandlerFunction() === 'cleanupChatMessagesEvery2Hours'; });
+  if (!exists) ScriptApp.newTrigger('cleanupChatMessagesEvery2Hours').timeBased().everyHours(2).create();
+  cleanupChatMessagesEvery2Hours();
+  return 'Đã thiết lập tự dọn tin nhắn cũ hơn 2 giờ.';
+}
+
 function chatSend_(data) {
   var sender, targetEmail, target, isAdmin = false;
   if (String(data.token || data.sessionToken || '')) {
