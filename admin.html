@@ -1266,7 +1266,8 @@ function sendAdminChat(){
 function openAdminChat(){
  var p=document.getElementById('acc-chat');if(!p)return;p.classList.add('open');loadAdminChat();p.scrollIntoView({behavior:'smooth',block:'start'});
 }
-\n/* ===== Nhật ký hoạt động ===== */
+
+/* ===== Nhật ký hoạt động ===== */
 function loadActivityLog(){
   if(!useCloud()){ toast('Nhật ký chỉ hoạt động khi kết nối Apps Script'); return; }
   var c;
