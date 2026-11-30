@@ -457,21 +457,35 @@ document.documentElement.setAttribute('data-theme',t);})();
       </ul>
     </details>
 
-    <details><summary><i class="fa-solid fa-user-plus"></i> Đăng ký · Đăng nhập · Mật khẩu</summary>
+    <details><summary><i class="fa-solid fa-user-plus"></i> Đăng ký · Đăng nhập · Xác minh email · Mật khẩu</summary>
       <ol>
-        <li>Bấm <b>Đăng ký</b> → nhập Họ tên, Email, Mật khẩu (từ 6 ký tự) → <b>Gửi đăng ký</b>.</li>
-        <li>Chờ admin duyệt. Chưa vào được ngay sau khi đăng ký là bình thường.</li>
-        <li>Khi đã duyệt: <b>Đăng nhập</b> bằng đúng email + mật khẩu. Thấy lời chào «Xin chào, [Họ tên]» là thành công.</li>
+        <li>Bấm <b>Đăng ký</b> → nhập Họ tên, Email và Mật khẩu (tối thiểu 6 ký tự) → bấm <b>Gửi đăng ký</b>. Khi đăng ký, hệ thống <b>không tự động gửi mã OTP</b>.</li>
+        <li>Chờ Admin duyệt tài khoản và cấp quyền module. Sau khi được duyệt, đăng nhập bằng đúng email và mật khẩu đã đăng ký.</li>
+        <li><b>Xác minh email lần đầu:</b> khi đăng nhập, hệ thống hiển thị cửa sổ xác minh. Kiểm tra email tài khoản, sau đó chủ động bấm <b>Nhận mã xác minh</b> để yêu cầu gửi mã OTP 6 chữ số vào hộp thư (kiểm tra cả thư rác/spam).</li>
+        <li>Nhập mã OTP nhận được và bấm <b>Xác minh email</b>. Xác minh thành công thì các module chuyên môn đã được Admin cấp quyền sẽ sử dụng được.</li>
       </ol>
+      <div class="support" style="margin:8px 0">
+        <b>Lưu ý về xác minh email:</b>
+        <ul>
+          <li>OTP <b>chỉ được gửi khi người dùng nhấn “Nhận mã xác minh”</b>; hệ thống không tự gửi mã khi đăng ký hoặc chỉ mở cửa sổ xác minh.</li>
+          <li>Nếu chưa tiện xác minh, bấm <b>“Xác minh sau”</b>. Người dùng vẫn tiếp tục sử dụng các tiện ích được phép; các module chuyên môn sẽ tạm khóa cho đến khi xác minh thành công.</li>
+          <li>Mỗi tài khoản chỉ cần xác minh email <b>một lần</b>. Trạng thái xác minh được lưu trên hệ thống và áp dụng khi đăng nhập trên thiết bị khác.</li>
+          <li>Nếu chưa nhận được mã, kiểm tra địa chỉ email và thư mục Spam/Thư rác. Khi gửi lại mã, vui lòng chờ hết thời gian giới hạn hiển thị (tối thiểu 60 giây giữa các lần gửi).</li>
+        </ul>
+      </div>
       <table>
         <tr><th>Nút</th><th>Tác dụng</th></tr>
-        <tr><td>Làm mới quyền</td><td>Lấy quyền mới nhất từ máy chủ khi admin vừa cấp thêm</td></tr>
+        <tr><td>Nhận mã xác minh</td><td>Chủ động yêu cầu hệ thống gửi OTP đến email tài khoản</td></tr>
+        <tr><td>Xác minh email</td><td>Kiểm tra OTP và xác nhận email để mở module chuyên môn theo quyền được cấp</td></tr>
+        <tr><td>Xác minh sau</td><td>Đóng cửa sổ xác minh và tiếp tục dùng các tiện ích; có thể xác minh khi mở module chuyên môn</td></tr>
+        <tr><td>Làm mới quyền</td><td>Lấy quyền mới nhất từ máy chủ khi Admin vừa cấp thêm</td></tr>
         <tr><td>Đổi MK</td><td>Đổi mật khẩu (nhập mật khẩu hiện tại + mật khẩu mới)</td></tr>
-        <tr><td><i class="fa-solid fa-gear"></i> Cấu hình</td><td>Địa chỉ đồng bộ — thường không cần đụng</td></tr>
+        <tr><td><i class="fa-solid fa-gear"></i> Cấu hình</td><td>Địa chỉ đồng bộ — thường không cần thay đổi</td></tr>
         <tr><td><i class="fa-solid fa-circle-half-stroke"></i> Sáng / tối</td><td>Đổi giao diện, được ghi nhớ cho các trang</td></tr>
         <tr><td>Thoát</td><td>Đăng xuất</td></tr>
       </table>
-      <p><b>Quên mật khẩu:</b> ở form đăng nhập bấm «Quên mật khẩu?» → liên hệ admin để đặt lại.</p>
+      <p><b>Quên mật khẩu:</b> ở form đăng nhập bấm «Quên mật khẩu?» → gửi yêu cầu để Admin kiểm tra và hỗ trợ đặt lại.</p>
+      <p><b>Thời điểm áp dụng:</b> từ ngày 30/11/2026.</p>
     </details>
 
     <details><summary><i class="fa-solid fa-bars"></i> Thanh tài khoản &amp; tìm nhanh</summary>
