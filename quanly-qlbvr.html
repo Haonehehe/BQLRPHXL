@@ -1586,7 +1586,7 @@ let detailedCases = [
                 </div>
                 <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-card">
                     <p class="text-[10px] text-slate-500 uppercase font-medium">Gỗ lớn thiệt hại</p>
-                    <p class="text-xl font-bold text-indigo-600">${Number(totalCay).toLocaleString("vi-VN")} cây</p>
+                    <p class="text-xl font-bold text-indigo-600">${Number(totalCay).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})} cây</p>
                     <p class="text-[10px] text-slate-400">${Number(totalM3).toLocaleString("vi-VN", {maximumFractionDigits:2})} m³</p>
                 </div>`;
 
@@ -1728,7 +1728,7 @@ let detailedCases = [
                 totalCay += m.cayGoLon || 0;
                 totalM3 += m.khoiLuongM3 || 0;
             });
-            const today = new Date().toLocaleDateString("vi-VN");
+            const today = new Date().toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
             const rows = cases.map((c, i) => {
                 const a = getAlertForCase(c);
                 const m = getReportMetrics(c);
@@ -1779,7 +1779,7 @@ a{color:#0563c1;text-decoration:none} .footer{text-align:center;color:#94a3b8;fo
 <div class="kpis">
   <div class="kpi"><div class="l">Tổng hồ sơ</div><div class="v">${cases.length}</div></div>
   <div class="kpi"><div class="l">Cần xử lý</div><div class="v" style="color:#e11d48">${need.length}</div></div>
-  <div class="kpi"><div class="l">Cây gỗ lớn</div><div class="v" style="color:#0284c7">${totalCay.toLocaleString("vi-VN")}</div></div>
+  <div class="kpi"><div class="l">Cây gỗ lớn</div><div class="v" style="color:#0284c7">${totalCay.toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</div></div>
   <div class="kpi"><div class="l">Khối lượng m³</div><div class="v" style="color:#4f46e5">${totalM3.toLocaleString("vi-VN",{maximumFractionDigits:2})}</div></div>
 </div>
 <div class="card"><h2>Danh sách cần ưu tiên xử lý</h2>
@@ -1912,7 +1912,7 @@ a{color:#0563c1;text-decoration:none} .footer{text-align:center;color:#94a3b8;fo
             opts = opts || {};
             const m = getReportMetrics(c);
             const meta = NHOM_MAP[c.nhomId] || NHOM_MAP[1];
-            const today = opts.today || new Date().toLocaleDateString('vi-VN');
+            const today = opts.today || new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
             const ak = typeof actorKind === 'function' ? actorKind(c) : '';
             const akLb = typeof actorKindLabel === 'function' ? actorKindLabel(ak) : '';
             const esc = (v) => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -2046,7 +2046,7 @@ table.grid .r{text-align:right}
             if (typeof index !== 'number') index = window._caseDetailIndex;
             const c = detailedCases[index];
             if (!c) { showToast('Không có hồ sơ để in', 'error'); return; }
-            const today = new Date().toLocaleDateString('vi-VN');
+            const today = new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
             const body = buildCasePhieuHtml(c, { today: today, pageBreak: false });
             const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>HS ${String(c.hoTen||'').replace(/</g,'')}</title>
 <style>${casePhieuStyles()}</style></head><body>
@@ -2065,7 +2065,7 @@ ${body}
             const cases = (typeof getFilteredCases === 'function') ? getFilteredCases() : (detailedCases || []);
             if (!cases.length) { showToast('Không có hồ sơ trong kỳ lọc', 'error'); return; }
             if (cases.length > 80 && !confirm('Có ' + cases.length + ' phiếu. Tiếp tục xuất tất cả?')) return;
-            const today = new Date().toLocaleDateString('vi-VN');
+            const today = new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
             const parts = cases.map((c, i) => buildCasePhieuHtml(c, { today: today, pageBreak: i < cases.length - 1 }));
             const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Tất cả phiếu HS (${cases.length})</title>
 <style>${casePhieuStyles()}</style></head><body>
@@ -2104,7 +2104,7 @@ ${parts.join('\n')}
             if (!el) return;
             const q = (input?.value || '').toLowerCase().trim();
             if (!q) {
-                if (meta) meta.textContent = `Đang có ${detailedCases.length.toLocaleString('vi-VN')} hồ sơ. Nhập từ khóa để tra cứu nhanh.`;
+                if (meta) meta.textContent = `Đang có ${detailedCases.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} hồ sơ. Nhập từ khóa để tra cứu nhanh.`;
                 el.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs"><i class="fa-solid fa-magnifying-glass text-2xl mb-2 opacity-40"></i><div>Nhập tên hộ, đối tượng, tiểu khu, xã, hành vi hoặc số hồ sơ.</div></div>';
                 return;
             }
@@ -2171,8 +2171,8 @@ ${parts.join('\n')}
             const hotMap={}; c.forEach(x=>{const k=x.tieuKhu||'Chưa xác định'; hotMap[k]=(hotMap[k]||0)+1;});
             const hot=Object.entries(hotMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
             el.innerHTML=`<div class="max-w-7xl mx-auto">
-                <div class="flex items-center justify-between mb-6 gap-4"><div><div class="text-xs uppercase tracking-widest text-emerald-600 font-bold">BQL RPH Xuân Lộc</div><h1 class="text-2xl md:text-4xl font-bold text-slate-800 mt-1">Tình hình quản lý, xử lý vi phạm</h1><p class="text-sm text-slate-500 mt-1">Cập nhật ${lastSyncTime?lastSyncTime.toLocaleString('vi-VN'):new Date().toLocaleString('vi-VN')}</p></div><button class="pm-close px-4 py-2 bg-slate-800 text-white rounded-lg text-xs" onclick="closePresentationMode()"><i class="fa-solid fa-xmark mr-1"></i> Đóng</button></div>
-                <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">${[['Tổng hồ sơ',c.length],['Cần xử lý',need.length],['VP mới',counts[1]],['Đang mời',counts[2]],['Khắc phục',counts[3]],['Chấm dứt',counts[5]]].map((x,i)=>`<div class="upgrade-card p-4"><div class="text-[10px] text-slate-500 uppercase">${x[0]}</div><div class="text-3xl font-bold ${i===1?'text-rose-600':'text-slate-800'} mt-1">${x[1].toLocaleString('vi-VN')}</div></div>`).join('')}</div>
+                <div class="flex items-center justify-between mb-6 gap-4"><div><div class="text-xs uppercase tracking-widest text-emerald-600 font-bold">BQL RPH Xuân Lộc</div><h1 class="text-2xl md:text-4xl font-bold text-slate-800 mt-1">Tình hình quản lý, xử lý vi phạm</h1><p class="text-sm text-slate-500 mt-1">Cập nhật ${lastSyncTime?lastSyncTime.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p></div><button class="pm-close px-4 py-2 bg-slate-800 text-white rounded-lg text-xs" onclick="closePresentationMode()"><i class="fa-solid fa-xmark mr-1"></i> Đóng</button></div>
+                <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">${[['Tổng hồ sơ',c.length],['Cần xử lý',need.length],['VP mới',counts[1]],['Đang mời',counts[2]],['Khắc phục',counts[3]],['Chấm dứt',counts[5]]].map((x,i)=>`<div class="upgrade-card p-4"><div class="text-[10px] text-slate-500 uppercase">${x[0]}</div><div class="text-3xl font-bold ${i===1?'text-rose-600':'text-slate-800'} mt-1">${x[1].toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</div></div>`).join('')}</div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                   <div class="upgrade-card p-4 lg:col-span-2"><h2 class="font-bold text-sm mb-3">Trọng điểm cần theo dõi</h2>${need.slice(0,12).map((x,i)=>`<div class="flex justify-between gap-3 border-b py-2 text-xs"><span><b>${i+1}. ${escapeHtml(x.hoTen)}</b><br><span class="text-slate-500">TK ${escapeHtml(x.tieuKhu||'—')} · ${escapeHtml(x.phanTruong||'—')} · ${escapeHtml(x.xa||'—')}</span></span>${alertBadgeHtml(x)}</div>`).join('')||'<p class="text-slate-400">Không có hồ sơ cần ưu tiên.</p>'}</div>
                   <div class="upgrade-card p-4"><h2 class="font-bold text-sm mb-3">Điểm nóng tiểu khu</h2>${hot.map(([tk,n],i)=>`<div class="mb-3"><div class="flex justify-between text-xs mb-1"><span>TK ${escapeHtml(tk)}</span><b>${n}</b></div><div class="progress-line"><span style="width:${hot[0]?.[1]?n/hot[0][1]*100:0}%;background:#ef4444"></span></div></div>`).join('')||'<p class="text-slate-400">Chưa có dữ liệu.</p>'}</div>
@@ -2210,7 +2210,7 @@ ${parts.join('\n')}
         }
         function exportActionReport(){
             const arr=getActionNeededCases(detailedCases); const rows=arr.map((c,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(c.hoTen)}</td><td>${escapeHtml(c.tieuKhu||'—')}</td><td>${escapeHtml(c.phanTruong||'—')}</td><td>${escapeHtml(getAlertForCase(c)?.label||'')}</td><td>${escapeHtml((c.tinhTrang||'').replace(/\n/g,' ').slice(0,220))}</td></tr>`).join('');
-            const w=window.open('','_blank'); if(!w)return; w.document.write(`<html><head><meta charset="utf-8"><title>Danh sách cần xử lý</title><style>body{font-family:Arial;padding:24px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccc;padding:6px}h1{text-align:center;font-size:18px}</style></head><body><h1>DANH SÁCH HỒ SƠ CẦN XỬ LÝ</h1><p>Ngày xuất: ${new Date().toLocaleDateString('vi-VN')} · Tổng: ${arr.length} hồ sơ</p><table><thead><tr><th>STT</th><th>Hồ sơ</th><th>Tiểu khu</th><th>Phân trường</th><th>Cảnh báo</th><th>Tình trạng</th></tr></thead><tbody>${rows}</tbody></table><script>setTimeout(()=>window.print(),400)<\/script></body></html>`);w.document.close();
+            const w=window.open('','_blank'); if(!w)return; w.document.write(`<html><head><meta charset="utf-8"><title>Danh sách cần xử lý</title><style>body{font-family:Arial;padding:24px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccc;padding:6px}h1{text-align:center;font-size:18px}</style></head><body><h1>DANH SÁCH HỒ SƠ CẦN XỬ LÝ</h1><p>Ngày xuất: ${new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} · Tổng: ${arr.length} hồ sơ</p><table><thead><tr><th>STT</th><th>Hồ sơ</th><th>Tiểu khu</th><th>Phân trường</th><th>Cảnh báo</th><th>Tình trạng</th></tr></thead><tbody>${rows}</tbody></table><script>setTimeout(()=>window.print(),400)<\/script></body></html>`);w.document.close();
         }
         function openPresentationMode(){
             const el=document.getElementById('presentationMode'); if(!el)return; el.classList.remove('hidden'); renderPresentation();
@@ -2218,7 +2218,7 @@ ${parts.join('\n')}
         function closePresentationMode(){document.getElementById('presentationMode')?.classList.add('hidden');}
         function renderPresentation(){
             const c=detailedCases, counts={1:0,2:0,3:0,4:0,5:0}; c.forEach(x=>counts[x.nhomId]=(counts[x.nhomId]||0)+1); const need=getActionNeededCases(c);
-            document.getElementById('pmContent').innerHTML=`<div class="max-w-7xl mx-auto"><div class="flex items-center justify-between mb-6"><div><div class="text-xs uppercase tracking-widest text-emerald-600 font-bold">BQL RPH Xuân Lộc</div><h1 class="text-2xl md:text-4xl font-bold text-slate-800 mt-1">Tình hình quản lý, xử lý vi phạm</h1><p class="text-sm text-slate-500 mt-1">Cập nhật ${lastSyncTime?lastSyncTime.toLocaleString('vi-VN'):new Date().toLocaleString('vi-VN')}</p></div><button class="pm-close px-3 py-2 bg-slate-800 text-white rounded-lg text-xs" onclick="closePresentationMode()">Đóng</button></div><div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">${[['Tổng hồ sơ',c.length],['Cần xử lý',need.length],['VP mới',counts[1]],['Đang mời',counts[2]],['Khắc phục',counts[3]],['Chấm dứt',counts[5]]].map((x,i)=>`<div class="upgrade-card p-4"><div class="text-[10px] text-slate-500 uppercase">${x[0]}</div><div class="text-3xl font-bold ${i===1?'text-rose-600':'text-slate-800'} mt-1">${x[1]}</div></div>`).join('')}</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="upgrade-card p-4"><h2 class="font-bold text-sm mb-3">Trọng điểm cần theo dõi</h2>${need.slice(0,12).map((x,i)=>`<div class="flex justify-between gap-3 border-b py-2 text-xs"><span><b>${i+1}. ${escapeHtml(x.hoTen)}</b><br><span class="text-slate-500">TK ${escapeHtml(x.tieuKhu||'—')} · ${escapeHtml(x.phanTruong||'—')}</span></span>${alertBadgeHtml(x)}</div>`).join('')||'<p class="text-slate-400">Không có.</p>'}</div><div class="upgrade-card p-4"><h2 class="font-bold text-sm mb-3">Phân bố nhóm xử lý</h2>${[1,2,3,4,5].map(id=>`<div class="mb-3"><div class="flex justify-between text-xs mb-1"><span>${escapeHtml(NHOM_MAP[id].short)}</span><b>${counts[id]}</b></div><div class="progress-line"><span style="width:${c.length?counts[id]/c.length*100:0}%;background:${['#8b5cf6','#0ea5e9','#10b981','#f59e0b','#f43f5e'][id-1]}"></span></div></div>`).join('')}</div></div></div>`;
+            document.getElementById('pmContent').innerHTML=`<div class="max-w-7xl mx-auto"><div class="flex items-center justify-between mb-6"><div><div class="text-xs uppercase tracking-widest text-emerald-600 font-bold">BQL RPH Xuân Lộc</div><h1 class="text-2xl md:text-4xl font-bold text-slate-800 mt-1">Tình hình quản lý, xử lý vi phạm</h1><p class="text-sm text-slate-500 mt-1">Cập nhật ${lastSyncTime?lastSyncTime.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p></div><button class="pm-close px-3 py-2 bg-slate-800 text-white rounded-lg text-xs" onclick="closePresentationMode()">Đóng</button></div><div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">${[['Tổng hồ sơ',c.length],['Cần xử lý',need.length],['VP mới',counts[1]],['Đang mời',counts[2]],['Khắc phục',counts[3]],['Chấm dứt',counts[5]]].map((x,i)=>`<div class="upgrade-card p-4"><div class="text-[10px] text-slate-500 uppercase">${x[0]}</div><div class="text-3xl font-bold ${i===1?'text-rose-600':'text-slate-800'} mt-1">${x[1]}</div></div>`).join('')}</div><div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="upgrade-card p-4"><h2 class="font-bold text-sm mb-3">Trọng điểm cần theo dõi</h2>${need.slice(0,12).map((x,i)=>`<div class="flex justify-between gap-3 border-b py-2 text-xs"><span><b>${i+1}. ${escapeHtml(x.hoTen)}</b><br><span class="text-slate-500">TK ${escapeHtml(x.tieuKhu||'—')} · ${escapeHtml(x.phanTruong||'—')}</span></span>${alertBadgeHtml(x)}</div>`).join('')||'<p class="text-slate-400">Không có.</p>'}</div><div class="upgrade-card p-4"><h2 class="font-bold text-sm mb-3">Phân bố nhóm xử lý</h2>${[1,2,3,4,5].map(id=>`<div class="mb-3"><div class="flex justify-between text-xs mb-1"><span>${escapeHtml(NHOM_MAP[id].short)}</span><b>${counts[id]}</b></div><div class="progress-line"><span style="width:${c.length?counts[id]/c.length*100:0}%;background:${['#8b5cf6','#0ea5e9','#10b981','#f59e0b','#f43f5e'][id-1]}"></span></div></div>`).join('')}</div></div></div>`;
         }
 
         function switchMainView(mode) {
@@ -4749,8 +4749,8 @@ function getFilteredCases() {
                             <td class="py-2 px-3 text-right">${prev.n}</td><td class="py-2 px-3 text-right font-bold">${cur.n}</td>
                             <td class="py-2 px-3 text-right">${delta(cur.n, prev.n)}</td></tr>
                         <tr class="border-t border-slate-100"><td class="py-2 px-3 font-medium">Cây gỗ lớn</td>
-                            <td class="py-2 px-3 text-right">${prev.cay.toLocaleString('vi-VN')}</td>
-                            <td class="py-2 px-3 text-right font-bold">${cur.cay.toLocaleString('vi-VN')}</td>
+                            <td class="py-2 px-3 text-right">${prev.cay.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
+                            <td class="py-2 px-3 text-right font-bold">${cur.cay.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
                             <td class="py-2 px-3 text-right">${delta(cur.cay, prev.cay)}</td></tr>
                         <tr class="border-t border-slate-100"><td class="py-2 px-3 font-medium">Khối lượng (m³)</td>
                             <td class="py-2 px-3 text-right">${prev.m3.toLocaleString('vi-VN', {maximumFractionDigits:2})}</td>
@@ -5742,7 +5742,7 @@ ${detailBlocks.details}
 
 
 
-<div class="footer">Ban Quản lý rừng phòng hộ Xuân Lộc · Báo cáo thống kê theo kỳ lọc · In ngày ${new Date().toLocaleDateString('vi-VN')}</div>
+<div class="footer">Ban Quản lý rừng phòng hộ Xuân Lộc · Báo cáo thống kê theo kỳ lọc · In ngày ${new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</div>
 <script>setTimeout(function(){ try{ window.print(); }catch(e){} }, 500);<\/script>
 </body></html>`;
 
