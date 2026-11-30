@@ -696,7 +696,7 @@ function shell(inner){
     '<div><h1>Quản trị hệ thống</h1><p>BQLRPH Xuân Lộc · '+esc(mode)+'</p></div></div>'+
     '<div class="top-actions">'+
     '<a class="btn btn-o" href="menu.html"><i class="fa-solid fa-house"></i> Menu</a>'+
-    '<button type="button" class="btn btn-o" onclick="openForgotRequests()"><i class="fa-solid fa-key"></i> Quên mật khẩu <span id="forgotReqBadge" class="tag pending" style="margin-left:4px">…</span></button>'+
+    '<button type="button" class="btn btn-o" onclick="openForgotRequests()"><i class="fa-solid fa-key"></i> Quên mật khẩu <span id="forgotReqBadge" class="tag pending" style="margin-left:4px">…</span></button><button type="button" class="btn btn-o" onclick="openAdminChat()"><i class="fa-solid fa-comments"></i> Tin nhắn <span id="adminChatBadge" class="tag pending" style="margin-left:4px;display:none">0</span></button>'+
     '<button type="button" class="btn btn-o" onclick="openActivityLog()"><i class="fa-solid fa-clock-rotate-left"></i> Nhật ký</button>'+
     '<button type="button" class="btn btn-o" onclick="loadUsers()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button>'+
     '<button type="button" class="btn btn-dark" onclick="logoutUser();location.href=\'menu.html\'"><i class="fa-solid fa-right-from-bracket"></i> Thoát</button>'+
@@ -1121,6 +1121,9 @@ function loadUsers(){
     html+='<div class="panel" id="acc-sheets">';
     html+='<button type="button" class="panel-h" onclick="toggleAcc(\'acc-sheets\')"><span class="panel-left"><i class="fa-solid fa-link c-violet"></i> Nguồn Google Sheet</span><i class="fa-solid fa-chevron-down chev"></i></button>';
     html+='<div class="panel-b">'+sheetSourcesCardInner()+'</div></div>';
+    html+='<div class="panel" id="acc-chat">';
+    html+='<button type="button" class="panel-h" onclick="openAdminChat()"><span class="panel-left"><i class="fa-solid fa-comments c-sky"></i> Tin nhắn người dùng</span><i class="fa-solid fa-chevron-down chev"></i></button>';
+    html+='<div class="panel-b"><div id="adminChatBox"><p style="padding:12px;color:#64748b;font-size:13px">Đang tải hộp thư…</p></div></div></div>';
     html+='<div class="panel" id="acc-forgot">';
     html+='<button type="button" class="panel-h" onclick="openForgotRequests()"><span class="panel-left"><i class="fa-solid fa-key c-amber"></i> Yêu cầu quên mật khẩu</span><i class="fa-solid fa-chevron-down chev"></i></button>';
     html+='<div class="panel-b"><div id="forgotRequestsBox"><p style="padding:12px;color:#64748b;font-size:13px">Bấm để tải yêu cầu.</p></div></div></div>';
@@ -1216,7 +1219,54 @@ function openForgotRequests(){
   p.classList.add('open');loadForgotRequests();p.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-/* ===== Nhật ký hoạt động ===== */
+
+/* ===== Hộp thư trao đổi hai chiều ===== */
+var adminChatSelected='';
+var adminChatPoll=null;
+function loadAdminChat(silent){
+ if(!useCloud())return;
+ var c;try{c=adminCred();}catch(e){return;}
+ apiCall(Object.assign({action:'chatlist'},c)).then(function(res){
+  if(!res||!res.ok)throw new Error(res.error||'Không tải được hộp thư');
+  var conv=res.conversations||[],box=document.getElementById('adminChatBox');
+  var badge=document.getElementById('adminChatBadge');
+  var unread=conv.reduce(function(n,x){return n+(Number(x.unread)||0);},0);
+  if(badge){badge.textContent=String(unread);badge.style.display=unread?'inline-flex':'none';}
+  if(!box)return;
+  if(!adminChatSelected&&conv.length)adminChatSelected=conv[0].email;
+  var html='<div style="display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;padding:12px">';
+  html+='<div style="border-right:1px solid #e2e8f0;padding-right:10px"><b style="display:block;margin-bottom:8px">Người trao đổi ('+conv.length+')</b>';
+  if(!conv.length)html+='<p style="font-size:12px;color:#64748b">Chưa có tin nhắn.</p>';
+  conv.slice().sort(function(x,y){return String(y.lastTime).localeCompare(String(x.lastTime));}).forEach(function(x){
+   html+='<button type="button" onclick="selectAdminChat(\''+esc(x.email).replace(/'/g,"\\'")+'\')" style="display:block;width:100%;text-align:left;border:1px solid '+(x.email===adminChatSelected?'#0d9488':'#e2e8f0')+';background:'+(x.email===adminChatSelected?'#f0fdfa':'white')+';border-radius:9px;padding:9px;margin:5px 0;cursor:pointer"><b style="font-size:12px">'+esc(x.name)+'</b><div style="font-size:10px;color:#64748b">'+esc(x.email)+'</div><div style="font-size:11px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.lastBody||'')+'</div></button>';
+  });
+  html+='</div><div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+(adminChatSelected?esc(adminChatSelected):'Chọn người dùng')+'</b><button type="button" class="btn btn-o btn-sm" onclick="loadAdminChat()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div>';
+  html+='<div id="adminChatThread" style="height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;padding:10px;margin:10px 0;background:#fff">Đang tải…</div>';
+  html+='<textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…" style="width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px;font:inherit" '+(!adminChatSelected?'disabled':'')+'></textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="btn btn-g" onclick="sendAdminChat()" '+(!adminChatSelected?'disabled':'')+'><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></div>';
+  box.innerHTML=html;
+  if(adminChatSelected)loadAdminChatThread(adminChatSelected);
+ }).catch(function(e){if(!silent){var box=document.getElementById('adminChatBox');if(box)box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; }});
+}
+function loadAdminChatThread(email){
+ var box=document.getElementById('adminChatThread');if(!box||!email)return;
+ var c;try{c=adminCred();}catch(e){return;}
+ apiCall(Object.assign({action:'chatlist',targetEmail:email},c)).then(function(res){
+  if(!res||!res.ok)throw new Error(res.error||'Không tải được hội thoại');
+  var ms=res.messages||[];
+  box.innerHTML=ms.length?ms.map(function(m){var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:12px;background:'+(mine?'#dcfce7':'#f1f5f9')+';color:#0f172a"><div style="font-size:11px;color:#64748b;margin-bottom:4px">'+esc(mine?'Admin':m.fromName)+' · '+esc(m.time||'')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body)+'</div></div></div>';}).join(''):'<p style="text-align:center;color:#64748b;padding:30px 10px">Chưa có tin nhắn.</p>';
+  box.scrollTop=box.scrollHeight;
+ }).catch(function(e){box.textContent=e.message||String(e);});
+}
+function selectAdminChat(email){adminChatSelected=email;loadAdminChat();}
+function sendAdminChat(){
+ var body=String((document.getElementById('adminChatBody')||{}).value||'').trim();if(!body||!adminChatSelected){toast('Nhập nội dung phản hồi');return;}
+ var c;try{c=adminCred();}catch(e){toast(e.message||e);return;}
+ apiCall(Object.assign({action:'chatsend',targetEmail:adminChatSelected,body:body},c)).then(function(res){if(!res||!res.ok)throw new Error(res.error||'Gửi thất bại');document.getElementById('adminChatBody').value='';loadAdminChat();}).catch(function(e){toast(e.message||e);});
+}
+function openAdminChat(){
+ var p=document.getElementById('acc-chat');if(!p)return;p.classList.add('open');loadAdminChat();p.scrollIntoView({behavior:'smooth',block:'start'});
+}
+\n/* ===== Nhật ký hoạt động ===== */
 function loadActivityLog(){
   if(!useCloud()){ toast('Nhật ký chỉ hoạt động khi kết nối Apps Script'); return; }
   var c;
@@ -1252,7 +1302,7 @@ function loadActivityLog(){
   }).catch(function(e){ toast(e.message||e); if(box) box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; });
 }
 
-setInterval(function(){ try{loadForgotRequests();}catch(e){} },60000);
+setInterval(function(){ try{loadForgotRequests();loadAdminChat(true);}catch(e){} },8000);
 loadUsers();
 function openActivityLog(){
   var p=document.getElementById('acc-log');
