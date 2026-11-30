@@ -52,7 +52,8 @@ function doPost(e) {
     var action = String(data.action || '').toLowerCase();
     ensureSheet_();
 
-    if (action === 'register') return jsonOut(register_(data));
+    if (action === 'register') return jsonOut(startRegistration_(data));
+    if (action === 'verifyregister') return jsonOut(verifyRegistration_(data));
     if (action === 'login') return jsonOut(login_(data));
     if (action === 'list') return jsonOut(list_(data));
     if (action === 'approve') return jsonOut(approve_(data));
@@ -420,29 +421,55 @@ function requireUser_(data) {
 
 /* ===================== Actions ===================== */
 
-function register_(data) {
-  var name = String(data.name || '').trim();
-  var email = String(data.email || '').trim().toLowerCase();
-  var pass = String(data.pass || '');
-  if (name.length < 2) throw new Error('Nhập họ tên hợp lệ');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Email không hợp lệ');
-  if (pass.length < 6) throw new Error('Mật khẩu tối thiểu 6 ký tự');
-  if (findUser_(email)) throw new Error('Email đã được đăng ký');
-
-  sh_().appendRow([
-    email, name, hashForStore_(pass), 'pending', 'user', 'pdf',
-    new Date().toISOString(), ''
-  ]);
-  try {
-    appendLog_({
-      email: email,
-      name: name,
-      action: 'register',
-      module: 'auth',
-      detail: 'Đăng ký tài khoản mới'
-    });
-  } catch (e) {}
-  return { ok: true, message: 'Đã gửi đăng ký — chờ admin duyệt' };
+/* Xác minh email đăng ký bằng OTP trước khi tạo tài khoản chờ duyệt */
+var REG_OTP_SHEET = 'RegistrationOTP';
+function ensureRegistrationOtpSheet_(){
+  var ss=ss_(),sh=ss.getSheetByName(REG_OTP_SHEET);
+  if(!sh){sh=ss.insertSheet(REG_OTP_SHEET);sh.appendRow(['email','name','passHash','otpHash','createdAt','expiresAt','attempts','lastSentAt']);sh.setFrozenRows(1);}
+  return sh;
+}
+function startRegistration_(data){
+  var name=String(data.name||'').trim(),email=String(data.email||'').trim().toLowerCase(),pass=String(data.pass||'');
+  if(name.length<2)throw new Error('Nhập họ tên hợp lệ');
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Email không hợp lệ');
+  if(pass.length<6)throw new Error('Mật khẩu tối thiểu 6 ký tự');
+  if(findUser_(email))throw new Error('Email đã được đăng ký');
+  var sh=ensureRegistrationOtpSheet_(),last=sh.getLastRow(),row=0,now=Date.now(),vals=last>1?sh.getRange(2,1,last-1,8).getValues():[];
+  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===email){row=i+2;break;}
+  if(row){
+    var old=sh.getRange(row,1,1,8).getValues()[0],lastSent=new Date(old[7]).getTime();
+    if(isFinite(lastSent)&&now-lastSent<60000)throw new Error('Vui lòng chờ 60 giây trước khi gửi lại mã OTP.');
+  }
+  var otp=('000000'+Math.floor(Math.random()*1000000)).slice(-6),created=new Date(now),expires=new Date(now+5*60*1000);
+  var record=[email,name,hashForStore_(pass),hashLegacy_(otp),created.toISOString(),expires.toISOString(),0,created.toISOString()];
+  if(row)sh.getRange(row,1,1,8).setValues([record]);else sh.appendRow(record);
+  try{
+    MailApp.sendEmail({to:email,subject:'[BQLRPH Xuân Lộc] Mã xác minh email đăng ký',body:'Xin chào '+name+',\n\nMã xác minh email của bạn là: '+otp+'\nMã có hiệu lực trong 5 phút và chỉ sử dụng một lần.\n\nNếu bạn không thực hiện đăng ký, vui lòng bỏ qua email này.'});
+  }catch(e){
+    if(row)sh.deleteRow(row);else sh.deleteRow(sh.getLastRow());
+    throw new Error('Không gửi được email OTP. Vui lòng kiểm tra địa chỉ email hoặc thử lại sau.');
+  }
+  return {ok:true,message:'Đã gửi mã OTP đến email đăng ký.'};
+}
+function verifyRegistration_(data){
+  var email=String(data.email||'').trim().toLowerCase(),otp=String(data.otp||'').trim();
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Email không hợp lệ');
+  if(!/^\\d{6}$/.test(otp))throw new Error('Mã OTP phải gồm 6 chữ số');
+  if(findUser_(email))throw new Error('Email đã được đăng ký');
+  var sh=ensureRegistrationOtpSheet_(),last=sh.getLastRow(),row=0,vals=last>1?sh.getRange(2,1,last-1,8).getValues():[];
+  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===email){row=i+2;break;}
+  if(!row)throw new Error('Không tìm thấy yêu cầu xác minh. Vui lòng gửi lại mã OTP.');
+  var r=sh.getRange(row,1,1,8).getValues()[0],expires=new Date(r[5]).getTime(),attempts=Number(r[6])||0;
+  if(!isFinite(expires)||Date.now()>expires){sh.deleteRow(row);throw new Error('Mã OTP đã hết hạn. Vui lòng gửi lại mã.');}
+  if(attempts>=5){sh.deleteRow(row);throw new Error('Bạn đã nhập sai quá 5 lần. Vui lòng gửi lại mã OTP.');}
+  if(hashLegacy_(otp)!==String(r[3]||'')){
+    sh.getRange(row,7).setValue(attempts+1);
+    throw new Error('Mã OTP không chính xác. Bạn còn '+(4-attempts)+' lần thử.');
+  }
+  sh_().appendRow([email,String(r[1]||''),String(r[2]||''),'pending','user','pdf',new Date().toISOString(),'']);
+  sh.deleteRow(row);
+  try{appendLog_({email:email,name:String(r[1]||''),action:'register',module:'auth',detail:'Đăng ký tài khoản sau khi xác minh email OTP'});}catch(e){}
+  return {ok:true,message:'Email đã xác minh; tài khoản đang chờ Admin duyệt.'};
 }
 
 function login_(data) {
