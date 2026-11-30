@@ -326,6 +326,72 @@ button:focus-visible{outline:3px solid rgba(16,166,109,.3);outline-offset:2px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fire-sign,.fire-sign:before{animation:none!important}}
 
+
+/* Bảng tiến độ PCCCR: kẻ ô rõ ràng, thống nhất kiểu chữ */
+#view-tiendo,
+#view-tiendo table,
+#view-tiendo th,
+#view-tiendo td,
+#view-tiendo button{
+  font-family:'Be Vietnam Pro',sans-serif;
+}
+#view-tiendo .table-wrap{
+  border:1px solid #cbd8ce;
+  background:#fff;
+}
+#view-tiendo table{
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:11px;
+  color:#263b30;
+}
+#view-tiendo th,
+#view-tiendo td{
+  border-right:1px solid #d7e1da;
+  border-bottom:1px solid #d7e1da;
+  vertical-align:middle;
+}
+#view-tiendo th{
+  border-top:1px solid #d7e1da;
+  font-size:11px;
+  font-weight:800;
+  line-height:1.45;
+  text-align:center;
+}
+#view-tiendo th:first-child,
+#view-tiendo td:first-child{
+  border-left:1px solid #d7e1da;
+}
+#view-tiendo thead tr:first-child th{
+  border-bottom:1px solid #c5d6ca;
+}
+#view-tiendo thead tr:nth-child(2) th{
+  background:#edf6ef;
+  font-size:10px;
+  font-weight:800;
+}
+#view-tiendo tbody tr:last-child td{
+  border-bottom:1px solid #cbd8ce;
+}
+#view-tiendo td{
+  font-size:11px;
+  line-height:1.5;
+  font-weight:500;
+}
+#view-tiendo td.progress-work{
+  font-weight:600;
+}
+#view-tiendo tbody tr:hover td{
+  background:#eef8f0;
+}
+#view-tiendo .progress-percent{
+  font-family:'Be Vietnam Pro',sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:640px){
+  #view-tiendo th,#view-tiendo td{font-size:10px;padding:8px 7px}
+  #view-tiendo thead tr:nth-child(2) th{font-size:9px}
+}
 </style>
 <script>
 (function(){
