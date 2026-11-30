@@ -408,7 +408,7 @@ document.documentElement.setAttribute('data-theme',t);})();
     <h3>Quên mật khẩu</h3>
     <div class="sub">Nhập email đã đăng ký. Yêu cầu sẽ được ghi nhận để Admin kiểm tra và đặt lại mật khẩu.</div>
     <div class="field"><label>Email đăng ký</label><input type="email" id="forgotEmail" placeholder="email@donvi.vn" autocomplete="email"></div>
-    <div class="err" id="forgotErr" style="color:var(--mu)">Admin sẽ tiếp nhận yêu cầu trong mục Nhật ký hoạt động.</div>
+    <div class="err" id="forgotErr" style="color:var(--mu)">Yêu cầu sẽ được chuyển vào Hộp thư quên mật khẩu trong Khu vực Admin.</div>
     <div class="macts">
       <button type="button" class="btn btn-o" onclick="closeModal()">Đóng</button>
       <button type="button" class="btn btn-b" id="btnForgot" onclick="doForgotHint()"><i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu</button>
@@ -952,7 +952,7 @@ function openLogin(){closeModal();document.getElementById('loginErr').textConten
 function openRegister(){closeModal();document.getElementById('regErr').textContent='';document.getElementById('modalReg').classList.add('on');}
 function openCfg(){closeModal();document.getElementById('cfgUrl').value=CONFIG.SCRIPT_URL||'';document.getElementById('modalCfg').classList.add('on');}
 function openChangePass(){closeModal();document.getElementById('passErr').textContent='';['passOld','passNew','passNew2'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('modalPass').classList.add('on');}
-function openForgot(){closeModal();document.getElementById('forgotErr').style.color='var(--mu)';document.getElementById('forgotErr').innerHTML='Admin → Khu vực Admin → <b>Đặt lại MK</b>';document.getElementById('forgotEmail').value=document.getElementById('loginEmail').value||'';document.getElementById('modalForgot').classList.add('on');}
+function openForgot(){closeModal();document.getElementById('forgotErr').style.color='var(--mu)';document.getElementById('forgotErr').innerHTML='Sau khi gửi, Admin sẽ thấy yêu cầu tại <b>Khu vực Admin → Yêu cầu quên mật khẩu</b>';document.getElementById('forgotEmail').value=document.getElementById('loginEmail').value||'';document.getElementById('modalForgot').classList.add('on');}
 function saveCfg(){var u=document.getElementById('cfgUrl').value.trim();CONFIG.SCRIPT_URL=u;try{localStorage.setItem('bqlrph_script_url',u);}catch(e){}closeModal();render();
 if(typeof isAdmin==='function' && isAdmin()) setInterval(refreshPendingBadge, 60000);}
 function doLogin(){var err=document.getElementById('loginErr'),btn=document.getElementById('btnLogin');err.textContent='';btn.disabled=true;loginUser(document.getElementById('loginEmail').value,document.getElementById('loginPass').value).then(function(){closeModal();render();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
