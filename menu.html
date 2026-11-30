@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>BQLRPH Xuân Lộc · Menu</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -685,7 +688,7 @@ function updateAdminPendingBadge(n){
     if(n>0&&isAdmin()){var b=document.createElement('span');b.className='badge-dot';b.textContent=n>99?'99+':String(n);b.title=n+' tài khoản chờ duyệt';menuBtn.appendChild(b);}
   }
   // Card admin if exists
-  var card=document.querySelector('.card.admin, a[href="admin.html"].card');
+  var card=document.querySelector('.card.admin, a[href="admin.html?v=20261130-2"].card');
   if(card){
     var d=card.querySelector('.badge-dot');
     if(d) d.remove();
