@@ -456,7 +456,7 @@ function login_(data) {
     throw new Error('Email hoặc mật khẩu không đúng');
   }
   if (u.status === 'pending') throw new Error('Tài khoản đang chờ admin duyệt');
-  if (u.status === 'rejected') throw new Error('Tài khoản đã bị từ chối');
+  if (u.status === 'rejected') throw new Error('Tài khoản đã bị từ chối.' + latestUserNoticeText_(u.email));
   if (u.status === 'disabled') throw new Error('Tài khoản đã bị khóa');
 
   clearLoginAttempts_(email);
@@ -673,6 +673,18 @@ function pushUserNotice_(email, type, title, body) {
   email = String(email || '').trim().toLowerCase();
   if (!email) return;
   ensureUserNoticeSheet_().appendRow([Utilities.getUuid(),email,String(type||'info'),String(title||''),String(body||''),new Date().toISOString(),'Chưa đọc']);
+}
+function latestUserNoticeText_(email) {
+  try {
+    var sh = ensureUserNoticeSheet_(), last = sh.getLastRow();
+    if (last < 2) return '';
+    var vals = sh.getRange(2,1,last-1,7).getValues();
+    for (var i=vals.length-1;i>=0;i--) {
+      if (String(vals[i][1]||'').toLowerCase() !== String(email||'').toLowerCase()) continue;
+      return '\\n\\nThông báo từ Admin: ' + String(vals[i][3]||'') + '\\n' + String(vals[i][4]||'');
+    }
+  } catch(e) {}
+  return '';
 }
 function listUserNotifications_(data) {
   var user = requireUser_(data), sh = ensureUserNoticeSheet_(), last = sh.getLastRow(), items = [];
