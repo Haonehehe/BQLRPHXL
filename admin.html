@@ -225,6 +225,33 @@ a{color:inherit}
 }
 .onl-time.muted{color:#64748b;background:#f1f5f9}
 
+
+/* ===== Cân đối giao diện hộp thư Admin ===== */
+.top-in{align-items:flex-start}
+.top-actions{justify-content:flex-end;min-width:0;max-width:100%}
+.top-actions .btn{white-space:nowrap}
+#acc-chat .panel-b{width:100%;min-width:0}
+#adminChatBox{width:100%;min-width:0;overflow:hidden}
+.admin-chat-layout{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr);gap:14px;padding:14px;align-items:start;width:100%;box-sizing:border-box}
+.admin-chat-list{min-width:0;border-right:1px solid #e2e8f0;padding-right:12px}
+.admin-chat-list button{box-sizing:border-box;overflow:hidden;overflow-wrap:anywhere}
+.admin-chat-main{min-width:0;width:100%;overflow:hidden}
+.admin-chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-chat-thread{height:340px;max-height:50vh;min-height:220px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0;background:#f8fafc;box-sizing:border-box;width:100%}
+.admin-chat-compose{display:grid;gap:8px;width:100%}
+.admin-chat-compose textarea{width:100%;min-width:0;box-sizing:border-box;resize:vertical;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit}
+@media(max-width:640px){
+ .wrap{padding-left:12px;padding-right:12px}
+ .top-in{align-items:flex-start}
+ .top-actions{width:100%;justify-content:flex-start;gap:6px}
+ .top-actions .btn{height:34px;padding:0 9px;font-size:11px}
+ .admin-chat-layout{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+ .admin-chat-list{border-right:0;border-bottom:1px solid #e2e8f0;padding:0 0 10px}
+ .admin-chat-list-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+ .admin-chat-list-items button{margin:0!important}
+ .admin-chat-thread{height:300px;max-height:45vh;min-height:180px}
+}
+
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#047857">
@@ -1234,15 +1261,15 @@ function loadAdminChat(silent){
   if(badge){badge.textContent=String(unread);badge.style.display=unread?'inline-flex':'none';}
   if(!box)return;
   if(!adminChatSelected&&conv.length)adminChatSelected=conv[0].email;
-  var html='<div style="display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;padding:12px">';
-  html+='<div style="border-right:1px solid #e2e8f0;padding-right:10px"><b style="display:block;margin-bottom:8px">Người trao đổi ('+conv.length+')</b>';
+  var html='<div class="admin-chat-layout">';
+  html+='<div class="admin-chat-list"><b style="display:block;margin-bottom:8px">Người trao đổi ('+conv.length+')</b><div class="admin-chat-list-items">';
   if(!conv.length)html+='<p style="font-size:12px;color:#64748b">Chưa có tin nhắn.</p>';
   conv.slice().sort(function(x,y){return String(y.lastTime).localeCompare(String(x.lastTime));}).forEach(function(x){
    html+='<button type="button" onclick="selectAdminChat(\''+esc(x.email).replace(/'/g,"\\'")+'\')" style="display:block;width:100%;text-align:left;border:1px solid '+(x.email===adminChatSelected?'#0d9488':'#e2e8f0')+';background:'+(x.email===adminChatSelected?'#f0fdfa':'white')+';border-radius:9px;padding:9px;margin:5px 0;cursor:pointer"><b style="font-size:12px">'+esc(x.name)+'</b><div style="font-size:10px;color:#64748b">'+esc(x.email)+'</div><div style="font-size:11px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.lastBody||'')+'</div></button>';
   });
-  html+='</div><div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+(adminChatSelected?esc(adminChatSelected):'Chọn người dùng')+'</b><button type="button" class="btn btn-o btn-sm" onclick="loadAdminChat()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div>';
-  html+='<div id="adminChatThread" style="height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;padding:10px;margin:10px 0;background:#fff">Đang tải…</div>';
-  html+='<textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…" style="width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px;font:inherit" '+(!adminChatSelected?'disabled':'')+'></textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="btn btn-g" onclick="sendAdminChat()" '+(!adminChatSelected?'disabled':'')+'><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></div>';
+  html+='</div></div><div class="admin-chat-main"><div class="admin-chat-head"><b style="overflow-wrap:anywhere">'+(adminChatSelected?esc(adminChatSelected):'Chọn người dùng')+'</b><button type="button" class="btn btn-o btn-sm" onclick="loadAdminChat()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div>';
+  html+='<div id="adminChatThread" class="admin-chat-thread">Đang tải…</div>';
+  html+='<div class="admin-chat-compose"><textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…" '+(!adminChatSelected?'disabled':'')+'></textarea><div style="display:flex;justify-content:flex-end"><button type="button" class="btn btn-g" onclick="sendAdminChat()" '+(!adminChatSelected?'disabled':'')+'><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></div></div>';
   box.innerHTML=html;
   var chatPanel=document.getElementById('acc-chat');if(adminChatSelected&&chatPanel&&chatPanel.classList.contains('open'))loadAdminChatThread(adminChatSelected);
  }).catch(function(e){if(!silent){var box=document.getElementById('adminChatBox');if(box)box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; }});
