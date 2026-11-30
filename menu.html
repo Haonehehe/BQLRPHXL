@@ -406,12 +406,12 @@ document.documentElement.setAttribute('data-theme',t);})();
 <div class="modal" id="modalForgot" onclick="if(event.target===this)closeModal()">
   <div class="mbox">
     <h3>Quên mật khẩu</h3>
-    <div class="sub">Liên hệ admin để được đặt lại mật khẩu trên hệ thống.</div>
-    <div class="field"><label>Email đăng ký</label><input type="email" id="forgotEmail" placeholder="email@donvi.vn"></div>
-    <div class="err" id="forgotErr" style="color:var(--mu)">Admin → Khu vực Admin → <b>Đặt lại MK</b></div>
+    <div class="sub">Nhập email đã đăng ký. Yêu cầu sẽ được ghi nhận để Admin kiểm tra và đặt lại mật khẩu.</div>
+    <div class="field"><label>Email đăng ký</label><input type="email" id="forgotEmail" placeholder="email@donvi.vn" autocomplete="email"></div>
+    <div class="err" id="forgotErr" style="color:var(--mu)">Admin sẽ tiếp nhận yêu cầu trong mục Nhật ký hoạt động.</div>
     <div class="macts">
       <button type="button" class="btn btn-o" onclick="closeModal()">Đóng</button>
-      <button type="button" class="btn btn-b" onclick="doForgotHint()"><i class="fa-solid fa-circle-info"></i> Đã hiểu</button>
+      <button type="button" class="btn btn-b" id="btnForgot" onclick="doForgotHint()"><i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu</button>
     </div>
   </div>
 </div>
@@ -958,7 +958,24 @@ if(typeof isAdmin==='function' && isAdmin()) setInterval(refreshPendingBadge, 60
 function doLogin(){var err=document.getElementById('loginErr'),btn=document.getElementById('btnLogin');err.textContent='';btn.disabled=true;loginUser(document.getElementById('loginEmail').value,document.getElementById('loginPass').value).then(function(){closeModal();render();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
 function doRegister(){var err=document.getElementById('regErr'),btn=document.getElementById('btnReg');err.style.color='var(--bad)';err.textContent='';btn.disabled=true;registerUser(document.getElementById('regName').value,document.getElementById('regEmail').value,document.getElementById('regPass').value).then(function(){err.style.color='var(--good)';err.textContent='Đã gửi đăng ký. Chờ admin duyệt rồi đăng nhập.';setTimeout(function(){closeModal();openLogin();},1400);}).catch(function(e){err.style.color='var(--bad)';err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
 function doLogout(){logoutUser();render();}
-function doForgotHint(){var em=document.getElementById('forgotEmail').value.trim(),err=document.getElementById('forgotErr');if(em){err.style.color='var(--good)';err.textContent='Đã ghi nhận '+em+'. Liên hệ admin để đặt lại mật khẩu.';}else{err.style.color='var(--bad)';err.textContent='Nhập email đã đăng ký.';}}
+function doForgotHint(){
+  var em=document.getElementById('forgotEmail').value.trim().toLowerCase();
+  var err=document.getElementById('forgotErr'),btn=document.getElementById('btnForgot');
+  err.style.color='var(--bad)';
+  if(!em){err.textContent='Nhập email đã đăng ký.';return;}
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(em)){err.textContent='Email không hợp lệ.';return;}
+  if(!useCloud()){err.textContent='Chưa kết nối máy chủ. Vui lòng liên hệ Admin trực tiếp.';return;}
+  btn.disabled=true;err.textContent='Đang gửi yêu cầu…';
+  apiCall({action:'requestforgotpass',email:em}).then(function(res){
+    if(!res||!res.ok) throw new Error(res.error||'Không gửi được yêu cầu');
+    err.style.color='var(--good)';
+    err.textContent='Đã gửi yêu cầu đến Admin. Vui lòng chờ Admin liên hệ hoặc đặt lại mật khẩu.';
+    btn.innerHTML='<i class="fa-solid fa-check"></i> Đã gửi';
+  }).catch(function(e){
+    err.style.color='var(--bad)';err.textContent=e.message||String(e);
+    btn.disabled=false;
+  });
+}
 function doChangePass(){var s=currentUser();if(!s){openLogin();return;}var err=document.getElementById('passErr'),btn=document.getElementById('btnPass');var n1=document.getElementById('passNew').value,n2=document.getElementById('passNew2').value;err.style.color='var(--bad)';if(n1!==n2){err.textContent='Mật khẩu mới nhập lại không khớp';return;}btn.disabled=true;err.textContent='';changePassword(s.email,document.getElementById('passOld').value,n1).then(function(){err.style.color='var(--good)';err.textContent='Đã đổi mật khẩu';setTimeout(closeModal,800);}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
 
 
