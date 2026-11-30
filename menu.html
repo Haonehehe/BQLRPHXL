@@ -993,42 +993,40 @@ function doForgotHint(){
 /* ===== Hộp thư trao đổi trực tiếp với Admin ===== */
 var userChatPoll=null;
 function userChatAuth(){var p={action:'chatlist'};var a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});return p;}
+var userChatPoll=null,userChatBusy=false,userChatRefreshQueued=false,userChatFingerprint='';
 function openUserChat(){
  var s=currentUser();if(!s||s.role==='admin'){toast('Chức năng dành cho tài khoản người dùng');return;}
  if(!useCloud()){toast('Cần kết nối máy chủ để nhắn Admin');return;}
  closeModal();document.getElementById('modalUserChat').classList.add('on');loadUserChat();
  if(userChatPoll)clearInterval(userChatPoll);
- userChatPoll=setInterval(function(){if(document.getElementById('modalUserChat').classList.contains('on'))loadUserChat(true);},8000);
+ userChatPoll=setInterval(function(){if(!document.hidden&&document.getElementById('modalUserChat').classList.contains('on'))loadUserChat(true);},25000);
 }
 function loadUserChat(silent){
  var box=document.getElementById('userChatMessages');if(!box)return;
- var old=box.scrollTop,near=box.scrollHeight-box.clientHeight-old<70;
- var p=userChatAuth();p.markRead=true;
+ if(userChatBusy){userChatRefreshQueued=true;return;}userChatBusy=true;
+ var old=box.scrollTop,near=box.scrollHeight-box.clientHeight-old<70,p=userChatAuth();p.markRead=true;
  apiCall(p).then(function(res){
   if(!res||!res.ok)throw new Error(res.error||'Không tải được tin nhắn');
-  var ms=res.messages||[];
-  box.innerHTML=ms.length?ms.map(function(m){var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:12px;background:'+(mine?'#dcfce7':'#f1f5f9')+';color:#0f172a"><div style="font-size:11px;color:#64748b;margin-bottom:4px">'+esc(mine?'Bạn':'Admin')+' · '+esc(m.time||'')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body)+'</div></div></div>';}).join(''):'<p style="text-align:center;color:#64748b;padding:30px 10px">Chưa có tin nhắn. Bạn có thể gửi nội dung cần trao đổi với Admin.</p>';
-  if(near)box.scrollTop=box.scrollHeight;else box.scrollTop=old;
- }).catch(function(e){if(!silent)box.textContent=e.message||String(e);});
+  var ms=res.messages||[],signature=JSON.stringify(ms.map(function(m){return [m.id,m.read,m.body];}));
+  if(signature!==userChatFingerprint){
+   userChatFingerprint=signature;
+   box.innerHTML=ms.length?ms.map(function(m){var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:12px;background:'+(mine?'#dcfce7':'#f1f5f9')+';color:#0f172a"><div style="font-size:11px;color:#64748b;margin-bottom:4px">'+esc(mine?'Bạn':'Admin')+' · '+esc(m.time||'')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body)+'</div></div></div>';}).join(''):'<p style="text-align:center;color:#64748b;padding:30px 10px">Chưa có tin nhắn. Bạn có thể gửi nội dung cần trao đổi với Admin.</p>';
+   if(near)box.scrollTop=box.scrollHeight;else box.scrollTop=old;
+  }
+ }).catch(function(e){if(!silent)box.textContent=e.message||String(e);}).then(function(){userChatBusy=false;if(userChatRefreshQueued){userChatRefreshQueued=false;loadUserChat(true);}});
 }
-
 function refreshUserChatBadge(){
  var s=currentUser();if(!s||s.role==='admin'||!useCloud())return;
  var badge=document.getElementById('userChatBadge');if(!badge)return;
- apiCall(userChatAuth()).then(function(res){
-  if(!res||!res.ok)return;
-  var n=Number(res.unread)||0;badge.textContent=n>99?'99+':String(n);badge.style.display=n?'inline-block':'none';
- }).catch(function(){});
+ apiCall(userChatAuth()).then(function(res){if(!res||!res.ok)return;var n=Number(res.unread)||0;badge.textContent=n>99?'99+':String(n);badge.style.display=n?'inline-block':'none';}).catch(function(){});
 }
-setTimeout(refreshUserChatBadge,1200);
-setInterval(refreshUserChatBadge,8000);
-
+setTimeout(refreshUserChatBadge,1500);
+setInterval(function(){if(!document.hidden)refreshUserChatBadge();},30000);
 function sendUserChat(){
- var body=String(document.getElementById('userChatBody').value||'').trim(),err=document.getElementById('userChatErr'),btn=document.getElementById('userChatSend');
+ var input=document.getElementById('userChatBody'),body=String(input?input.value:'').trim(),err=document.getElementById('userChatErr'),btn=document.getElementById('userChatSend');
  err.textContent='';if(!body){err.textContent='Nhập nội dung tin nhắn.';return;}
- var p={action:'chatsend',body:body};var a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});
- btn.disabled=true;
- apiCall(p).then(function(res){if(!res||!res.ok)throw new Error(res.error||'Gửi tin nhắn thất bại');document.getElementById('userChatBody').value='';loadUserChat();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});
+ var p={action:'chatsend',body:body},a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});btn.disabled=true;
+ apiCall(p).then(function(res){if(!res||!res.ok)throw new Error(res.error||'Gửi tin nhắn thất bại');if(input)input.value='';userChatFingerprint='';loadUserChat();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});
 }
 
 function doChangePass(){var s=currentUser();if(!s){openLogin();return;}var err=document.getElementById('passErr'),btn=document.getElementById('btnPass');var n1=document.getElementById('passNew').value,n2=document.getElementById('passNew2').value;err.style.color='var(--bad)';if(n1!==n2){err.textContent='Mật khẩu mới nhập lại không khớp';return;}btn.disabled=true;err.textContent='';changePassword(s.email,document.getElementById('passOld').value,n1).then(function(){err.style.color='var(--good)';err.textContent='Đã đổi mật khẩu';setTimeout(closeModal,800);}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
