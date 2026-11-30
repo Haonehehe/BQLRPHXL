@@ -583,7 +583,7 @@ function changePass_(data) {
  */
 function requestForgotPass_(data) {
   var email = String(data.email || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Email không hợp lệ');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Email không hợp lệ');
   var u = findUser_(email);
   if (!u) throw new Error('Email chưa được đăng ký trong hệ thống');
   if (u.status !== 'approved') throw new Error('Tài khoản chưa được duyệt hoặc đang bị khóa');
