@@ -660,6 +660,13 @@ function resolveForgotRequest_(data) {
 
 
 
+/* Chạy một lần trong Apps Script để cấp quyền gửi email thông báo. */
+function authorizeMailNotifications() {
+  var quota = MailApp.getRemainingDailyQuota();
+  Logger.log('MailApp đã được cấp quyền. Hạn mức gửi còn lại: ' + quota);
+  return quota;
+}
+
 /* ===================== Thông báo riêng cho từng tài khoản ===================== */
 function ensureUserNoticeSheet_() {
   var ss = ss_(), sh = ss.getSheetByName(USER_NOTICE_SHEET);
