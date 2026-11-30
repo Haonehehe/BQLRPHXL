@@ -34,7 +34,7 @@ var RECENT_MINUTES = 60;
 var SESSION_TTL_HOURS = 72;
 var MAX_LOGIN_ATTEMPTS = 5;
 var LOCK_MINUTES = 15;
-var VERSION = 4;
+var VERSION = 5;
 
 /* ===================== Entry ===================== */
 
