@@ -70,6 +70,8 @@ function doPost(e) {
     if (action === 'chatlist') return jsonOut(chatList_(data));
     if (action === 'resetpass') return jsonOut(resetPass_(data));
     if (action === 'usernotifications') return jsonOut(listUserNotifications_(data));
+    if (action === 'notice_read_state') return jsonOut(noticeReadState_(data));
+    if (action === 'notice_mark_read') return jsonOut(noticeMarkRead_(data));
     if (action === 'heartbeat') return jsonOut(heartbeat_(data));
     if (action === 'listonline') return jsonOut(listOnline_(data));
     if (action === 'getsheets') return jsonOut(getSheets_(data));
@@ -785,6 +787,51 @@ function listUserNotifications_(data) {
   }
   if (changed) sh.getRange(2,1,vals.length,7).setValues(vals);
   return {ok:true,items:items,unread:unread};
+}
+
+/* ===================== Trạng thái đã đọc module Thông báo · Niêm yết ===================== */
+var NOTICE_READ_SHEET = 'NoticeReadState';
+function ensureNoticeReadSheet_(){
+  var ss=ss_(), sh=ss.getSheetByName(NOTICE_READ_SHEET);
+  if(!sh){
+    var lock=LockService.getScriptLock();lock.waitLock(10000);
+    try{
+      sh=ss.getSheetByName(NOTICE_READ_SHEET);
+      if(!sh){try{sh=ss.insertSheet(NOTICE_READ_SHEET);}catch(e){sh=ss.getSheetByName(NOTICE_READ_SHEET);if(!sh)throw e;}}
+      if(sh.getLastRow()===0){sh.appendRow(['Email','Mã tin','Thời gian đọc']);sh.setFrozenRows(1);}
+    }finally{lock.releaseLock();}
+  }
+  return sh;
+}
+function requireNoticeReader_(data){
+  var token=String(data.token||data.sessionToken||''), s=token?getSession_(token):null;
+  if(s){
+    var u=findUser_(s.email);
+    if(u&&u.status==='approved')return u;
+  }
+  var email=String(data.email||'').trim().toLowerCase(),pass=String(data.pass||data._pass||'');
+  if(email&&pass){
+    var u2=findUser_(email);
+    if(u2&&u2.status==='approved'&&verifyPass_(u2.pass,pass))return u2;
+  }
+  throw new Error('Cần đăng nhập tài khoản đã được phê duyệt');
+}
+function noticeReadState_(data){
+  var user=requireNoticeReader_(data),sh=ensureNoticeReadSheet_(),last=sh.getLastRow(),keys=[];
+  if(last>1){
+    var vals=sh.getRange(2,1,last-1,2).getValues();
+    vals.forEach(function(r){if(String(r[0]||'').toLowerCase()===user.email)keys.push(String(r[1]||''));});
+  }
+  return {ok:true,keys:keys};
+}
+function noticeMarkRead_(data){
+  var user=requireNoticeReader_(data),sh=ensureNoticeReadSheet_(),keys=Array.isArray(data.keys)?data.keys:[];
+  var last=sh.getLastRow(),known={};
+  if(last>1)sh.getRange(2,1,last-1,2).getValues().forEach(function(r){if(String(r[0]||'').toLowerCase()===user.email)known[String(r[1]||'')]=true;});
+  var now=new Date().toISOString(),rows=[];
+  keys.slice(0,500).forEach(function(k){k=String(k||'').slice(0,500);if(k&&!known[k]){known[k]=true;rows.push([user.email,k,now]);}});
+  if(rows.length)sh.getRange(sh.getLastRow()+1,1,rows.length,3).setValues(rows);
+  return {ok:true,saved:rows.length};
 }
 
 /* ===================== Trao đổi trực tiếp User ↔ Admin ===================== */
