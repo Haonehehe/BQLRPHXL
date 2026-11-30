@@ -974,7 +974,9 @@ function doRegister(){
  var err=document.getElementById('regErr'),btn=document.getElementById('btnReg');
  err.style.color='var(--bad)';err.textContent='';btn.disabled=true;
  var email=document.getElementById('regEmail').value.trim().toLowerCase();
- var task=regOtpStep?verifyRegistration(email,document.getElementById('regOtp').value):registerUser(document.getElementById('regName').value,email,document.getElementById('regPass').value);
+ var task=Promise.resolve().then(function(){
+  return regOtpStep?verifyRegistration(email,document.getElementById('regOtp').value):registerUser(document.getElementById('regName').value,email,document.getElementById('regPass').value);
+ });
  task.then(function(){
   err.style.color='var(--good)';
   if(!regOtpStep){
