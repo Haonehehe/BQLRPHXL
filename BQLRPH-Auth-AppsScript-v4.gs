@@ -654,6 +654,7 @@ function resolveForgotRequest_(data) {
   if (!email) throw new Error('Không tìm thấy email yêu cầu');
   sh.getRange(row,4,1,3).setValues([['Đã xử lý',new Date().toISOString(),String(admin.name||admin.email)]]);
   logAdminAction_(admin,data,'Xử lý yêu cầu quên mật khẩu','Đã tiếp nhận yêu cầu của '+email);
+  pushUserNotice_(email,'forgot-request-received','Yêu cầu đặt lại mật khẩu đã được tiếp nhận','Admin đã tiếp nhận yêu cầu đặt lại mật khẩu của bạn. Mật khẩu mới sẽ được thông báo riêng sau khi Admin hoàn tất thao tác đặt lại.');
   return {ok:true};
 }
 
@@ -671,8 +672,24 @@ function ensureUserNoticeSheet_() {
 }
 function pushUserNotice_(email, type, title, body) {
   email = String(email || '').trim().toLowerCase();
-  if (!email) return;
+  if (!email) return {stored:false,emailSent:false};
   ensureUserNoticeSheet_().appendRow([Utilities.getUuid(),email,String(type||'info'),String(title||''),String(body||''),new Date().toISOString(),'Chưa đọc']);
+  // Gửi email để người dùng vẫn nhận được kết quả khi chưa đăng nhập Menu.
+  // Lần đầu triển khai cần cấp quyền gửi thư cho Apps Script.
+  var emailSent = false;
+  try {
+    if (typeof MailApp !== 'undefined') {
+      MailApp.sendEmail({
+        to: email,
+        subject: '[BQLRPH Xuân Lộc] ' + String(title||'Thông báo tài khoản'),
+        body: String(body||'') + '\n\nĐây là thư thông báo tự động từ hệ thống quản lý lâm nghiệp trực tuyến Ban Quản lý rừng phòng hộ Xuân Lộc. Vui lòng không trả lời thư này.'
+      });
+      emailSent = true;
+    }
+  } catch(mailErr) {
+    console.log('Không gửi được email thông báo tới '+email+': '+mailErr.message);
+  }
+  return {stored:true,emailSent:emailSent};
 }
 function latestUserNoticeText_(email) {
   try {
@@ -681,7 +698,7 @@ function latestUserNoticeText_(email) {
     var vals = sh.getRange(2,1,last-1,7).getValues();
     for (var i=vals.length-1;i>=0;i--) {
       if (String(vals[i][1]||'').toLowerCase() !== String(email||'').toLowerCase()) continue;
-      return '\\n\\nThông báo từ Admin: ' + String(vals[i][3]||'') + '\\n' + String(vals[i][4]||'');
+      return '\n\nThông báo từ Admin: ' + String(vals[i][3]||'') + '\n' + String(vals[i][4]||'');
     }
   } catch(e) {}
   return '';
