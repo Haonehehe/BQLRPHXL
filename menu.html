@@ -403,7 +403,18 @@ document.documentElement.setAttribute('data-theme',t);})();
   </div>
 </div>
 
-<div class="modal" id="modalForgot" onclick="if(event.target===this)closeModal()">
+
+<div class="modal" id="modalUserChat" onclick="if(event.target===this)closeModal()">
+ <div class="mbox" style="max-width:620px">
+  <h3><i class="fa-solid fa-comments" style="color:#059669;margin-right:8px"></i>Trao đổi với Admin</h3>
+  <div class="sub">Tin nhắn được lưu trên hệ thống. Admin sẽ phản hồi tại khu vực quản trị.</div>
+  <div id="userChatMessages" style="height:300px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:10px;margin:12px 0;background:var(--card)">Đang tải tin nhắn…</div>
+  <textarea id="userChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung cần trao đổi…" style="width:100%;border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit"></textarea>
+  <div class="err" id="userChatErr"></div>
+  <div class="macts"><button type="button" class="btn btn-o" onclick="closeModal()">Đóng</button><button type="button" class="btn btn-g" id="userChatSend" onclick="sendUserChat()"><i class="fa-solid fa-paper-plane"></i> Gửi tin nhắn</button></div>
+ </div>
+</div>
+\n<div class="modal" id="modalForgot" onclick="if(event.target===this)closeModal()">
   <div class="mbox">
     <h3>Quên mật khẩu</h3>
     <div class="sub">Nhập email đã đăng ký. Yêu cầu sẽ được ghi nhận để Admin kiểm tra và đặt lại mật khẩu.</div>
@@ -946,7 +957,7 @@ var MODULES={
 };
 
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
-function closeModal(){['modalLogin','modalReg','modalCfg','modalPass','modalForgot','modalGuide','modalFeedback'].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.remove('on');el.classList.remove('open');}});}
+function closeModal(){['modalLogin','modalReg','modalCfg','modalPass','modalForgot','modalGuide','modalFeedback','modalUserChat'].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.remove('on');el.classList.remove('open');}});}
 function openGuide(){closeModal();document.getElementById('modalGuide').classList.add('on');}
 function openLogin(){closeModal();document.getElementById('loginErr').textContent='';document.getElementById('modalLogin').classList.add('on');}
 function openRegister(){closeModal();document.getElementById('regErr').textContent='';document.getElementById('modalReg').classList.add('on');}
@@ -977,7 +988,35 @@ function doForgotHint(){
     btn.disabled=false;
   });
 }
-function doChangePass(){var s=currentUser();if(!s){openLogin();return;}var err=document.getElementById('passErr'),btn=document.getElementById('btnPass');var n1=document.getElementById('passNew').value,n2=document.getElementById('passNew2').value;err.style.color='var(--bad)';if(n1!==n2){err.textContent='Mật khẩu mới nhập lại không khớp';return;}btn.disabled=true;err.textContent='';changePassword(s.email,document.getElementById('passOld').value,n1).then(function(){err.style.color='var(--good)';err.textContent='Đã đổi mật khẩu';setTimeout(closeModal,800);}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
+
+/* ===== Hộp thư trao đổi trực tiếp với Admin ===== */
+var userChatPoll=null;
+function userChatAuth(){var p={action:'chatlist'};var a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});return p;}
+function openUserChat(){
+ var s=currentUser();if(!s||s.role==='admin'){toast('Chức năng dành cho tài khoản người dùng');return;}
+ if(!useCloud()){toast('Cần kết nối máy chủ để nhắn Admin');return;}
+ closeModal();document.getElementById('modalUserChat').classList.add('on');loadUserChat();
+ if(userChatPoll)clearInterval(userChatPoll);
+ userChatPoll=setInterval(function(){if(document.getElementById('modalUserChat').classList.contains('on'))loadUserChat(true);},8000);
+}
+function loadUserChat(silent){
+ var box=document.getElementById('userChatMessages');if(!box)return;
+ var old=box.scrollTop,near=box.scrollHeight-box.clientHeight-old<70;
+ apiCall(userChatAuth()).then(function(res){
+  if(!res||!res.ok)throw new Error(res.error||'Không tải được tin nhắn');
+  var ms=res.messages||[];
+  box.innerHTML=ms.length?ms.map(function(m){var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:12px;background:'+(mine?'#dcfce7':'#f1f5f9')+';color:#0f172a"><div style="font-size:11px;color:#64748b;margin-bottom:4px">'+esc(mine?'Bạn':'Admin')+' · '+esc(m.time||'')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body)+'</div></div></div>';}).join(''):'<p style="text-align:center;color:#64748b;padding:30px 10px">Chưa có tin nhắn. Bạn có thể gửi nội dung cần trao đổi với Admin.</p>';
+  if(near)box.scrollTop=box.scrollHeight;else box.scrollTop=old;
+ }).catch(function(e){if(!silent)box.textContent=e.message||String(e);});
+}
+function sendUserChat(){
+ var body=String(document.getElementById('userChatBody').value||'').trim(),err=document.getElementById('userChatErr'),btn=document.getElementById('userChatSend');
+ err.textContent='';if(!body){err.textContent='Nhập nội dung tin nhắn.';return;}
+ var p={action:'chatsend',body:body};var a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});
+ btn.disabled=true;
+ apiCall(p).then(function(res){if(!res||!res.ok)throw new Error(res.error||'Gửi tin nhắn thất bại');document.getElementById('userChatBody').value='';loadUserChat();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});
+}
+\nfunction doChangePass(){var s=currentUser();if(!s){openLogin();return;}var err=document.getElementById('passErr'),btn=document.getElementById('btnPass');var n1=document.getElementById('passNew').value,n2=document.getElementById('passNew2').value;err.style.color='var(--bad)';if(n1!==n2){err.textContent='Mật khẩu mới nhập lại không khớp';return;}btn.disabled=true;err.textContent='';changePassword(s.email,document.getElementById('passOld').value,n1).then(function(){err.style.color='var(--good)';err.textContent='Đã đổi mật khẩu';setTimeout(closeModal,800);}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
 
 
 function toastPerm(title){
@@ -1078,7 +1117,8 @@ function renderAuthBar(){
   if(s){
     if(s.role==='admin') actions+='<a class="btn btn-v" href="admin.html"><i class="fa-solid fa-gauge-high"></i> Khu vực quản trị</a>';
     actions+='<button type="button" class="btn btn-o" title="Đồng bộ quyền mới từ máy chủ" onclick="doRefreshPerms()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới quyền</button>';
-    actions+='<button type="button" class="btn btn-o" onclick="openChangePass()"><i class="fa-solid fa-key"></i> Đổi mật khẩu</button>';
+    if(s.role!=='admin') actions+='<button type="button" class="btn btn-o" onclick="openUserChat()"><i class="fa-solid fa-comments"></i> Nhắn Admin</button>';
+     actions+='<button type="button" class="btn btn-o" onclick="openChangePass()"><i class="fa-solid fa-key"></i> Đổi mật khẩu</button>';
     actions+='<button type="button" class="btn btn-o" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>';
   }else{
     actions+='<button type="button" class="btn btn-g" onclick="openLogin()"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</button>';
