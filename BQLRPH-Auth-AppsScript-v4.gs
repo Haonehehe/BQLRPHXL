@@ -57,6 +57,7 @@ function doPost(e) {
     if (action === 'disable') return jsonOut(disable_(data));
     if (action === 'setperms') return jsonOut(setPerms_(data));
     if (action === 'changepass') return jsonOut(changePass_(data));
+    if (action === 'requestforgotpass') return jsonOut(requestForgotPass_(data));
     if (action === 'resetpass') return jsonOut(resetPass_(data));
     if (action === 'heartbeat') return jsonOut(heartbeat_(data));
     if (action === 'listonline') return jsonOut(listOnline_(data));
@@ -573,6 +574,36 @@ function changePass_(data) {
     detail: 'Đổi mật khẩu'
   });
   return { ok: true };
+}
+
+
+/**
+ * Ghi nhận yêu cầu quên mật khẩu. Không tiết lộ mật khẩu và không tự đặt lại.
+ * Admin xem yêu cầu trong mục Nhật ký hoạt động.
+ */
+function requestForgotPass_(data) {
+  var email = String(data.email || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Email không hợp lệ');
+  var u = findUser_(email);
+  if (!u) throw new Error('Email chưa được đăng ký trong hệ thống');
+  if (u.status !== 'approved') throw new Error('Tài khoản chưa được duyệt hoặc đang bị khóa');
+
+  var props = PropertiesService.getScriptProperties();
+  var key = 'FORGOT_REQUEST_' + hashLegacy_(email).slice(0, 24);
+  var last = Number(props.getProperty(key) || 0);
+  if (last && Date.now() - last < 10 * 60 * 1000) {
+    throw new Error('Bạn đã gửi yêu cầu gần đây. Vui lòng chờ Admin xử lý.');
+  }
+  props.setProperty(key, String(Date.now()));
+
+  appendLog_({
+    email: u.email,
+    name: u.name,
+    action: 'Yêu cầu quên mật khẩu',
+    module: 'auth',
+    detail: 'Người dùng đề nghị Admin đặt lại mật khẩu'
+  });
+  return { ok: true, message: 'Đã gửi yêu cầu đến Admin' };
 }
 
 function resetPass_(data) {
