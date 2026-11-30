@@ -1035,9 +1035,25 @@ function refreshSessionPerms(silent){
 
 function renderAuthBar(){
   var el=document.getElementById('authBar'),s=currentUser();
-  var guestLines=['Chào mừng bạn đến với hệ thống','Chúc bạn một ngày làm việc hiệu quả','Cùng quản lý và gìn giữ màu xanh'];
-  var userLines=['Chúc bạn một ngày làm việc hiệu quả','Rất vui được đồng hành cùng bạn','Chúc bạn xử lý công việc thuận lợi','Cùng lan tỏa tinh thần bảo vệ rừng'];
-  var lines=s?userLines:guestLines;
+  var hour=new Date().getHours();
+  var timeLines=hour>=5&&hour<11
+    ?['Chào buổi sáng! Chúc bạn khởi đầu ngày mới nhiều năng lượng','Buổi sáng tốt lành, chúc công việc thuận lợi','Ngày mới bắt đầu, cùng giữ màu xanh rừng']
+    :hour>=11&&hour<14
+    ?['Chào buổi trưa! Chúc bạn nghỉ ngơi vui vẻ','Buổi trưa an lành, nạp thêm năng lượng nhé','Chúc bạn có giờ nghỉ trưa thật thoải mái']
+    :hour>=14&&hour<18
+    ?['Chào buổi chiều! Chúc bạn hoàn thành tốt công việc','Buổi chiều hiệu quả, mọi việc hanh thông','Vững tinh thần, trọn nhiệm vụ bảo vệ rừng']
+    :['Chào buổi tối! Chúc bạn thư giãn và bình an','Buổi tối an lành, cảm ơn bạn đã đồng hành','Khép lại ngày dài, giữ trọn tình yêu với rừng'];
+  var messages=[
+    'Mỗi cánh rừng xanh là một tương lai bền vững',
+    'Bảo vệ rừng hôm nay, gìn giữ cuộc sống ngày mai',
+    'Chủ động, trách nhiệm và tận tâm trong từng nhiệm vụ',
+    'Một hành động nhỏ, thêm một giá trị xanh',
+    'Dữ liệu chính xác góp phần quản lý rừng hiệu quả',
+    'Đoàn kết, trách nhiệm, cùng hoàn thành nhiệm vụ',
+    'Giữ rừng là trách nhiệm, cũng là niềm tự hào',
+    'Cùng chung tay gìn giữ màu xanh Xuân Lộc'
+  ];
+  var lines=s?timeLines.concat(messages):timeLines.concat(['Chào mừng bạn đến với hệ thống quản lý lâm nghiệp','Cùng quản lý và gìn giữ màu xanh'],messages);
   var greeting=lines[Math.floor(Math.random()*lines.length)];
   var who=s?greeting+', <b>'+esc(s.name)+'</b>':greeting+'!';
   var actions='';
