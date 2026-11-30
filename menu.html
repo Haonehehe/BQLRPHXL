@@ -414,7 +414,8 @@ document.documentElement.setAttribute('data-theme',t);})();
   <div class="macts"><button type="button" class="btn btn-o" onclick="closeModal()">Đóng</button><button type="button" class="btn btn-g" id="userChatSend" onclick="sendUserChat()"><i class="fa-solid fa-paper-plane"></i> Gửi tin nhắn</button></div>
  </div>
 </div>
-\n<div class="modal" id="modalForgot" onclick="if(event.target===this)closeModal()">
+
+<div class="modal" id="modalForgot" onclick="if(event.target===this)closeModal()">
   <div class="mbox">
     <h3>Quên mật khẩu</h3>
     <div class="sub">Nhập email đã đăng ký. Yêu cầu sẽ được ghi nhận để Admin kiểm tra và đặt lại mật khẩu.</div>
@@ -1021,14 +1022,16 @@ function refreshUserChatBadge(){
 }
 setTimeout(refreshUserChatBadge,1200);
 setInterval(refreshUserChatBadge,8000);
-\nfunction sendUserChat(){
+
+function sendUserChat(){
  var body=String(document.getElementById('userChatBody').value||'').trim(),err=document.getElementById('userChatErr'),btn=document.getElementById('userChatSend');
  err.textContent='';if(!body){err.textContent='Nhập nội dung tin nhắn.';return;}
  var p={action:'chatsend',body:body};var a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});
  btn.disabled=true;
  apiCall(p).then(function(res){if(!res||!res.ok)throw new Error(res.error||'Gửi tin nhắn thất bại');document.getElementById('userChatBody').value='';loadUserChat();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});
 }
-\nfunction doChangePass(){var s=currentUser();if(!s){openLogin();return;}var err=document.getElementById('passErr'),btn=document.getElementById('btnPass');var n1=document.getElementById('passNew').value,n2=document.getElementById('passNew2').value;err.style.color='var(--bad)';if(n1!==n2){err.textContent='Mật khẩu mới nhập lại không khớp';return;}btn.disabled=true;err.textContent='';changePassword(s.email,document.getElementById('passOld').value,n1).then(function(){err.style.color='var(--good)';err.textContent='Đã đổi mật khẩu';setTimeout(closeModal,800);}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
+
+function doChangePass(){var s=currentUser();if(!s){openLogin();return;}var err=document.getElementById('passErr'),btn=document.getElementById('btnPass');var n1=document.getElementById('passNew').value,n2=document.getElementById('passNew2').value;err.style.color='var(--bad)';if(n1!==n2){err.textContent='Mật khẩu mới nhập lại không khớp';return;}btn.disabled=true;err.textContent='';changePassword(s.email,document.getElementById('passOld').value,n1).then(function(){err.style.color='var(--good)';err.textContent='Đã đổi mật khẩu';setTimeout(closeModal,800);}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
 
 
 function toastPerm(title){
