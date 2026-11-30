@@ -1008,15 +1008,22 @@ function pollUserNotifications(){
   if(!r||!r.ok)return;
   var n=Number(r.unread)||0,b=document.getElementById('userNoticeBadge');
   if(b){b.textContent=n>99?'99+':String(n);b.style.display=n?'inline-block':'none';}
-  if(userNoticeBaseline!==null&&n>userNoticeBaseline){
-   var msg='Bạn có '+(n-userNoticeBaseline)+' thông báo mới từ Admin.';
+  var msg='';
+  if(userNoticeBaseline===null&&n>0){
+   msg='Bạn có '+n+' thông báo chưa đọc từ Admin.';
+  }else if(userNoticeBaseline!==null&&n>userNoticeBaseline){
+   msg='Bạn có '+(n-userNoticeBaseline)+' thông báo mới từ Admin.';
+  }
+  if(msg){
    showUserNoticeToast(msg);
    if('Notification' in window&&Notification.permission==='granted'){
     try{new Notification('Thông báo từ Admin',{body:msg,icon:'favicon-bqlrph.png'});}catch(e){}
    }
   }
   userNoticeBaseline=n;
- }).catch(function(){}).then(function(){userNoticeBusy=false;});
+ }).catch(function(e){
+  console.warn('Không tải được thông báo từ Admin:',e);
+ }).then(function(){userNoticeBusy=false;});
 }
 function openUserNotifications(){
  var old=document.getElementById('userNoticePopup');if(old){old.remove();return;}
