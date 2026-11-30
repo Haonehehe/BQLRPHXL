@@ -696,6 +696,7 @@ function shell(inner){
     '<div><h1>Quản trị hệ thống</h1><p>BQLRPH Xuân Lộc · '+esc(mode)+'</p></div></div>'+
     '<div class="top-actions">'+
     '<a class="btn btn-o" href="menu.html"><i class="fa-solid fa-house"></i> Menu</a>'+
+    '<button type="button" class="btn btn-o" onclick="openForgotRequests()"><i class="fa-solid fa-key"></i> Quên mật khẩu <span id="forgotReqBadge" class="tag pending" style="margin-left:4px">…</span></button>'+
     '<button type="button" class="btn btn-o" onclick="openActivityLog()"><i class="fa-solid fa-clock-rotate-left"></i> Nhật ký</button>'+
     '<button type="button" class="btn btn-o" onclick="loadUsers()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button>'+
     '<button type="button" class="btn btn-dark" onclick="logoutUser();location.href=\'menu.html\'"><i class="fa-solid fa-right-from-bracket"></i> Thoát</button>'+
@@ -1120,6 +1121,9 @@ function loadUsers(){
     html+='<div class="panel" id="acc-sheets">';
     html+='<button type="button" class="panel-h" onclick="toggleAcc(\'acc-sheets\')"><span class="panel-left"><i class="fa-solid fa-link c-violet"></i> Nguồn Google Sheet</span><i class="fa-solid fa-chevron-down chev"></i></button>';
     html+='<div class="panel-b">'+sheetSourcesCardInner()+'</div></div>';
+    html+='<div class="panel" id="acc-forgot">';
+    html+='<button type="button" class="panel-h" onclick="openForgotRequests()"><span class="panel-left"><i class="fa-solid fa-key c-amber"></i> Yêu cầu quên mật khẩu</span><i class="fa-solid fa-chevron-down chev"></i></button>';
+    html+='<div class="panel-b"><div id="forgotRequestsBox"><p style="padding:12px;color:#64748b;font-size:13px">Bấm để tải yêu cầu.</p></div></div></div>';
     html+='<div class="panel" id="acc-log">';
     html+='<button type="button" class="panel-h" onclick="openActivityLog()"><span class="panel-left"><i class="fa-solid fa-clock-rotate-left c-amber"></i> Nhật ký hoạt động</span><i class="fa-solid fa-chevron-down chev"></i></button>';
     html+='<div class="panel-b"><div id="activityLogBox"><p style="padding:12px;color:#64748b;font-size:13px">Bấm “Nhật ký” để tải.</p></div></div></div>';
@@ -1128,6 +1132,7 @@ function loadUsers(){
     shell(html);
     loadThongbaoPosts();
     loadPcccrAdminCap();
+    loadForgotRequests();
   }).catch(function(e){
     shell('<div class="note" style="background:#fff1f2;border-color:#fecdd3;color:#9f1239"><b>Lỗi tải:</b> '+esc(e.message||e)+'</div>');
   });
@@ -1173,6 +1178,43 @@ function doReject(email){if(!confirm('Từ chối '+email+'?'))return;rejectUser
 function doDisable(email){if(!confirm('Khóa '+email+'?'))return;disableUser(email).then(function(){toast('Đã khóa');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doSavePerms(email,id){updatePerms(email,readPerms(id)).then(function(){toast('Đã lưu quyền');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doResetPass(email){var np=prompt('Mật khẩu mới cho '+email+' (tối thiểu 6 ký tự):','');if(np==null)return;resetPassword(email,np).then(function(){toast('Đã đặt lại mật khẩu');}).catch(function(e){toast(e.message||e);});}
+
+/* ===== Hộp thư yêu cầu quên mật khẩu ===== */
+function loadForgotRequests(){
+  if(!useCloud()) return;
+  var c; try{c=adminCred();}catch(e){return;}
+  apiCall(Object.assign({action:'listforgotrequests'},c)).then(function(res){
+    if(!res||!res.ok) throw new Error(res.error||'Không tải được yêu cầu');
+    var items=res.requests||[];
+    var pending=items.filter(function(x){return x.status!=='Đã xử lý';}).length;
+    var badge=document.getElementById('forgotReqBadge');
+    if(badge){badge.textContent=String(pending);badge.style.display=pending?'inline-flex':'none';}
+    var box=document.getElementById('forgotRequestsBox'); if(!box)return;
+    var html='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap"><b>Yêu cầu quên mật khẩu ('+pending+' chờ xử lý)</b><button class="btn btn-o btn-sm" type="button" onclick="loadForgotRequests()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div>';
+    if(!items.length) html+='<p style="padding:14px;color:#64748b;font-size:13px">Chưa có yêu cầu nào.</p>';
+    else{
+      html+='<div style="max-height:420px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:650px"><thead><tr style="text-align:left;background:#f8fafc"><th style="padding:8px">Thời gian</th><th style="padding:8px">Người yêu cầu</th><th style="padding:8px">Trạng thái</th><th style="padding:8px">Thao tác</th></tr></thead><tbody>';
+      items.forEach(function(x){
+        var done=x.status==='Đã xử lý';
+        html+='<tr style="border-top:1px solid #e2e8f0"><td style="padding:8px;white-space:nowrap">'+esc(x.time||'')+'</td><td style="padding:8px"><b>'+esc(x.name||'')+'</b><div style="color:#64748b">'+esc(x.email||'')+'</div></td><td style="padding:8px">'+(done?'<span class="tag approved">Đã xử lý</span>':'<span class="tag pending">Chờ xử lý</span>')+(done?'<div style="font-size:11px;color:#64748b;margin-top:3px">'+esc(x.handledBy||'')+'</div>':'')+'</td><td style="padding:8px">'+(done?'<span style="color:#64748b">Hoàn tất</span>':'<button class="btn btn-g btn-sm" type="button" onclick="resolveForgotRequest('+Number(x.row)+')"><i class="fa-solid fa-check"></i> Đã tiếp nhận</button>')+'</td></tr>';
+      });
+      html+='</tbody></table></div>';
+    }
+    box.innerHTML=html;
+  }).catch(function(e){var box=document.getElementById('forgotRequestsBox');if(box)box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>';});
+}
+function resolveForgotRequest(row){
+  var c;try{c=adminCred();}catch(e){toast(e.message||e);return;}
+  apiCall(Object.assign({action:'resolveforgotrequest',row:row},c)).then(function(res){
+    if(!res||!res.ok)throw new Error(res.error||'Không cập nhật được');
+    toast('Đã ghi nhận tiếp nhận yêu cầu');loadForgotRequests();
+  }).catch(function(e){toast(e.message||e);});
+}
+function openForgotRequests(){
+  var p=document.getElementById('acc-forgot');
+  if(!p){toast('Đang tải trang, thử lại sau giây lát');return;}
+  p.classList.add('open');loadForgotRequests();p.scrollIntoView({behavior:'smooth',block:'start'});
+}
 
 /* ===== Nhật ký hoạt động ===== */
 function loadActivityLog(){
