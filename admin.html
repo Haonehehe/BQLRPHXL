@@ -1252,6 +1252,7 @@ function loadActivityLog(){
   }).catch(function(e){ toast(e.message||e); if(box) box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; });
 }
 
+setInterval(function(){ try{loadForgotRequests();}catch(e){} },60000);
 loadUsers();
 function openActivityLog(){
   var p=document.getElementById('acc-log');
