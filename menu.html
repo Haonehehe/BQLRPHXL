@@ -992,6 +992,7 @@ function doForgotHint(){
 
 /* ===== Thông báo riêng từ Admin ===== */
 var userNoticeBaseline=null,userNoticeBusy=false;
+function showUserNoticeToast(message){var el=document.getElementById('userNoticeToast');if(!el){el=document.createElement('div');el.id='userNoticeToast';el.style.cssText='position:fixed;z-index:10000;right:16px;bottom:58px;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:12px;background:#0f766e;color:#fff;font:600 13px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.2)';document.body.appendChild(el);}el.textContent=message;el.style.display='block';clearTimeout(window._userNoticeToastTimer);window._userNoticeToastTimer=setTimeout(function(){el.style.display='none';},3500);}
 function userNoticeAuth(markRead){
  var p={action:'usernotifications',markRead:!!markRead},a=authPayload();
  Object.keys(a).forEach(function(k){p[k]=a[k];});
@@ -1006,7 +1007,7 @@ function pollUserNotifications(){
   if(b){b.textContent=n>99?'99+':String(n);b.style.display=n?'inline-block':'none';}
   if(userNoticeBaseline!==null&&n>userNoticeBaseline){
    var msg='Bạn có '+(n-userNoticeBaseline)+' thông báo mới từ Admin.';
-   if(typeof toast==='function')toast(msg);
+   showUserNoticeToast(msg);
    if('Notification' in window&&Notification.permission==='granted'){
     try{new Notification('Thông báo từ Admin',{body:msg,icon:'favicon-bqlrph.png'});}catch(e){}
    }
@@ -1033,7 +1034,7 @@ function openUserNotifications(){
 }
 function requestUserBrowserNotifications(){
  if(!('Notification' in window)){toast('Trình duyệt không hỗ trợ thông báo desktop');return;}
- Notification.requestPermission().then(function(p){toast(p==='granted'?'Đã bật thông báo trên trình duyệt':'Chưa được cấp quyền thông báo');});
+ Notification.requestPermission().then(function(p){showUserNoticeToast(p==='granted'?'Đã bật thông báo trên trình duyệt':'Chưa được cấp quyền thông báo');});
 }
 
 /* ===== Hộp thư trao đổi trực tiếp với Admin ===== */
