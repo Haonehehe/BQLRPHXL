@@ -1244,7 +1244,7 @@ function loadAdminChat(silent){
   html+='<div id="adminChatThread" style="height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;padding:10px;margin:10px 0;background:#fff">Đang tải…</div>';
   html+='<textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…" style="width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px;font:inherit" '+(!adminChatSelected?'disabled':'')+'></textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="btn btn-g" onclick="sendAdminChat()" '+(!adminChatSelected?'disabled':'')+'><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></div>';
   box.innerHTML=html;
-  if(adminChatSelected)loadAdminChatThread(adminChatSelected);
+  var chatPanel=document.getElementById('acc-chat');if(adminChatSelected&&chatPanel&&chatPanel.classList.contains('open'))loadAdminChatThread(adminChatSelected);
  }).catch(function(e){if(!silent){var box=document.getElementById('adminChatBox');if(box)box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; }});
 }
 function loadAdminChatThread(email){
