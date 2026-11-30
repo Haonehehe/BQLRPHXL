@@ -869,9 +869,8 @@ function appendLog_(rec) {
       String(rec.location || ''),
       String(rec.ua || '').slice(0, 250)
     ]);
-    // Header + đúng 100 log mới nhất; xóa các dòng cũ nhất ngay khi vượt giới hạn.
-    var last = sh.getLastRow();
-    if (last > 101) sh.deleteRows(2, last - 100);
+    // Lưu toàn bộ lịch sử; không tự xóa log cũ để tránh mất dấu vết thao tác.
+
   } finally {
     lock.releaseLock();
   }
@@ -898,7 +897,7 @@ function listLog_(data) {
   var values = sh.getDataRange().getValues();
   if (values.length < 2) return { ok: true, logs: [] };
 
-  var limit = Math.min(Math.max(parseInt(data.limit, 10) || 100, 1), 100);
+  var limit = Math.min(Math.max(parseInt(data.limit, 10) || 500, 1), 1000);
   var emailFilter = String(data.email || '').trim().toLowerCase();
   var moduleFilter = String(data.module || '').trim().toLowerCase();
 
