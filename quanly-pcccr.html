@@ -407,15 +407,46 @@ async function loadCapReference(){try{const t=await loadGviz('1XtE06-U5kUfsiOro4
 function loadGviz(sid,gid){return new Promise((resolve,reject)=>{const cb='pcccrGViz_'+Date.now()+'_'+Math.floor(Math.random()*100000),script=document.createElement('script');let timer=setTimeout(()=>{cleanup();reject(new Error('Quá thời gian tải Sheet. Kiểm tra quyền xem dữ liệu.'))},15000);function cleanup(){clearTimeout(timer);try{delete window[cb]}catch(e){window[cb]=undefined}if(script.parentNode)script.parentNode.removeChild(script)}window[cb]=d=>{cleanup();if(d&&d.status==='error')reject(new Error(d.errors&&d.errors[0]&&d.errors[0].detailed_message||'Google Sheets từ chối truy cập'));else if(d&&d.table)resolve(d.table);else reject(new Error('Sheet không có dữ liệu hợp lệ'))};script.onerror=()=>{cleanup();reject(new Error('Không thể đọc Google Sheets. Hãy chia sẻ quyền xem cho bất kỳ ai có liên kết.'))};script.src='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(sid)+'/gviz/tq?tqx=responseHandler:'+cb+'&gid='+encodeURIComponent(gid)+'&headers=1';document.body.appendChild(script)})}
 function norm(v){return String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'')}
 function cell(row,i){return i<0||!row.c||!row.c[i]?null:row.c[i].v}
-function num(v){if(v==null||v==='')return 0;if(typeof v==='number')return v;return Number(String(v).replace(/,/g,'.').replace(/[^0-9.-]/g,''))||0}
+function num(v){if(v==null||v==='')return 0;if(typeof v==='number')return v;let s=String(v).trim().replace(/\\s/g,'');if(s.includes(',')&&s.includes('.'))s=s.replace(/\\./g,'').replace(',','.');else if(s.includes(','))s=s.replace(',','.');return Number(s.replace(/[^0-9.-]/g,''))||0}
 function percent(th,kh){return kh?Math.round(th/kh*1000)/10:0}
 function parseProgress(table){
- const cols=(table.cols||[]).map(c=>norm(c.label||c.id)),find=a=>{for(let i=0;i<cols.length;i++)if(a.some(x=>cols[i]===x))return i;for(let i=0;i<cols.length;i++)if(a.some(x=>cols[i].includes(x)||x.includes(cols[i])))return i;return -1};
- const ix={stt:find(['stt','so']),name:find(['hangmuc','noidung','congviec']),unit:find(['dvt','donvitinh'])};
- const totalKH=find(['tongkh','tongkehoach','tongcongkh','khtong']),totalTH=find(['tongth','tongthuchien','tongcongth','thtong']);
- const aliases={GH:['giahuynh','gh'],NL:['nuile','nl'],TT:['trantao','tt'],LC:['lancat','lc'],GP:['giaphu','gp'],DV:['damvoi','dv']},map={};
- codes.forEach(k=>{const a=aliases[k];map[k]={kh:find(a.map(x=>x+'kh').concat(a.map(x=>'kh'+x))),th:find(a.map(x=>x+'th').concat(a.map(x=>'th'+x)))}});
- return (table.rows||[]).map((r,i)=>{const name=cell(r,ix.name);if(name==null||String(name).trim()==='')return null;let pt={},sumK=0,sumT=0;codes.forEach(k=>{let kh=num(cell(r,map[k].kh)),th=num(cell(r,map[k].th));sumK+=kh;sumT+=th;pt[k]={kh,th,tyLe:percent(th,kh)}});let kh=cell(r,totalKH),th=totalTH===totalKH?null:cell(r,totalTH);kh=kh==null||kh===''?sumK:num(kh);th=th==null||th===''?sumT:num(th);return{stt:cell(r,ix.stt)||i+1,hangMuc:String(name),dvt:String(cell(r,ix.unit)||''),tong:{kh,th,tyLe:percent(th,kh)},phanTruong:pt}}).filter(Boolean)
+ // Cấu trúc tab nguồn: STT, Hạng mục, ĐVT; sau đó là 7 nhóm x 3 cột (KH, TH, %).
+ // Google Visualization thường không giữ được tên từng cột con khi tiêu đề nhóm được gộp ô,
+ // vì vậy đọc theo vị trí cột cố định thay vì dò tên tiêu đề mơ hồ.
+ const cols=table.cols||[];
+ if(cols.length<24) throw Error('Bảng tiến độ cần đủ 24 cột (3 cột thông tin + 7 nhóm KH/TH/%). Hiện chỉ đọc được '+cols.length+' cột.');
+ const read=(row,index)=>{
+  if(!row||!row.c||!row.c[index])return null;
+  const x=row.c[index];
+  return x.v!==undefined&&x.v!==null?x.v:(x.f!==undefined?x.f:null);
+ };
+ const result=[];
+ (table.rows||[]).forEach((r,i)=>{
+  const name=read(r,1);
+  if(name==null||String(name).trim()==='')return;
+  const label=norm(name);
+  // Bỏ dòng tiêu đề KH/TH/% mà Google Sheets có thể trả về như một dòng dữ liệu.
+  if(['th','%','tyle','hangmuc'].includes(label))return;
+  const pt={};
+  let sumK=0,sumT=0;
+  codes.forEach((k,j)=>{
+   const base=6+j*3;
+   const kh=num(read(r,base)),th=num(read(r,base+1));
+   sumK+=kh;sumT+=th;
+   pt[k]={kh,th,tyLe:percent(th,kh)};
+  });
+  const khValue=read(r,3),thValue=read(r,4);
+  const kh=khValue==null||khValue===''?sumK:num(khValue);
+  const th=thValue==null||thValue===''?sumT:num(thValue);
+  result.push({
+   stt:read(r,0)||result.length+1,
+   hangMuc:String(name),
+   dvt:String(read(r,2)||''),
+   tong:{kh,th,tyLe:percent(th,kh)},
+   phanTruong:pt
+  });
+ });
+ return result;
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(n){return Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:2})}
