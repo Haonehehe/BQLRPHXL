@@ -760,7 +760,7 @@ function notifyAdminDesktop(title,body){
  try{var n=new Notification(title,{body:body,icon:'favicon-bqlrph.png'});n.onclick=function(){window.focus();};}catch(e){}
 }
 function pollAdminAlerts(){
- if(!useCloud()||document.hidden)return;
+ if(!useCloud())return;
  var c;try{c=adminCred();}catch(e){return;}
  Promise.all([
   apiCall(Object.assign({action:'list'},c)),
@@ -1332,10 +1332,11 @@ function adminChatMessageHtml(ms){
 }
 function renderAdminChatShell(){
  var box=document.getElementById('adminChatBox');if(!box||document.getElementById('adminChatThread'))return;
- box.innerHTML='<div class="admin-chat-layout"><aside class="admin-chat-list"><b class="admin-chat-list-title">Người trao đổi</b><div id="adminChatConversations" class="admin-chat-list-items"><p class="admin-chat-empty">Đang tải danh sách…</p></div></aside><section class="admin-chat-main"><div class="admin-chat-head"><b id="adminChatSelectedLabel">Chọn người dùng</b><button type="button" class="btn btn-o btn-sm" onclick="loadAdminChat(false)"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div><div id="adminChatThread" class="admin-chat-thread"><p class="admin-chat-empty">Chọn một người dùng để xem nội dung trao đổi.</p></div><div class="admin-chat-compose"><textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…"></textarea><div class="admin-chat-send-row"><button type="button" class="btn btn-g" id="adminChatSendBtn" onclick="sendAdminChat()"><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></section></div>';
+ box.innerHTML='<div class="admin-chat-layout"><aside class="admin-chat-list"><b class="admin-chat-list-title">Danh sách người dùng</b><div id="adminChatConversations" class="admin-chat-list-items"><p class="admin-chat-empty">Đang tải danh sách…</p></div></aside><section class="admin-chat-main"><div class="admin-chat-head"><b id="adminChatSelectedLabel">Chọn người dùng</b><button type="button" class="btn btn-o btn-sm" onclick="loadAdminChat(false)"><i class="fa-solid fa-arrows-rotate"></i> Làm mới</button></div><div id="adminChatThread" class="admin-chat-thread"><p class="admin-chat-empty">Chọn một người dùng để xem nội dung trao đổi.</p></div><div class="admin-chat-compose"><textarea id="adminChatBody" rows="3" maxlength="3000" placeholder="Nhập nội dung phản hồi…"></textarea><div class="admin-chat-send-row"><button type="button" class="btn btn-g" id="adminChatSendBtn" onclick="sendAdminChat()"><i class="fa-solid fa-paper-plane"></i> Gửi phản hồi</button></div></div></section></div>';
 }
 function renderAdminConversations(users,conv){
  users=users||[];conv=conv||[];
+ window._adminChatUsers=users;window._adminChatThreads=conv;
  var byEmail={};
  users.forEach(function(u){byEmail[String(u.email||'').toLowerCase()]={email:u.email,name:u.name||u.email,status:u.status||'user',unread:0,lastTime:'',lastBody:'Chưa có tin nhắn'};});
  conv.forEach(function(x){var k=String(x.email||'').toLowerCase();byEmail[k]=Object.assign(byEmail[k]||{},x);});
@@ -1391,7 +1392,7 @@ function selectAdminChat(email){
  if(email===adminChatSelected)return;
  adminChatSelected=email;adminThreadFingerprint='';adminChatFingerprint='';
  var label=document.getElementById('adminChatSelectedLabel');if(label)label.textContent=email;
- renderAdminConversations(window._adminChatConversations||[]);
+ renderAdminConversations(window._adminChatUsers||[],window._adminChatThreads||[]);
  loadAdminChatThread(email);
 }
 function sendAdminChat(){
@@ -1446,7 +1447,7 @@ function loadActivityLog(){
   }).catch(function(e){ toast(e.message||e); if(box) box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; });
 }
 
-setInterval(function(){ if(document.hidden)return;try{loadForgotRequests();loadAdminChat(true);pollAdminPendingUsers();pollAdminAlerts();}catch(e){} },25000);
+setInterval(function(){ try{if(!document.hidden){loadForgotRequests();loadAdminChat(true);pollAdminPendingUsers();}pollAdminAlerts();}catch(e){} },25000);
 loadUsers();
 pollAdminPendingUsers();
 pollAdminAlerts();
