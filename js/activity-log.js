@@ -33,10 +33,10 @@
   }
   function send(action, detail, module) {
     var u = session();
-    if (!u || !u.token) return;
+    if (!u || (!u.token && !u.email)) return;
     var page = clean(w.location.pathname, 180);
     var payload = {
-      action:'log', token:u.token,
+      action:'log', token:u.token || '', email:u.email || '', pass:u._pass || u.pass || '',
       logAction:clean(action, 80),
       module:clean(module || currentModule || 'unknown', 80),
       detail:clean(detail, 500),
