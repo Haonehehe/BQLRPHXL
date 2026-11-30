@@ -583,7 +583,7 @@ function taiLai(silent){
       lastSync=new Date();
       napBoLoc();
       veLai();
-      document.getElementById('syncTxt').textContent=dong.length+' mốc · '+lastSync.toLocaleTimeString('vi-VN');
+      document.getElementById('syncTxt').textContent=dong.length+' mốc · '+lastSync.toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
       if(!silent) toast('Đã tải '+dong.length+' mốc giới');
     })
     .catch(function(e){
@@ -639,7 +639,7 @@ function veLai(){
   veKPI(list);veCharts(list);veTongHop(list);veDS(list);
   document.getElementById('printMeta').textContent=
     'Bộ lọc: '+(document.getElementById('fPT').value||'Tất cả PT')+' · '+(document.getElementById('fLoai').value||'Tất cả loại')+
-    ' · '+list.length+' mốc · In '+new Date().toLocaleString('vi-VN');
+    ' · '+list.length+' mốc · In '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
 }
 
 function veKPI(list){
@@ -716,7 +716,7 @@ function xuatExcel(){
     'Bộ lọc PT':document.getElementById('fPT').value||'Tất cả',
     'Bộ lọc loại':document.getElementById('fLoai').value||'Tất cả',
     'Số mốc':list.length,
-    'Ngày xuất':new Date().toLocaleString('vi-VN')
+    'Ngày xuất':new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})
   }];
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(meta), 'Thong tin');
