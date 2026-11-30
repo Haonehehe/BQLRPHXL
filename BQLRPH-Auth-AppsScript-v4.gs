@@ -710,15 +710,17 @@ function chatList_(data) {
   var sh = ensureChatSheet_(), last = sh.getLastRow(), rows = [];
   if (last < 2) return {ok:true,messages:rows,conversations:[]};
   var values = sh.getRange(2,1,last-1,7).getValues();
-  var changed = false;
+  var changed = false, unreadCount = 0;
   for (var i=0;i<values.length;i++) {
     var r=values[i], from=String(r[2]||'').toLowerCase(), to=String(r[4]||'').toLowerCase();
     var include = admin ? (!targetEmail ? (from===user.email || to===user.email || findUser_(from)&&findUser_(from).role!=='admin') : (from===targetEmail || to===targetEmail)) : (from===user.email || to===user.email);
     if (!include) continue;
     var incoming = to===user.email && from!==user.email;
-    var wasUnread = incoming && (!admin || !!targetEmail) && String(r[6])!=='Đã đọc';
-    rows.push({id:String(r[0]),time:String(r[1]),fromEmail:String(r[2]),fromName:String(r[3]),toEmail:String(r[4]),body:String(r[5]),read:String(r[6]),unread:wasUnread});
-    if (wasUnread) { values[i][6]='Đã đọc'; changed=true; }
+    var isUnread = incoming && String(r[6])!=='Đã đọc';
+    if (isUnread) unreadCount++;
+    var markRead = isUnread && ((admin && !!targetEmail) || (!admin && data.markRead===true));
+    rows.push({id:String(r[0]),time:String(r[1]),fromEmail:String(r[2]),fromName:String(r[3]),toEmail:String(r[4]),body:String(r[5]),read:String(r[6]),unread:isUnread});
+    if (markRead) { values[i][6]='Đã đọc'; changed=true; }
   }
   if (changed) sh.getRange(2,1,values.length,7).setValues(values);
   rows.sort(function(a,b){return String(a.time).localeCompare(String(b.time));});
@@ -732,7 +734,7 @@ function chatList_(data) {
       if (m.toEmail===user.email && m.fromEmail!==user.email && m.unread) conv[email].unread++;
     });
   }
-  return {ok:true,messages:rows,conversations:Object.keys(conv).map(function(k){return conv[k];})};
+  return {ok:true,messages:rows,unread:unreadCount,conversations:Object.keys(conv).map(function(k){return conv[k];})};
 }
 
 function resetPass_(data) {
