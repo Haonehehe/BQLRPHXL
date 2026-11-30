@@ -1343,7 +1343,7 @@ function renderAdminConversations(users,conv){
  var all=Object.keys(byEmail).map(function(k){return byEmail[k];});
  window._adminChatConversations=all;
  var list=document.getElementById('adminChatConversations');if(!list)return;
- var signature=JSON.stringify(all.map(function(x){return [x.email,x.name,x.status,x.unread,x.lastTime,x.lastBody];}));
+ var signature=adminChatSelected+'|'+JSON.stringify(all.map(function(x){return [x.email,x.name,x.status,x.unread,x.lastTime,x.lastBody];}));
  if(signature===adminChatFingerprint)return;
  adminChatFingerprint=signature;
  var sorted=all.sort(function(x,y){return String(y.lastTime||'').localeCompare(String(x.lastTime||''))||String(x.name).localeCompare(String(y.name));});
