@@ -525,7 +525,8 @@ function login_(data) {
       name: u.name,
       role: u.role,
       perms: u.perms,
-      status: u.status
+      status: u.status,
+      emailVerified: u.role === 'admin' || u.emailVerified
     }
   };
 }
@@ -566,10 +567,11 @@ function approve_(data) {
   updateUserRow_(u, {
     status: 'approved',
     perms: perms.join(','),
-    approvedat: new Date().toISOString()
+    approvedat: new Date().toISOString(),
+    emailverified: 'FALSE'
   });
   logAdminAction_(admin, data, 'Duyệt tài khoản', 'Đã duyệt tài khoản: ' + u.email);
-  pushUserNotice_(u.email,'account-approved','Tài khoản đã được duyệt','Tài khoản của bạn đã được Ban Quản trị phê duyệt. Bạn có thể đăng nhập và sử dụng các chức năng được cấp quyền.');
+  pushUserNotice_(u.email,'account-approved','Tài khoản đã được duyệt','Tài khoản của bạn đã được Ban Quản trị phê duyệt. Bạn có thể đăng nhập. Ở lần đăng nhập đầu tiên, hệ thống sẽ yêu cầu xác minh email trước khi mở các module chuyên môn.');
   return { ok: true };
 }
 
