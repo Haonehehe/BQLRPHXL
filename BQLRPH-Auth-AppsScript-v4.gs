@@ -443,9 +443,32 @@ function verifyRegistration_(data){throw new Error('Xác minh email chỉ thực
 /* OTP xác minh email sau khi duyệt tài khoản */
 var EMAIL_OTP_SHEET='EmailVerificationOTP';
 function ensureEmailOtpSheet_(){
-  var ss=ss_(),sh=ss.getSheetByName(EMAIL_OTP_SHEET);
-  if(!sh){sh=ss.insertSheet(EMAIL_OTP_SHEET);sh.appendRow(['email','otpHash','createdAt','expiresAt','attempts','lastSentAt']);sh.setFrozenRows(1);}
-  return sh;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = ss_();
+    var sh = ss.getSheetByName(EMAIL_OTP_SHEET);
+
+    // Kiểm tra lại dưới khóa để tránh hai yêu cầu đồng thời cùng tạo một trang tính.
+    if (!sh) {
+      try {
+        sh = ss.insertSheet(EMAIL_OTP_SHEET);
+      } catch (e) {
+        // Nếu một tiến trình khác vừa tạo xong, lấy lại trang tính thay vì báo trùng tên.
+        sh = ss.getSheetByName(EMAIL_OTP_SHEET);
+        if (!sh) throw e;
+      }
+    }
+
+    var headers = ['email','otpHash','createdAt','expiresAt','attempts','lastSentAt'];
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+      sh.setFrozenRows(1);
+    }
+    return sh;
+  } finally {
+    lock.releaseLock();
+  }
 }
 function sendEmailOtp_(data){
   var token=String(data.token||data.sessionToken||''),sess=getSession_(token);
