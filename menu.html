@@ -1130,6 +1130,8 @@ function refreshSessionPerms(silent){
       var next={
         email:u.email, name:u.name, role:u.role||'user',
         perms:extractPermsFromUser(u), loginAt:s.loginAt||new Date().toISOString(),
+        emailVerified:u.emailVerified===true,
+        token:res.token||s.token||'',
         _pass:s._pass, refreshedAt:new Date().toISOString()
       };
       setSession(next);
