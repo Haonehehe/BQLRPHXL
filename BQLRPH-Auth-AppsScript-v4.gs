@@ -35,7 +35,7 @@ var RECENT_MINUTES = 60;
 var SESSION_TTL_HOURS = 72;
 var MAX_LOGIN_ATTEMPTS = 5;
 var LOCK_MINUTES = 15;
-var VERSION = 5;
+var VERSION = 6;
 
 /* ===================== Entry ===================== */
 
@@ -823,7 +823,7 @@ function resetPass_(data) {
   if (np.length < 6) throw new Error('Mật khẩu mới tối thiểu 6 ký tự');
   updateUserRow_(u, { pass: hashForStore_(np) });
   logAdminAction_(admin, data, 'Đặt lại mật khẩu', 'Đã đặt lại mật khẩu cho tài khoản: ' + u.email);
-  pushUserNotice_(u.email,'password-reset','Admin đã đặt lại mật khẩu','Mật khẩu mới của bạn là: ' + np + '\\n\\nVui lòng đăng nhập bằng mật khẩu mới và đổi lại mật khẩu sau khi đăng nhập.');
+  pushUserNotice_(u.email,'password-reset','Admin đã đặt lại mật khẩu','Mật khẩu mới của bạn là: ' + np + '\n\nVui lòng đăng nhập bằng mật khẩu mới và đổi lại mật khẩu sau khi đăng nhập.');
   return { ok: true };
 }
 
