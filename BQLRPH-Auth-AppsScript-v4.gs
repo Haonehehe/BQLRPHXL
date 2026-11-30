@@ -716,7 +716,7 @@ function chatList_(data) {
     var include = admin ? (!targetEmail ? (from===user.email || to===user.email || findUser_(from)&&findUser_(from).role!=='admin') : (from===targetEmail || to===targetEmail)) : (from===user.email || to===user.email);
     if (!include) continue;
     var incoming = to===user.email && from!==user.email;
-    var wasUnread = incoming && String(r[6])!=='Đã đọc';
+    var wasUnread = incoming && (!admin || !!targetEmail) && String(r[6])!=='Đã đọc';
     rows.push({id:String(r[0]),time:String(r[1]),fromEmail:String(r[2]),fromName:String(r[3]),toEmail:String(r[4]),body:String(r[5]),read:String(r[6]),unread:wasUnread});
     if (wasUnread) { values[i][6]='Đã đọc'; changed=true; }
   }
