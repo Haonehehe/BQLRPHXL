@@ -731,10 +731,15 @@ function chatSend_(data) {
   var sender, targetEmail, target, isAdmin = false;
   if (String(data.token || data.sessionToken || '')) {
     var tok = getSession_(String(data.token || data.sessionToken || ''));
-    if (!tok) throw new Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
-    sender = findUser_(tok.email);
-    if (!sender || sender.status !== 'approved') throw new Error('Tài khoản không còn hoạt động');
-    isAdmin = sender.role === 'admin';
+    if (tok) {
+      sender = findUser_(tok.email);
+      if (!sender || sender.status !== 'approved') throw new Error('Tài khoản không còn hoạt động');
+      isAdmin = sender.role === 'admin';
+    } else if (data.adminEmail || data.adminPass) {
+      sender = requireAdmin_(data); isAdmin = true;
+    } else {
+      throw new Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+    }
   } else if (data.adminEmail || data.adminPass) {
     sender = requireAdmin_(data); isAdmin = true;
   } else {
