@@ -731,6 +731,27 @@ function requireAdmin(){
   return true;
 }
 
+var adminNoticeCounts={users:0,forgot:0,chat:0};
+function updateAdminNotice(kind,count){
+ adminNoticeCounts[kind]=Math.max(0,Number(count)||0);
+ var total=adminNoticeCounts.users+adminNoticeCounts.forgot+adminNoticeCounts.chat;
+ var b=document.getElementById('adminNoticeBadge');if(b){b.textContent=total>99?'99+':String(total);b.style.display=total?'inline-flex':'none';}
+}
+function openAdminNotifications(){
+ var old=document.getElementById('adminNoticePopup');if(old){old.remove();return;}
+ var n=adminNoticeCounts,total=n.users+n.forgot+n.chat;
+ var p=document.createElement('div');p.id='adminNoticePopup';
+ p.style.cssText='position:fixed;z-index:9999;right:18px;top:76px;width:min(340px,calc(100vw - 28px));background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 16px 44px rgba(15,23,42,.2);padding:14px;color:#0f172a';
+ p.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b><i class="fa-solid fa-bell" style="color:#d97706"></i> Thông báo quản trị</b><button type="button" onclick="document.getElementById(\'adminNoticePopup\').remove()" style="border:0;background:none;font-size:18px">×</button></div>'+
+ '<button type="button" onclick="openPendingUsers();document.getElementById(\'adminNoticePopup\').remove()" style="width:100%;text-align:left;padding:11px;border:0;border-radius:9px;background:#fff7ed;margin:3px 0"><b>Đăng ký tài khoản mới</b><span style="float:right;color:#dc2626;font-weight:700">'+n.users+'</span><div style="font-size:11px;color:#64748b">Yêu cầu chờ Admin duyệt</div></button>'+
+ '<button type="button" onclick="openForgotRequests();document.getElementById(\'adminNoticePopup\').remove()" style="width:100%;text-align:left;padding:11px;border:0;border-radius:9px;background:#f8fafc;margin:3px 0"><b>Yêu cầu quên mật khẩu</b><span style="float:right;color:#dc2626;font-weight:700">'+n.forgot+'</span><div style="font-size:11px;color:#64748b">Yêu cầu cần tiếp nhận</div></button>'+
+ '<button type="button" onclick="openAdminChat();document.getElementById(\'adminNoticePopup\').remove()" style="width:100%;text-align:left;padding:11px;border:0;border-radius:9px;background:#f8fafc;margin:3px 0"><b>Tin nhắn người dùng</b><span style="float:right;color:#dc2626;font-weight:700">'+n.chat+'</span><div style="font-size:11px;color:#64748b">Tin nhắn chưa đọc</div></button>'+
+ (total?'<p style="font-size:11px;color:#64748b;margin:9px 2px 0">Có '+total+' thông báo cần chú ý.</p>':'<p style="font-size:12px;color:#64748b;margin:9px 2px 0">Hiện không có yêu cầu mới.</p>');
+ document.body.appendChild(p);
+}
+function openPendingUsers(){var p=document.getElementById('acc-pending');if(!p){loadUsers();setTimeout(openPendingUsers,500);return;}p.classList.add('open');p.scrollIntoView({behavior:'smooth',block:'start'});}
+function pollAdminPendingUsers(){if(!useCloud()||document.hidden)return;var c;try{c=adminCred();}catch(e){return;}apiCall({action:'list',adminEmail:c.adminEmail,adminPass:c.adminPass}).then(function(r){if(!r||!r.ok)return;updateAdminNotice('users',(r.users||[]).filter(function(u){return u.status==='pending';}).length);}).catch(function(){});}
+
 function shell(inner){
   var mode=useCloud()?'Google Sheet · đồng bộ':'Local · máy này';
   document.getElementById('app').innerHTML=
@@ -738,6 +759,7 @@ function shell(inner){
     '<div class="logo"><div class="logo-i"><i class="fa-solid fa-user-shield"></i></div>'+
     '<div><h1>Quản trị hệ thống</h1><p>BQLRPH Xuân Lộc · '+esc(mode)+'</p></div></div>'+
     '<div class="top-actions">'+
+    '<button type="button" class="btn btn-o" onclick="openAdminNotifications()" title="Thông báo mới"><i class="fa-solid fa-bell"></i> Thông báo <span id="adminNoticeBadge" class="tag pending" style="margin-left:4px;display:none">0</span></button>'+
     '<a class="btn btn-o" href="menu.html"><i class="fa-solid fa-house"></i> Menu</a>'+
     '<button type="button" class="btn btn-o" onclick="openForgotRequests()"><i class="fa-solid fa-key"></i> Quên mật khẩu <span id="forgotReqBadge" class="tag pending" style="margin-left:4px">…</span></button><button type="button" class="btn btn-o" onclick="openAdminChat()"><i class="fa-solid fa-comments"></i> Tin nhắn <span id="adminChatBadge" class="tag pending" style="margin-left:4px;display:none">0</span></button>'+
     '<button type="button" class="btn btn-o" onclick="openActivityLog()"><i class="fa-solid fa-clock-rotate-left"></i> Nhật ký</button>'+
@@ -1111,6 +1133,7 @@ function loadUsers(){
     var users=pair[0];
     var pres=pair[1]||{online:[],recent:[]};
     var pending=users.filter(function(u){return u.status==='pending';}).length;
+    updateAdminNotice('users',pending);
     var approved=users.filter(function(u){return u.status==='approved';}).length;
     var rejected=users.filter(function(u){return u.status==='rejected';}).length;
     var mode=useCloud()?'Đồng bộ Google Sheet':'Local (máy này)';
@@ -1233,6 +1256,7 @@ function loadForgotRequests(){
     if(!res||!res.ok) throw new Error(res.error||'Không tải được yêu cầu');
     var items=res.requests||[];
     var pending=items.filter(function(x){return x.status!=='Đã xử lý';}).length;
+    updateAdminNotice('forgot',pending);
     var badge=document.getElementById('forgotReqBadge');
     if(badge){badge.textContent=String(pending);badge.style.display=pending?'inline-flex':'none';}
     var box=document.getElementById('forgotRequestsBox'); if(!box)return;
@@ -1297,6 +1321,7 @@ function loadAdminChat(silent){
   var conv=res.conversations||[],badge=document.getElementById('adminChatBadge');
   var unread=conv.reduce(function(n,x){return n+(Number(x.unread)||0);},0);
   if(badge){badge.textContent=String(unread);badge.style.display=unread?'inline-flex':'none';}
+  updateAdminNotice('chat',unread);
   renderAdminChatShell();
   if(!adminChatSelected&&conv.length)adminChatSelected=conv.slice().sort(function(x,y){return String(y.lastTime).localeCompare(String(x.lastTime));})[0].email;
   renderAdminConversations(conv);
@@ -1380,8 +1405,9 @@ function loadActivityLog(){
   }).catch(function(e){ toast(e.message||e); if(box) box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>'; });
 }
 
-setInterval(function(){ if(document.hidden)return;try{loadForgotRequests();loadAdminChat(true);}catch(e){} },25000);
+setInterval(function(){ if(document.hidden)return;try{loadForgotRequests();loadAdminChat(true);pollAdminPendingUsers();}catch(e){} },25000);
 loadUsers();
+pollAdminPendingUsers();
 loadAdminChat();
 function openActivityLog(){
   var p=document.getElementById('acc-log');
