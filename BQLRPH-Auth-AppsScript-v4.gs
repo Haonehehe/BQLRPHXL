@@ -591,12 +591,8 @@ function requestForgotPass_(data) {
   if (!u) throw new Error('Email chưa được đăng ký trong hệ thống');
   if (u.status !== 'approved') throw new Error('Tài khoản chưa được duyệt hoặc đang bị khóa');
 
-  var props = PropertiesService.getScriptProperties();
-  var key = 'FORGOT_REQUEST_' + hashLegacy_(email).slice(0, 24);
-  var last = Number(props.getProperty(key) || 0);
-  if (last && Date.now() - last < 10 * 60 * 1000) {
-    throw new Error('Bạn đã gửi yêu cầu gần đây. Vui lòng chờ Admin xử lý.');
-  }
+  // Cho phép gửi lại khi Admin chưa nhận được hoặc chưa xử lý yêu cầu trước.
+  // Mỗi lần gửi thành công được lưu thành một dòng riêng trong hộp thư Admin.
   var sh = ensureForgotSheet_();
   sh.appendRow([
     new Date().toISOString(), u.email, u.name,
@@ -613,8 +609,7 @@ function requestForgotPass_(data) {
   } catch (logErr) {
     // Không làm mất yêu cầu đã lưu chỉ vì lỗi ghi nhật ký phụ.
   }
-  props.setProperty(key, String(Date.now()));
-  return { ok: true, message: 'Đã gửi yêu cầu đến Admin' };
+  return { ok: true, message: 'Đã lưu yêu cầu vào hộp thư Admin' };
 }
 
 function ensureForgotSheet_() {
