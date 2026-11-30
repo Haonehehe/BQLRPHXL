@@ -432,7 +432,7 @@ function requireUser_(data) {
 function startRegistration_(data){
   var name=String(data.name||'').trim(),email=String(data.email||'').trim().toLowerCase(),pass=String(data.pass||'');
   if(name.length<2)throw new Error('Nhập họ tên hợp lệ');
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Email không hợp lệ');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Email không hợp lệ');
   if(pass.length<6)throw new Error('Mật khẩu tối thiểu 6 ký tự');
   if(findUser_(email))throw new Error('Email đã được đăng ký');
   sh_().appendRow([email,name,hashForStore_(pass),'pending','user','pdf',new Date().toISOString(),'','FALSE']);
@@ -466,7 +466,7 @@ function sendEmailOtp_(data){
 function verifyEmailOtp_(data){
   var token=String(data.token||data.sessionToken||''),sess=getSession_(token),otp=String(data.otp||'').trim();
   if(!sess)throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
-  if(!/^\\d{6}$/.test(otp))throw new Error('Mã OTP phải gồm 6 chữ số.');
+  if(!/^\d{6}$/.test(otp))throw new Error('Mã OTP phải gồm 6 chữ số.');
   var u=findUser_(sess.email);if(!u||u.status!=='approved')throw new Error('Tài khoản chưa được duyệt.');
   if(u.role==='admin'||u.emailVerified)return {ok:true,verified:true};
   var sh=ensureEmailOtpSheet_(),last=sh.getLastRow(),row=0,vals=last>1?sh.getRange(2,1,last-1,6).getValues():[];
