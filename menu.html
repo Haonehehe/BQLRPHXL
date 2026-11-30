@@ -1002,14 +1002,26 @@ function openUserChat(){
 function loadUserChat(silent){
  var box=document.getElementById('userChatMessages');if(!box)return;
  var old=box.scrollTop,near=box.scrollHeight-box.clientHeight-old<70;
- apiCall(userChatAuth()).then(function(res){
+ var p=userChatAuth();p.markRead=true;
+ apiCall(p).then(function(res){
   if(!res||!res.ok)throw new Error(res.error||'Không tải được tin nhắn');
   var ms=res.messages||[];
   box.innerHTML=ms.length?ms.map(function(m){var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:12px;background:'+(mine?'#dcfce7':'#f1f5f9')+';color:#0f172a"><div style="font-size:11px;color:#64748b;margin-bottom:4px">'+esc(mine?'Bạn':'Admin')+' · '+esc(m.time||'')+'</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body)+'</div></div></div>';}).join(''):'<p style="text-align:center;color:#64748b;padding:30px 10px">Chưa có tin nhắn. Bạn có thể gửi nội dung cần trao đổi với Admin.</p>';
   if(near)box.scrollTop=box.scrollHeight;else box.scrollTop=old;
  }).catch(function(e){if(!silent)box.textContent=e.message||String(e);});
 }
-function sendUserChat(){
+
+function refreshUserChatBadge(){
+ var s=currentUser();if(!s||s.role==='admin'||!useCloud())return;
+ var badge=document.getElementById('userChatBadge');if(!badge)return;
+ apiCall(userChatAuth()).then(function(res){
+  if(!res||!res.ok)return;
+  var n=Number(res.unread)||0;badge.textContent=n>99?'99+':String(n);badge.style.display=n?'inline-block':'none';
+ }).catch(function(){});
+}
+setTimeout(refreshUserChatBadge,1200);
+setInterval(refreshUserChatBadge,8000);
+\nfunction sendUserChat(){
  var body=String(document.getElementById('userChatBody').value||'').trim(),err=document.getElementById('userChatErr'),btn=document.getElementById('userChatSend');
  err.textContent='';if(!body){err.textContent='Nhập nội dung tin nhắn.';return;}
  var p={action:'chatsend',body:body};var a=authPayload();Object.keys(a).forEach(function(k){p[k]=a[k];});
@@ -1117,7 +1129,7 @@ function renderAuthBar(){
   if(s){
     if(s.role==='admin') actions+='<a class="btn btn-v" href="admin.html"><i class="fa-solid fa-gauge-high"></i> Khu vực quản trị</a>';
     actions+='<button type="button" class="btn btn-o" title="Đồng bộ quyền mới từ máy chủ" onclick="doRefreshPerms()"><i class="fa-solid fa-arrows-rotate"></i> Làm mới quyền</button>';
-    if(s.role!=='admin') actions+='<button type="button" class="btn btn-o" onclick="openUserChat()"><i class="fa-solid fa-comments"></i> Nhắn Admin</button>';
+    if(s.role!=='admin') actions+='<button type="button" class="btn btn-o" onclick="openUserChat()"><i class="fa-solid fa-comments"></i> Nhắn Admin <span id="userChatBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:1px 6px;font-size:10px;margin-left:4px">0</span></button>';
      actions+='<button type="button" class="btn btn-o" onclick="openChangePass()"><i class="fa-solid fa-key"></i> Đổi mật khẩu</button>';
     actions+='<button type="button" class="btn btn-o" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>';
   }else{
