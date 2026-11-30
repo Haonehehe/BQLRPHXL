@@ -5,6 +5,7 @@
 <title>PCCCR · Ban Quản lý rừng phòng hộ Xuân Lộc</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--g:#047857;--g2:#059669;--bg:#f1f5f9;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--card:#fff}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#ecfdf5,#f8fafc 55%,#eff6ff);font:14px 'Be Vietnam Pro',sans-serif;color:var(--ink)}
@@ -392,6 +393,18 @@ button:focus-visible{outline:3px solid rgba(16,166,109,.3);outline-offset:2px}
   #view-tiendo th,#view-tiendo td{font-size:10px;padding:8px 7px}
   #view-tiendo thead tr:nth-child(2) th{font-size:9px}
 }
+
+/* Hoàn thiện giao diện tiến độ và chân trang PCCCR */
+.progress-toolbar{align-items:center}
+.progress-toolbar>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.export-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.export-actions .btn{min-height:36px}
+.module-footer{margin:26px 0 0;padding:15px 8px 4px;border-top:1px solid #dce8df;text-align:center;color:#738579;font-size:10px;letter-spacing:.025em}
+.module-footer span{padding:0 6px;color:#a4b4a9}
+#view-tiendo .sub,#sheet-instruction{display:none!important}
+#view-tiendo .table-wrap{scrollbar-gutter:stable}
+@media(max-width:640px){.progress-toolbar{align-items:stretch}.export-actions{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.export-actions .btn{padding:0 7px;font-size:10px}.module-footer{margin-top:18px}}
+@media print{.top,.tabs,.export-actions,.module-footer{display:none!important}#view-tiendo{display:block!important}.table-wrap{max-height:none!important;overflow:visible!important}#view-tiendo table{min-width:0!important;width:100%!important;font-size:8pt!important}#view-tiendo th,#view-tiendo td{position:static!important;white-space:normal!important}}
 </style>
 <script>
 (function(){
@@ -414,11 +427,11 @@ button:focus-visible{outline:3px solid rgba(16,166,109,.3);outline-offset:2px}
 <div class="table-wrap" id="cap-reference-table"><div class="status">Đang tải bảng tra...</div></div><span id="cap-reference-status" hidden></span>
 <div class="notice" id="recommend">Chưa có dữ liệu cấp cháy.</div><h3 class="level-table-title">LỊCH SỬ CẤP DỰ BÁO CHÁY RỪNG THEO NGÀY</h3><div id="cap-history" class="cap-history"><div class="status">Đang tải lịch sử...</div></div></section>
 <section id="view-tiendo" class="panel hidden">
-<div class="top"><div><h2>Tiến độ thi công PCCCR</h2><div class="sub">Dữ liệu chỉ đọc, đồng bộ trực tiếp từ Google Sheets nguồn do Admin cấu hình</div></div><span class="status" id="progress-meta">Đang chờ đồng bộ...</span></div>
+<div class="top progress-toolbar"><div><h2>Tiến độ thi công PCCCR</h2><span class="status" id="progress-meta" aria-live="polite">Đang chờ đồng bộ...</span></div><div class="export-actions"><button class="btn soft" type="button" onclick="exportProgress('xlsx')"><i class="fa-solid fa-file-excel"></i> Excel</button><button class="btn soft" type="button" onclick="exportProgress('word')"><i class="fa-solid fa-file-word"></i> Word</button><button class="btn primary" type="button" onclick="exportProgress('pdf')"><i class="fa-solid fa-file-pdf"></i> PDF</button></div></div>
 
 <div id="progress-dashboard"></div><div class="table-wrap" id="progress-table-wrap"><table><thead id="progress-head"></thead><tbody id="progress-body"></tbody></table></div>
-<div class="status" style="margin-top:12px" id="sheet-instruction">Nguồn Sheet chưa được cấu hình. Admin vào Quản trị → Nguồn Google Sheet → PCCCR để khai báo Spreadsheet ID và GID.</div>
 </section>
+<footer class="module-footer">Ban Quản lý rừng phòng hộ Xuân Lộc <span>·</span> Hệ thống quản lý lâm nghiệp</footer>
 </main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxuJbK3_-8105VI5dWHkQCiR6BKUMmrf1RM33fQ6hbl9OGh06hGBk62shVWX3h2lBJC7g/exec'; // Dùng thống nhất URL với trang Admin
@@ -524,10 +537,35 @@ function renderProgressDashboard(rows){
  const kpis=[['HẠNG MỤC',rows.length,'fa-list-check'],['TỔNG KẾ HOẠCH',fmtCell(totalKh),'fa-bullseye'],['ĐÃ THỰC HIỆN',fmtCell(totalTh),'fa-circle-check'],['TỶ LỆ HOÀN THÀNH',fmtCell(rate)+(rate?'%':''),'fa-chart-line']];
  $('progress-dashboard').innerHTML='<div class="progress-kpis">'+kpis.map(x=>'<div class="progress-kpi"><span class="progress-kpi-icon"><i class="fa-solid '+x[2]+'"></i></span><div><small>'+x[0]+'</small><b>'+x[1]+'</b></div></div>').join('')+'</div><div class="station-dashboard"><div class="station-dashboard-title"><b><i class="fa-solid fa-chart-column"></i> TIẾN ĐỘ THEO PHÂN TRƯỜNG</b><span>Khối lượng thực hiện / kế hoạch</span></div><div class="station-bars">'+codes.map((k,i)=>{const kh=rows.reduce((a,r)=>a+(Number(r.phanTruong[k].kh)||0),0),th=rows.reduce((a,r)=>a+(Number(r.phanTruong[k].th)||0),0),p=kh?Math.min(100,th/kh*100):0,hasData=kh!==0||th!==0;return '<div class="station-bar"><div class="station-bar-head"><b>'+names[i]+'</b><strong>'+fmtCell(p)+(p?'%':'')+'</strong></div>'+(hasData?'<div class="station-track"><i style="width:'+p.toFixed(1)+'%"></i></div><small>'+fmtCell(th)+' / '+fmtCell(kh)+'</small>':'<small>Chưa có số liệu</small>')+'</div>'}).join('')+'</div></div>';
 }
-function renderProgress(rows){renderProgressDashboard(rows);$('progress-head').innerHTML='<tr><th rowspan="2">STT</th><th rowspan="2">Hạng mục</th><th rowspan="2">ĐVT</th><th colspan="3">TỔNG CỘNG</th>'+names.map(n=>'<th colspan="3">'+n.toUpperCase()+'</th>').join('')+'</tr><tr>'+Array.from({length:7},()=>'<th>KH</th><th>TH</th><th>%</th>').join('')+'</tr>';if(!rows.length){$('progress-body').innerHTML='<tr><td colspan="24">Google Sheets chưa có dòng dữ liệu.</td></tr>';return}const c=o=>'<td>'+fmtCell(o.kh)+'</td><td>'+fmtCell(o.th)+'</td><td>'+(Number(o.tyLe)===0?'':'<span class="progress-percent">'+fmt(o.tyLe)+'%</span>')+'</td>';$('progress-body').innerHTML=rows.map(r=>'<tr><td>'+esc(r.stt)+'</td><td class="progress-work">'+esc(r.hangMuc)+'</td><td>'+esc(r.dvt)+'</td>'+c(r.tong)+codes.map(k=>c(r.phanTruong[k])).join('')+'</tr>').join('')}
+function renderProgress(rows){lastProgressRows=rows.slice();const wrap=$('progress-table-wrap'),oldTop=wrap.scrollTop,oldLeft=wrap.scrollLeft;renderProgressDashboard(rows);$('progress-head').innerHTML='<tr><th rowspan="2">STT</th><th rowspan="2">Hạng mục</th><th rowspan="2">ĐVT</th><th colspan="3">TỔNG CỘNG</th>'+names.map(n=>'<th colspan="3">'+n.toUpperCase()+'</th>').join('')+'</tr><tr>'+Array.from({length:7},()=>'<th>KH</th><th>TH</th><th>%</th>').join('')+'</tr>';if(!rows.length){$('progress-body').innerHTML='<tr><td colspan="24">Google Sheets chưa có dòng dữ liệu.</td></tr>';return}const c=o=>'<td>'+fmtCell(o.kh)+'</td><td>'+fmtCell(o.th)+'</td><td>'+(Number(o.tyLe)===0?'':'<span class="progress-percent">'+fmt(o.tyLe)+'%</span>')+'</td>';$('progress-body').innerHTML=rows.map(r=>'<tr><td>'+esc(r.stt)+'</td><td class="progress-work">'+esc(r.hangMuc)+'</td><td>'+esc(r.dvt)+'</td>'+c(r.tong)+codes.map(k=>c(r.phanTruong[k])).join('')+'</tr>').join('');wrap.scrollTop=oldTop;wrap.scrollLeft=oldLeft}
+
+function exportProgress(format){
+ const rows=lastProgressRows||[];
+ if(!rows.length){$('progress-meta').textContent='Chưa có dữ liệu để xuất.';return}
+ const head=['STT','Hạng mục','ĐVT','Tổng cộng - KH','Tổng cộng - TH','Tổng cộng - %'];
+ names.forEach(n=>head.push(n+' - KH',n+' - TH',n+' - %'));
+ const data=[head];
+ rows.forEach(r=>{const line=[r.stt,r.hangMuc,r.dvt,r.tong.kh,r.tong.th,r.tong.tyLe];codes.forEach(k=>line.push(r.phanTruong[k].kh,r.phanTruong[k].th,r.phanTruong[k].tyLe));data.push(line)});
+ const title='TIẾN ĐỘ THI CÔNG PHÒNG CHÁY, CHỮA CHÁY RỪNG';
+ const date=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
+ const tableHtml='<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+data.slice(1).map(row=>'<tr>'+row.map(x=>'<td>'+esc(x==null?'':x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ const filename='Tien_do_thi_cong_PCCCR_'+today();
+ if(format==='xlsx'){
+  if(!window.XLSX){$('progress-meta').textContent='Không tải được thư viện Excel. Vui lòng thử lại.';return}
+  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=head.map((h,i)=>({wch:i===1?34:(i<3?16:13)}));ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:data.length-1,c:head.length-1}})};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Tien do PCCCR');XLSX.writeFile(wb,filename+'.xlsx');return;
+ }
+ const html='<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#1f2937}h2{text-align:center;color:#14532d;font-size:16pt}p{text-align:center;font-size:10pt}table{border-collapse:collapse;width:100%;font-size:8pt}th,td{border:1px solid #9ca3af;padding:5px;text-align:center}th{background:#e5f2e8;color:#14532d;font-weight:bold}td:nth-child(2){text-align:left}tr:nth-child(even){background:#f8faf9}@page{size:A4 landscape;margin:12mm}</style></head><body><h2>'+title+'</h2><p>Ban Quản lý rừng phòng hộ Xuân Lộc · Ngày xuất: '+date+'</p>'+tableHtml+'</body></html>';
+ if(format==='word'){
+  const blob=new Blob(['\ufeff',html],{type:'application/msword'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);return;
+ }
+ const w=window.open('','_blank');if(!w){$('progress-meta').textContent='Trình duyệt đang chặn cửa sổ in. Hãy cho phép cửa sổ bật lên.';return}
+ w.document.open();w.document.write(html.replace('</body>','<script>window.onload=function(){setTimeout(function(){window.print()},300)};<\\/script></body>'));w.document.close();
+}
+
 function renderRawProgress(table){const cols=table.cols||[],rows=table.rows||[];if(!cols.length)throw Error('Tab Google Sheets không trả về tiêu đề cột. Kiểm tra GID và quyền xem.');const headers=cols.map((c,i)=>String(c.label||c.id||('Cột '+(i+1))));$('progress-head').innerHTML='<tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>';$('progress-body').innerHTML=rows.length?rows.map(r=>'<tr>'+cols.map((_,i)=>{const x=r.c&&r.c[i],v=x?(x.f!=null?x.f:x.v):'';return '<td>'+esc(v==null?'':v)+'</td>'}).join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'">Google Sheets chưa có dòng dữ liệu.</td></tr>';$('progress-table-wrap').classList.add('raw-mode')}
 const PCCCR_PROGRESS_SOURCE={sid:'1XtE06-U5kUfsiOro4vxuik3uM7NslWDYg8wMPud-pRI',gid:'1792946874'};
-let progressLoading=false,lastProgressSignature='';
+let progressLoading=false,lastProgressSignature='',lastProgressRows=[];
 async function loadProgress(){if(progressLoading||document.hidden||$('view-tiendo').classList.contains('hidden'))return;progressLoading=true;try{
  const table=await loadGviz(PCCCR_PROGRESS_SOURCE.sid,PCCCR_PROGRESS_SOURCE.gid);
  const signature=JSON.stringify(table);
@@ -537,11 +575,11 @@ async function loadProgress(){if(progressLoading||document.hidden||$('view-tiend
  if(hasWork){const rows=parseProgress(table);renderProgress(rows);$('progress-meta').textContent='Đã đồng bộ '+rows.length+' hạng mục · '+new Date().toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}
  else{renderRawProgress(table);$('progress-meta').textContent='Đã tải '+(table.rows||[]).length+' dòng dữ liệu · dạng bảng nguồn';}
  lastProgressSignature=signature;
- $('sheet-instruction').textContent='Nguồn dữ liệu: Google Sheets · GID '+PCCCR_PROGRESS_SOURCE.gid+' · Tự động đồng bộ khi mở tab.';
+ // Không hiển thị ghi chú kỹ thuật nguồn Sheet trên giao diện người dùng.
  }catch(e){$('progress-meta').textContent='Chưa đồng bộ được: '+(e.message||String(e));}finally{progressLoading=false}}
 let capLoading=false,lastCapSignature='',lastCapDisplaySignature='';
 function renderCapHistory(rows){const signature=JSON.stringify(rows||[]);if(signature===lastCapSignature)return;lastCapSignature=signature;const box=$('cap-history');if(!Array.isArray(rows)||!rows.length){box.innerHTML='<div class="history-empty">Chưa có dữ liệu lịch sử cấp cháy.</div>';return}let h='<table><thead><tr><th>Ngày</th><th>Cấp cháy</th><th>Nhiệt độ</th><th>Độ ẩm</th><th>Tốc độ gió</th><th>Thời điểm cập nhật</th></tr></thead><tbody>';rows.forEach(r=>{const n=Number(r.cap),roman=['I','II','III','IV','V'][n-1]||'—',label=fireShort[n-1]||'CHƯA RÕ';h+='<tr><td><b>'+formatDateTimeVi(r.ngay,false)+'</b></td><td><span class="history-level lv'+n+'">CẤP '+roman+' – '+label+'</span></td><td>'+(r.nhietDo===''||r.nhietDo==null?'—':esc(r.nhietDo+' °C'))+'</td><td>'+(r.doAmKK===''||r.doAmKK==null?'—':esc(r.doAmKK+'%'))+'</td><td>'+(r.tocDoGio===''||r.tocDoGio==null?'—':esc(r.tocDoGio+' m/s'))+'</td><td>'+formatDateTimeVi(r.capNhatLuc,true)+'</td></tr>'});h+='</tbody></table>';$('cap-history').innerHTML=h}
-async function loadAll(){if(capLoading)return;capLoading=true;try{$('app-status').textContent='Đang lấy cấp cháy trong ngày và lịch sử...';const x=await api('pcccr_get');$('cap-today-date').textContent='NGÀY THEO DÕI: '+formatDateTimeVi(x.ngayHienTai||today(),false);renderCapHistory(x.lichSu||[]);const reportDate=String(x.ngayHienTai||today()).slice(0,10);const reportCap=x.capChay&&String(x.capChay.ngay||'').slice(0,10)===reportDate?x.capChay:null;if(!reportCap){currentCapData=null;if(lastCapDisplaySignature!=='none'){fillCap(null);lastCapDisplaySignature='none'}$('app-status').textContent='Hôm nay chưa được Admin cập nhật cấp dự báo cháy.'}else{currentCapData=reportCap;const capSignature=JSON.stringify(reportCap);if(capSignature!==lastCapDisplaySignature){fillCap(reportCap);lastCapDisplaySignature=capSignature}$('app-status').textContent='Đã đồng bộ cấp '+reportCap.cap+' của ngày '+formatDateTimeVi(reportCap.ngay,false)+' · '+(reportCap.capNhatLuc||'')}if(!$('view-tiendo').classList.contains('hidden'))loadProgress()}catch(e){$('app-status').textContent='Không lấy được dữ liệu cấp cháy: '+(e.message||String(e));$('cap-meta').textContent='Lỗi đồng bộ dữ liệu cấp cháy: '+(e.message||String(e))}finally{capLoading=false}}
+async function loadAll(){if(capLoading)return;capLoading=true;try{$('app-status').textContent='Đang lấy cấp cháy trong ngày và lịch sử...';const x=await api('pcccr_get');$('cap-today-date').textContent='NGÀY THEO DÕI: '+formatDateTimeVi(x.ngayHienTai||today(),false);renderCapHistory(x.lichSu||[]);const reportDate=String(x.ngayHienTai||today()).slice(0,10);const reportCap=x.capChay&&String(x.capChay.ngay||'').slice(0,10)===reportDate?x.capChay:null;if(!reportCap){currentCapData=null;if(lastCapDisplaySignature!=='none'){fillCap(null);lastCapDisplaySignature='none'}$('app-status').textContent='Hôm nay chưa được Admin cập nhật cấp dự báo cháy.'}else{currentCapData=reportCap;const capSignature=JSON.stringify(reportCap);if(capSignature!==lastCapDisplaySignature){fillCap(reportCap);lastCapDisplaySignature=capSignature}$('app-status').textContent='Đã đồng bộ cấp '+reportCap.cap+' của ngày '+formatDateTimeVi(reportCap.ngay,false)+' · '+(reportCap.capNhatLuc||'')}/* Tiến độ tự đồng bộ độc lập, không chặn cập nhật biển báo. */}catch(e){$('app-status').textContent='Không lấy được dữ liệu cấp cháy: '+(e.message||String(e));$('cap-meta').textContent='Lỗi đồng bộ dữ liệu cấp cháy: '+(e.message||String(e))}finally{capLoading=false}}
 let currentCapData=null;
 function copyZaloNotice(){
  const c=currentCapData,btn=$('btn-copy-zalo'),status=$('zalo-copy-status');
@@ -556,7 +594,7 @@ function refreshCapFromAdmin(){loadAll()}
 window.addEventListener('storage',e=>{if(e.key==='bqlrph_pcccr_cap_updated')refreshCapFromAdmin()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCapFromAdmin()});
 window.addEventListener('focus',refreshCapFromAdmin);
-setupCapPermissions();loadCapReference();loadAll();setInterval(()=>{if(!document.hidden){loadAll();if(!$('view-tiendo').classList.contains('hidden'))loadProgress()}},60000); // Đồng bộ nền mỗi 60 giây, không tải lại bảng tra liên tục
+setupCapPermissions();loadCapReference();loadAll();setInterval(()=>{if(!document.hidden&&!$('view-tiendo').classList.contains('hidden'))loadProgress()},180000); // Kiểm tra tiến độ mỗi 3 phút; chỉ tải lại bảng khi dữ liệu thực sự thay đổi
 </script>
 <script src="js/activity-log.js"></script>
 <script>try { if (window.BQLRPHLog) BQLRPHLog.page('pcccr'); } catch (e) {}</script>
