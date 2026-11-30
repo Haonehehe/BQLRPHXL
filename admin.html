@@ -755,9 +755,22 @@ function requestAdminBrowserNotifications(){
  Notification.requestPermission().then(function(p){toast(p==='granted'?'Đã bật thông báo ngoài trang Admin':'Chưa được cấp quyền thông báo');});
 }
 var adminAlertBaseline=null;
-function notifyAdminDesktop(title,body){
+function showAdminAlertToast(title,body,action){
+ var el=document.getElementById('adminLiveAlert');
+ if(!el){
+  el=document.createElement('button');el.type='button';el.id='adminLiveAlert';
+  el.style.cssText='position:fixed;z-index:10001;right:18px;bottom:22px;width:min(390px,calc(100vw - 36px));text-align:left;padding:14px 16px;border:1px solid #f59e0b;border-radius:14px;background:#fff;color:#0f172a;box-shadow:0 16px 44px rgba(15,23,42,.22);font:inherit;cursor:pointer';
+  document.body.appendChild(el);
+ }
+ el.innerHTML='<b style="display:block;font-size:13px;margin-bottom:4px"><i class="fa-solid fa-bell" style="color:#d97706;margin-right:6px"></i>'+esc(title)+'</b><span style="display:block;font-size:12px;color:#475569">'+esc(body)+'</span><small style="display:block;color:#b45309;margin-top:7px">Bấm để mở mục xử lý →</small>';
+ el.onclick=function(){el.remove();if(typeof action==='function')action();};
+ clearTimeout(window._adminLiveAlertTimer);
+ window._adminLiveAlertTimer=setTimeout(function(){if(el&&el.parentNode)el.remove();},12000);
+}
+function notifyAdminDesktop(title,body,action){
+ showAdminAlertToast(title,body,action);
  if(!('Notification' in window)||Notification.permission!=='granted')return;
- try{var n=new Notification(title,{body:body,icon:'favicon-bqlrph.png'});n.onclick=function(){window.focus();};}catch(e){}
+ try{var n=new Notification(title,{body:body,icon:'favicon-bqlrph.png'});n.onclick=function(){window.focus();if(typeof action==='function')action();};}catch(e){}
 }
 function pollAdminAlerts(){
  if(!useCloud())return;
@@ -773,9 +786,9 @@ function pollAdminAlerts(){
   var counts={users:users.filter(function(u){return u.status==='pending';}).length,forgot:forgot.filter(function(x){return x.status!=='Đã xử lý';}).length,chat:conv.reduce(function(n,x){return n+(Number(x.unread)||0);},0)};
   updateAdminNotice('users',counts.users);updateAdminNotice('forgot',counts.forgot);updateAdminNotice('chat',counts.chat);
   if(adminAlertBaseline){
-   if(counts.users>adminAlertBaseline.users)notifyAdminDesktop('Có đăng ký tài khoản mới','Có tài khoản đang chờ duyệt.');
-   if(counts.forgot>adminAlertBaseline.forgot)notifyAdminDesktop('Có yêu cầu quên mật khẩu','Có yêu cầu mới cần Admin xử lý.');
-   if(counts.chat>adminAlertBaseline.chat)notifyAdminDesktop('Có tin nhắn mới','Người dùng vừa gửi tin nhắn cho Admin.');
+   if(counts.users>adminAlertBaseline.users)notifyAdminDesktop('Có đăng ký tài khoản mới','Có tài khoản đang chờ duyệt.',function(){openPendingUsers();});
+   if(counts.forgot>adminAlertBaseline.forgot)notifyAdminDesktop('Có yêu cầu quên mật khẩu','Có yêu cầu mới cần Admin xử lý.',function(){openForgotRequests();});
+   if(counts.chat>adminAlertBaseline.chat)notifyAdminDesktop('Có tin nhắn mới','Người dùng vừa gửi tin nhắn cho Admin.',function(){openAdminChat();});
   }
   adminAlertBaseline=counts;
   var badge=document.getElementById('adminChatBadge');if(badge){badge.textContent=String(counts.chat);badge.style.display=counts.chat?'inline-flex':'none';}
@@ -1233,6 +1246,8 @@ function loadUsers(){
     html+='</div>';
 
     shell(html);
+    // Nạp ngay sau khi giao diện Admin đã được dựng; tránh lần gọi đầu chạy khi hộp thư chưa tồn tại.
+    setTimeout(function(){loadAdminChat(true);pollAdminAlerts();},350);
     loadThongbaoPosts();
     loadPcccrAdminCap();
     loadForgotRequests();
