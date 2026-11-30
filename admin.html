@@ -1265,7 +1265,7 @@ function openForgotRequests(){
 
 /* ===== Hộp thư trao đổi hai chiều ===== */
 var adminChatSelected='';
-var adminChatBusy=false,adminThreadBusy=false,adminChatFingerprint='',adminThreadFingerprint='';
+var adminChatBusy=false,adminThreadBusy=false,adminThreadRefreshQueued=false,adminChatFingerprint='',adminThreadFingerprint='';
 function adminChatMessageHtml(ms){
  return ms.length?ms.map(function(m){
   var mine=m.fromEmail===String((currentUser()||{}).email||'').toLowerCase();
@@ -1307,7 +1307,7 @@ function loadAdminChat(silent){
  }).catch(function(e){if(!silent){var box=document.getElementById('adminChatBox');if(box&&!document.getElementById('adminChatThread'))box.innerHTML='<p style="padding:12px;color:#be123c">'+esc(e.message||e)+'</p>';else toast(e.message||e);}}).then(function(){adminChatBusy=false;});
 }
 function loadAdminChatThread(email){
- var box=document.getElementById('adminChatThread');if(!box||!email||adminThreadBusy)return;
+ var box=document.getElementById('adminChatThread');if(!box||!email)return;if(adminThreadBusy){adminThreadRefreshQueued=true;return;}
  var c;try{c=adminCred();}catch(e){return;}
  adminThreadBusy=true;
  var old=box.scrollTop,near=box.scrollHeight-box.clientHeight-old<70;
@@ -1319,7 +1319,7 @@ function loadAdminChatThread(email){
    adminThreadFingerprint=signature;box.innerHTML=adminChatMessageHtml(ms);
    if(near)box.scrollTop=box.scrollHeight;else box.scrollTop=old;
   }
- }).catch(function(e){box.textContent=e.message||String(e);}).then(function(){adminThreadBusy=false;if(adminChatSelected!==email)loadAdminChatThread(adminChatSelected);});
+ }).catch(function(e){box.textContent=e.message||String(e);}).then(function(){adminThreadBusy=false;if(adminThreadRefreshQueued||adminChatSelected!==email){adminThreadRefreshQueued=false;loadAdminChatThread(adminChatSelected);}});
 }
 function selectAdminChat(email){
  if(email===adminChatSelected)return;
