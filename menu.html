@@ -1208,7 +1208,7 @@ function sendFeedback(){
     'Họ tên: '+(name||'(không ghi)')+'\n'+
     'Liên hệ: '+(contact||'(không ghi)')+'\n'+
     'Loại: '+type+'\n'+
-    'Thời gian: '+new Date().toLocaleString('vi-VN')+'\n\n'+
+    'Thời gian: '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'\n\n'+
     body+'\n\n— Gửi từ menu hệ thống BQLRPH Xuân Lộc'
   );
   var mail='mailto:hnhao.213@gmail.com?subject='+sub+'&body='+bod;
