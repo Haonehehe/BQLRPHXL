@@ -1888,10 +1888,10 @@ function taiLai(silent){
       if(syncEl) syncEl.textContent='Lỗi tải: '+err[0];
       if(!silent) toast(err.join(' · ')||'Không tải được sheet');
     } else {
-      if(!silent) toast('Đã tải '+dong.length.toLocaleString('vi-VN')+' dòng · '+hopDong.length+' HĐ · '+nTH+' thu hồi ('+srcTH+') · '+nVP+' VP (lưu trữ 2019–2025: '+vpOld.length+')');
+      if(!silent) toast('Đã tải '+dong.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' dòng · '+hopDong.length+' HĐ · '+nTH+' thu hồi ('+srcTH+') · '+nVP+' VP (lưu trữ 2019–2025: '+vpOld.length+')');
       if(syncEl) syncEl.textContent=
-        dong.length.toLocaleString('vi-VN')+' dòng · '+fmt(sumAC)+' ha · '+
-        nTH+' thu hồi ('+srcTH+') · '+nVP+' VP, lưu trữ '+vpOld.length+' · '+lastSync.toLocaleTimeString('vi-VN');
+        dong.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' dòng · '+fmt(sumAC)+' ha · '+
+        nTH+' thu hồi ('+srcTH+') · '+nVP+' VP, lưu trữ '+vpOld.length+' · '+lastSync.toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
     }
   }).catch(function(e){
     console.error(e);
@@ -2145,7 +2145,7 @@ function veHo(){
   });
   // Khi tìm theo tên ban đầu: ưu tiên hộ đang dùng (không phải alias rỗng)
   list.sort(function(a,b){return (b.tong||0)-(a.tong||0);});
-  document.getElementById('nHo').textContent=list.length.toLocaleString('vi-VN')+' hộ'+(q?' · liên quan':'');
+  document.getElementById('nHo').textContent=list.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' hộ'+(q?' · liên quan':'');
   document.getElementById('tbHo').innerHTML=list.slice(0,250).map(function(h,i){
     var lq=Object.keys(h.lienQuan||{}).map(function(k){return h.lienQuan[k];});
     return'<tr><td>'+(i+1)+'</td><td><b>'+esc(h.ten)+'</b>'+
@@ -2178,7 +2178,7 @@ function veHD(){
     });
     return blob.indexOf(q)>=0;
   });
-  document.getElementById('nHD').textContent=list.length.toLocaleString('vi-VN')+' hợp đồng';
+  document.getElementById('nHD').textContent=list.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' hợp đồng';
   document.getElementById('tbHD').innerHTML=list.slice(0,300).map(function(c){
     var dc=doiChieu(c.soHD,c.ngayHD);
     var nModel=(c.dong||[]).filter(function(p){return !p.isChild && ((p.AC||0)>0||(p.AF||0)>0||(p.AD||0)>0);}).length;
@@ -2207,7 +2207,7 @@ function veHD(){
 function veDong(list){
   // Ẩn dòng loài phụ (isChild); chỉ hiện dòng cha có diện tích/HĐ
   var parents=(list||[]).filter(function(p){return !p.isChild;});
-  document.getElementById('nDong').textContent=parents.length.toLocaleString('vi-VN')+' đơn vị'+(list.length>parents.length?' · '+(list.length-parents.length)+' dòng loài':'');
+  document.getElementById('nDong').textContent=parents.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' đơn vị'+(list.length>parents.length?' · '+(list.length-parents.length)+' dòng loài':'');
   var max=300,sl=parents.slice(0,max);
   document.getElementById('tbDong').innerHTML=sl.map(function(p){
     var tg=p.dtsd==='GK'?'gk':(p.dtsd==='LDLK'?'ldlk':'bql');
@@ -2848,7 +2848,7 @@ function buildBaoCaoDongHtml(p){
     dc.hits.slice(0,20).forEach(function(v,i){h+='<tr><td>'+(i+1)+'</td><td>'+esc(v.parts.join(' · '))+'</td></tr>';});
     h+='</table>';
   }
-    h+='<p style="margin-top:18px;font-size:11px;color:#555">In từ hệ thống Lâm bạ · BQLRPH Xuân Lộc · '+new Date().toLocaleString('vi-VN')+'</p>';
+    h+='<p style="margin-top:18px;font-size:11px;color:#555">In từ hệ thống Lâm bạ · BQLRPH Xuân Lộc · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</p>';
   h+='</div>';
   try{
     var featsD=matchFeaturesForDong([p]);
@@ -3825,7 +3825,7 @@ function renderHDMapView(features){
       var pr=fixProps(f.properties||{});
       var lab=chuanThua(pr.thua)||pr.thua||'';
       if(lab) ly.bindTooltip(String(lab),{permanent:true,direction:'center',className:'thua-label'});
-      ly.bindPopup('<b>Thửa '+esc(String(lab))+'</b><br>Tờ '+(pr.toBD||'—')+'<br>'+esc(String(pr.ho||''))+'<br>'+(pr.dt!=null?Number(pr.dt).toLocaleString('vi-VN')+' ha':''));
+      ly.bindPopup('<b>Thửa '+esc(String(lab))+'</b><br>Tờ '+(pr.toBD||'—')+'<br>'+esc(String(pr.ho||''))+'<br>'+(pr.dt!=null?Number(pr.dt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' ha':''));
     }
   }).addTo(_hdMapInst);
   try{ _hdMapInst.fitBounds(layer.getBounds(),{padding:[20,20],maxZoom:17}); }catch(e){}
@@ -3949,9 +3949,9 @@ function taiBanDo(force){
       if(!geo||!geo.features) throw new Error('bad geojson');
       if(geo&&geo.features){geo.features.forEach(function(f){f.properties=fixProps(f.properties||{});});}
       mapData=geo; mapLoaded=true; mapLoading=false;
-      setMapStatus('Đã tải '+geo.features.length.toLocaleString('vi-VN')+' thửa');
+      setMapStatus('Đã tải '+geo.features.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' thửa');
       veLopBanDo(geo);
-      toast('Đã tải bản đồ '+geo.features.length.toLocaleString('vi-VN')+' thửa');
+      toast('Đã tải bản đồ '+geo.features.length.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' thửa');
     }).catch(function(){ tryNext(); });
   }
   tryNext();
@@ -4021,8 +4021,8 @@ function veLopBanDo(geo){
 
   var n=filtered.features.length;
   var elc=document.getElementById('mapCount');
-  if(elc) elc.textContent=n.toLocaleString('vi-VN')+' thửa đang hiển thị';
-  setMapStatus(n.toLocaleString('vi-VN')+' thửa'+(ptRaw?' · '+ptRaw:''));
+  if(elc) elc.textContent=n.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' thửa đang hiển thị';
+  setMapStatus(n.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' thửa'+(ptRaw?' · '+ptRaw:''));
 
   try{ mapLamba.invalidateSize(true); }catch(e){}
   if(n>0){
