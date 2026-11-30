@@ -369,13 +369,13 @@ document.documentElement.setAttribute('data-theme',t);})();
     <div class="field"><label>Họ tên</label><input type="text" id="regName" placeholder="Nguyễn Văn A"></div>
     <div class="field"><label>Email</label><input type="email" id="regEmail" placeholder="email@donvi.vn"></div>
     <div class="field"><label>Mật khẩu</label><input type="password" id="regPass" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password"></div>
-    <div class="field" id="regOtpField" style="display:none"><label>Mã xác minh email (6 chữ số)</label><input type="text" id="regOtp" inputmode="numeric" maxlength="6" placeholder="Nhập mã OTP đã gửi đến email"></div>
+    
     <div class="err" id="regErr"></div>
     <div class="macts">
       <button type="button" class="btn btn-o" onclick="closeModal()">Hủy</button>
-      <button type="button" class="btn btn-b" id="btnReg" onclick="doRegister()"><i class="fa-solid fa-paper-plane"></i> Gửi mã xác minh</button>
+      <button type="button" class="btn btn-b" id="btnReg" onclick="doRegister()"><i class="fa-solid fa-paper-plane"></i> Gửi đăng ký</button>
     </div>
-    <div class="switch" id="regOtpHelp">Hệ thống sẽ gửi mã OTP đến email. Xác minh thành công mới chuyển yêu cầu đến Admin. <a onclick="resendRegistrationOtp()">Gửi lại mã</a></div>
+    <div class="switch" id="regOtpHelp">Sau khi Admin duyệt, hệ thống sẽ yêu cầu xác minh email lần đầu trước khi mở module chuyên môn.</div>
     <div class="switch">Đã có tài khoản? <a onclick="openLogin()">Đăng nhập</a></div>
   </div>
 </div>
@@ -669,6 +669,7 @@ function canAccess(mod) {
   var s = getSession();
   if (!s) return false;
   if (s.role === 'admin') return true;
+  if (s.emailVerified !== true) return false;
   var perms = sanitizePerms(s.perms);
   return perms.indexOf(mod) >= 0;
 }
@@ -759,13 +760,8 @@ function registerUser(name, email, pass) {
     return true;
   });
 }
-function verifyRegistration(email, otp) {
-  if (!useCloud()) return Promise.reject(new Error('Chưa kết nối máy chủ xác minh email.'));
-  return apiCall({action:'verifyregister',email:String(email||'').trim().toLowerCase(),otp:String(otp||'').trim()}).then(function(res){
-    if(!res||!res.ok) throw new Error(res.error||'Xác minh email thất bại');
-    return true;
-  });
-}
+function sendEmailOtp(){var s=getSession()||{};return apiCall({action:'sendemailotp',token:s.token||''});}
+function verifyEmailOtp(otp){var s=getSession()||{};return apiCall({action:'verifyemailotp',token:s.token||'',otp:String(otp||'').trim()}).then(function(r){if(!r||!r.ok)throw new Error(r.error||'Xác minh email thất bại');s.emailVerified=true;setSession(s);return true;});}
 
 function loginUser(email, pass) {
   email = String(email || '').trim().toLowerCase();
@@ -778,6 +774,7 @@ function loginUser(email, pass) {
       var sess = {
         email: u.email, name: u.name, role: u.role || 'user',
         perms: extractPermsFromUser(u), loginAt: new Date().toISOString(),
+        emailVerified: u.emailVerified === true,
         token: res.token || '',
         _pass: pass
       };
@@ -961,43 +958,23 @@ var MODULES={
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
 function closeModal(){['modalLogin','modalReg','modalCfg','modalPass','modalForgot','modalGuide','modalFeedback','modalUserChat'].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.remove('on');el.classList.remove('open');}});}
 function openGuide(){closeModal();document.getElementById('modalGuide').classList.add('on');}
+function openEmailVerification(){closeModal();var modal=document.getElementById('modalEmailVerify');if(!modal){modal=document.createElement('div');modal.id='modalEmailVerify';modal.className='modal';modal.innerHTML='<div class="mbox"><h3><i class="fa-solid fa-envelope-circle-check" style="color:var(--good)"></i> Xác minh email lần đầu</h3><div class="sub">Tài khoản đã được Admin duyệt. Hãy xác minh email để mở các module chuyên môn.</div><div class="field"><label>Mã OTP 6 chữ số</label><input id="emailVerifyOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Nhập mã gửi đến email"></div><div class="err" id="emailVerifyErr"></div><div class="macts"><button type="button" class="btn btn-o" onclick="doLogout()">Đăng xuất</button><button type="button" class="btn btn-o" onclick="sendEmailVerificationOtp()">Gửi lại mã</button><button type="button" class="btn btn-g" id="btnVerifyEmail" onclick="submitEmailVerification()">Xác minh email</button></div></div>';document.body.appendChild(modal);}modal.classList.add('on');sendEmailVerificationOtp();}
+function sendEmailVerificationOtp(){var e=document.getElementById('emailVerifyErr');e.textContent='Đang gửi mã xác minh…';sendEmailOtp().then(function(r){if(!r||!r.ok)throw new Error(r.error||'Không gửi được OTP');e.style.color='var(--good)';e.textContent=r.verified?'Email đã được xác minh.':(r.message||'Đã gửi OTP đến email.');}).catch(function(x){e.style.color='var(--bad)';e.textContent=x.message||String(x);});}
+function submitEmailVerification(){var btn=document.getElementById('btnVerifyEmail'),e=document.getElementById('emailVerifyErr');btn.disabled=true;verifyEmailOtp(document.getElementById('emailVerifyOtp').value).then(function(){e.style.color='var(--good)';e.textContent='Xác minh thành công. Các module chuyên môn đã được mở.';setTimeout(function(){var x=document.getElementById('modalEmailVerify');if(x)x.classList.remove('on');render();},900);}).catch(function(x){e.style.color='var(--bad)';e.textContent=x.message||String(x);}).then(function(){btn.disabled=false;});}
 function openLogin(){closeModal();document.getElementById('loginErr').textContent='';document.getElementById('modalLogin').classList.add('on');}
-var regOtpStep=false;
-function openRegister(){closeModal();regOtpStep=false;document.getElementById('regErr').textContent='';document.getElementById('regOtpField').style.display='none';document.getElementById('regOtp').value='';document.getElementById('regName').disabled=false;document.getElementById('regEmail').disabled=false;document.getElementById('regPass').disabled=false;document.getElementById('btnReg').innerHTML='<i class="fa-solid fa-paper-plane"></i> Gửi mã xác minh';document.getElementById('modalReg').classList.add('on');}
+function openRegister(){closeModal();document.getElementById('regErr').textContent='';document.getElementById('regName').disabled=false;document.getElementById('regEmail').disabled=false;document.getElementById('regPass').disabled=false;document.getElementById('btnReg').innerHTML='<i class="fa-solid fa-paper-plane"></i> Gửi đăng ký';document.getElementById('modalReg').classList.add('on');}
 function openCfg(){closeModal();document.getElementById('cfgUrl').value=CONFIG.SCRIPT_URL||'';document.getElementById('modalCfg').classList.add('on');}
 function openChangePass(){closeModal();document.getElementById('passErr').textContent='';['passOld','passNew','passNew2'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('modalPass').classList.add('on');}
 function openForgot(){closeModal();document.getElementById('forgotErr').style.color='var(--mu)';document.getElementById('forgotErr').innerHTML='Sau khi gửi, Admin sẽ thấy yêu cầu tại <b>Khu vực Admin → Yêu cầu quên mật khẩu</b>';document.getElementById('forgotEmail').value=document.getElementById('loginEmail').value||'';document.getElementById('modalForgot').classList.add('on');}
 function saveCfg(){var u=document.getElementById('cfgUrl').value.trim();CONFIG.SCRIPT_URL=u;try{localStorage.setItem('bqlrph_script_url',u);}catch(e){}closeModal();render();
 if(typeof isAdmin==='function' && isAdmin()) setInterval(refreshPendingBadge, 60000);}
-function doLogin(){var err=document.getElementById('loginErr'),btn=document.getElementById('btnLogin');err.textContent='';btn.disabled=true;loginUser(document.getElementById('loginEmail').value,document.getElementById('loginPass').value).then(function(){closeModal();render();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
+function doLogin(){var err=document.getElementById('loginErr'),btn=document.getElementById('btnLogin');err.textContent='';btn.disabled=true;loginUser(document.getElementById('loginEmail').value,document.getElementById('loginPass').value).then(function(s){closeModal();render();if(s&&s.role!=='admin'&&!s.emailVerified)openEmailVerification();}).catch(function(e){err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});}
 function doRegister(){
  var err=document.getElementById('regErr'),btn=document.getElementById('btnReg');
  err.style.color='var(--bad)';err.textContent='';btn.disabled=true;
- var email=document.getElementById('regEmail').value.trim().toLowerCase();
- var task=Promise.resolve().then(function(){
-  return regOtpStep?verifyRegistration(email,document.getElementById('regOtp').value):registerUser(document.getElementById('regName').value,email,document.getElementById('regPass').value);
- });
- task.then(function(){
-  err.style.color='var(--good)';
-  if(!regOtpStep){
-   regOtpStep=true;document.getElementById('regOtpField').style.display='block';
-   document.getElementById('regName').disabled=true;document.getElementById('regEmail').disabled=true;document.getElementById('regPass').disabled=true;
-   btn.innerHTML='<i class="fa-solid fa-shield-check"></i> Xác minh và đăng ký';
-   err.textContent='Đã gửi mã OTP đến email. Mã có hiệu lực 5 phút. Hãy nhập mã để hoàn tất đăng ký.';
-   document.getElementById('regOtp').focus();
-  }else{
-   err.textContent='Email đã xác minh. Yêu cầu đăng ký đã chuyển đến Admin chờ duyệt.';
-   setTimeout(function(){closeModal();openLogin();},1800);
-  }
- }).catch(function(e){err.style.color='var(--bad)';err.textContent=e.message||String(e);}).then(function(){btn.disabled=false;});
-}
-function resendRegistrationOtp(){
- var err=document.getElementById('regErr'),btn=document.getElementById('btnReg');
- if(!regOtpStep){err.textContent='Trước tiên hãy nhập thông tin và gửi mã xác minh.';return;}
- btn.disabled=true;err.style.color='var(--mu)';err.textContent='Đang gửi lại mã OTP…';
  registerUser(document.getElementById('regName').value,document.getElementById('regEmail').value,document.getElementById('regPass').value)
- .then(function(){err.style.color='var(--good)';err.textContent='Đã gửi mã mới. Mã cũ không còn hiệu lực.';})
- .catch(function(e){err.style.color='var(--bad)';err.textContent=e.message||String(e);})
+ .then(function(){err.style.color='var(--good)';err.textContent='Đã gửi yêu cầu đăng ký. Vui lòng chờ Admin duyệt. Sau khi được duyệt, bạn sẽ xác minh email ở lần đăng nhập đầu tiên.';setTimeout(function(){closeModal();openLogin();},2600);})
+ .catch(function(e){err.textContent=e.message||String(e);})
  .then(function(){btn.disabled=false;});
 }
 function doLogout(){logoutUser();render();}
@@ -1229,6 +1206,7 @@ function renderAuthBar(){
   el.innerHTML='<span class="who">'+who+'</span><button type="button" class="auth-menu-toggle" id="authMenuToggle" aria-label="Mở menu tài khoản" aria-expanded="false" onclick="toggleBarDrop()" title="Tài khoản và công cụ"><i class="fa-solid fa-bars"></i></button><div class="auth-menu-items">'+actions+'</div>';
 }
 function moduleCard(m, ok){
+  var ss=getSession();if(ss&&ss.role!=='admin'&&ss.emailVerified!==true)return '<div class="card '+m.cls+' locked" onclick="openEmailVerification()"><span class="lock-badge"><i class="fa-solid fa-envelope"></i> Chưa xác minh email</span><div class="card-top"><div class="card-icon"><i class="fa-solid '+m.icon+'"></i></div><span class="code">'+m.code+'</span></div><h2>'+m.title+'</h2><p>'+m.desc+'</p><span class="go">Xác minh email để mở <i class="fa-solid fa-lock"></i></span></div>';
   if(ok) return '<a class="card '+m.cls+'" href="'+m.href+'"><div class="card-top"><div class="card-icon"><i class="fa-solid '+m.icon+'"></i></div><span class="code">'+m.code+'</span></div><h2>'+m.title+'</h2><p>'+m.desc+'</p><span class="go">Mở <i class="fa-solid fa-arrow-right"></i></span></a>';
   var s=getSession();
   if(s){
@@ -1323,6 +1301,7 @@ function render(){
   renderAuthBar();
   renderGrid();
   var s=currentUser();
+  if(s&&s.role!=='admin'&&s.emailVerified!==true){setTimeout(function(){openEmailVerification();},150);}
   var hint=document.getElementById('hintBox');
   if(hint){hint.textContent='';hint.hidden=true;}
 }
