@@ -431,7 +431,7 @@ function ensureRegistrationOtpSheet_(){
 function startRegistration_(data){
   var name=String(data.name||'').trim(),email=String(data.email||'').trim().toLowerCase(),pass=String(data.pass||'');
   if(name.length<2)throw new Error('Nhập họ tên hợp lệ');
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Email không hợp lệ');
+  if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))throw new Error('Email không hợp lệ');
   if(pass.length<6)throw new Error('Mật khẩu tối thiểu 6 ký tự');
   if(findUser_(email))throw new Error('Email đã được đăng ký');
   var sh=ensureRegistrationOtpSheet_(),last=sh.getLastRow(),row=0,now=Date.now(),vals=last>1?sh.getRange(2,1,last-1,8).getValues():[];
@@ -453,8 +453,8 @@ function startRegistration_(data){
 }
 function verifyRegistration_(data){
   var email=String(data.email||'').trim().toLowerCase(),otp=String(data.otp||'').trim();
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Email không hợp lệ');
-  if(!/^\\d{6}$/.test(otp))throw new Error('Mã OTP phải gồm 6 chữ số');
+  if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))throw new Error('Email không hợp lệ');
+  if(!/^\d{6}$/.test(otp))throw new Error('Mã OTP phải gồm 6 chữ số');
   if(findUser_(email))throw new Error('Email đã được đăng ký');
   var sh=ensureRegistrationOtpSheet_(),last=sh.getLastRow(),row=0,vals=last>1?sh.getRange(2,1,last-1,8).getValues():[];
   for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===email){row=i+2;break;}
@@ -1215,7 +1215,7 @@ function pcccrSheet_(name, headers) {
   if (name === 'PCCCR_CapChay') {
     var firstCell = String(sh.getRange(1,1).getDisplayValue() || '').trim();
     // Nếu trước đây bản ghi đầu tiên bị ghi đè lên dòng tiêu đề, chèn lại dòng tiêu đề nhưng giữ nguyên dữ liệu.
-    if (/^\\d{4}-\\d{1,2}-\\d{1,2}$/.test(firstCell)) sh.insertRowBefore(1);
+    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(firstCell)) sh.insertRowBefore(1);
     var currentHeader = String(sh.getRange(1,1).getDisplayValue() || '').trim();
     if (currentHeader !== 'Ngày') sh.getRange(1,1,1,headers.length).setValues([headers]);
   }
