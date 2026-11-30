@@ -789,6 +789,8 @@ function pollAdminAlerts(){
    if(counts.users>adminAlertBaseline.users)notifyAdminDesktop('Có đăng ký tài khoản mới','Có tài khoản đang chờ duyệt.',function(){openPendingUsers();});
    if(counts.forgot>adminAlertBaseline.forgot)notifyAdminDesktop('Có yêu cầu quên mật khẩu','Có yêu cầu mới cần Admin xử lý.',function(){openForgotRequests();});
    if(counts.chat>adminAlertBaseline.chat)notifyAdminDesktop('Có tin nhắn mới','Người dùng vừa gửi tin nhắn cho Admin.',function(){openAdminChat();});
+  }else if(counts.users+counts.forgot+counts.chat>0){
+   showAdminAlertToast('Có yêu cầu đang chờ xử lý','Tài khoản chờ duyệt: '+counts.users+' · Quên mật khẩu: '+counts.forgot+' · Tin nhắn chưa đọc: '+counts.chat,function(){openAdminNotifications();});
   }
   adminAlertBaseline=counts;
   var badge=document.getElementById('adminChatBadge');if(badge){badge.textContent=String(counts.chat);badge.style.display=counts.chat?'inline-flex':'none';}
