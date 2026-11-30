@@ -1181,7 +1181,7 @@ function loadActivityLog(){
   try{ c=adminCred(); }catch(e){ toast(e.message||e); return; }
   var box=document.getElementById('activityLogBox');
   if(box) box.innerHTML='<p style="padding:12px;color:#64748b">Đang tải nhật ký…</p>';
-  apiCall(Object.assign({ action:'listlog', limit:100 }, c)).then(function(res){
+  apiCall(Object.assign({ action:'listlog', limit:500 }, c)).then(function(res){
     if(!res.ok) throw new Error(res.error||'Không tải được nhật ký');
     var logs=res.logs||[];
     box=document.getElementById('activityLogBox'); if(!box) return;
