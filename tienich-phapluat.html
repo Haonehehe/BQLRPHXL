@@ -407,7 +407,7 @@ function taiLai(silent){
     napBoLoc();
     page=1;
     veLai();
-    document.getElementById('syncTxt').textContent=dong.length+' văn bản · '+new Date().toLocaleTimeString('vi-VN');
+    document.getElementById('syncTxt').textContent=dong.length+' văn bản · '+new Date().toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
     if(!silent) toast('Đã tải '+dong.length+' văn bản');
   }).catch(function(e){
     document.getElementById('syncTxt').textContent='Lỗi tải';
