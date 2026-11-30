@@ -26,6 +26,7 @@ var THONGBAO_SHEET = 'ThongBao';
 var LOG_SHEET = 'ActivityLog';
 var FORGOT_SHEET = 'PasswordRequests';
 var CHAT_SHEET = 'UserAdminMessages';
+var USER_NOTICE_SHEET = 'UserNotifications';
 var ADMIN_EMAIL = 'admin@bqlrph.local';
 // Chỉ dùng khi tạo admin lần đầu (sheet trống). Đổi ngay sau deploy.
 var ADMIN_PASS_BOOTSTRAP = 'Admin@2026';
@@ -65,6 +66,7 @@ function doPost(e) {
     if (action === 'chatsend') return jsonOut(chatSend_(data));
     if (action === 'chatlist') return jsonOut(chatList_(data));
     if (action === 'resetpass') return jsonOut(resetPass_(data));
+    if (action === 'usernotifications') return jsonOut(listUserNotifications_(data));
     if (action === 'heartbeat') return jsonOut(heartbeat_(data));
     if (action === 'listonline') return jsonOut(listOnline_(data));
     if (action === 'getsheets') return jsonOut(getSheets_(data));
@@ -531,6 +533,7 @@ function approve_(data) {
     approvedat: new Date().toISOString()
   });
   logAdminAction_(admin, data, 'Duyệt tài khoản', 'Đã duyệt tài khoản: ' + u.email);
+  pushUserNotice_(u.email,'account-approved','Tài khoản đã được duyệt','Tài khoản của bạn đã được Ban Quản trị phê duyệt. Bạn có thể đăng nhập và sử dụng các chức năng được cấp quyền.');
   return { ok: true };
 }
 
@@ -540,6 +543,7 @@ function reject_(data) {
   if (!u) throw new Error('Không tìm thấy user');
   updateUserRow_(u, { status: 'rejected' });
   logAdminAction_(admin, data, 'Từ chối tài khoản', 'Đã từ chối tài khoản: ' + u.email);
+  pushUserNotice_(u.email,'account-rejected','Yêu cầu đăng ký chưa được duyệt','Yêu cầu đăng ký tài khoản của bạn đã bị từ chối. Vui lòng liên hệ Admin để biết thêm thông tin.');
   return { ok: true };
 }
 
@@ -654,6 +658,38 @@ function resolveForgotRequest_(data) {
 }
 
 
+
+/* ===================== Thông báo riêng cho từng tài khoản ===================== */
+function ensureUserNoticeSheet_() {
+  var ss = ss_(), sh = ss.getSheetByName(USER_NOTICE_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(USER_NOTICE_SHEET);
+    sh.appendRow(['Mã','Email nhận','Loại','Tiêu đề','Nội dung','Thời gian','Trạng thái']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function pushUserNotice_(email, type, title, body) {
+  email = String(email || '').trim().toLowerCase();
+  if (!email) return;
+  ensureUserNoticeSheet_().appendRow([Utilities.getUuid(),email,String(type||'info'),String(title||''),String(body||''),new Date().toISOString(),'Chưa đọc']);
+}
+function listUserNotifications_(data) {
+  var user = requireUser_(data), sh = ensureUserNoticeSheet_(), last = sh.getLastRow(), items = [];
+  if (last < 2) return {ok:true,items:[],unread:0};
+  var vals = sh.getRange(2,1,last-1,7).getValues(), changed = false, unread = 0;
+  for (var i=vals.length-1;i>=0;i--) {
+    var r=vals[i];
+    if (String(r[1]||'').toLowerCase() !== user.email) continue;
+    var isUnread = String(r[6]||'') !== 'Đã đọc';
+    if (isUnread) unread++;
+    items.push({id:String(r[0]),type:String(r[2]),title:String(r[3]),body:String(r[4]),time:String(r[5]),unread:isUnread});
+    if (isUnread && data.markRead === true) { vals[i][6]='Đã đọc'; changed=true; }
+  }
+  if (changed) sh.getRange(2,1,vals.length,7).setValues(vals);
+  return {ok:true,items:items,unread:unread};
+}
+
 /* ===================== Trao đổi trực tiếp User ↔ Admin ===================== */
 function ensureChatSheet_() {
   var ss = ss_();
@@ -709,7 +745,7 @@ function chatSend_(data) {
   if (isAdmin) {
     targetEmail = String(data.targetEmail || '').trim().toLowerCase();
     target = findUser_(targetEmail);
-    if (!target || target.status !== 'approved' || target.role === 'admin') throw new Error('Người nhận không hợp lệ hoặc tài khoản chưa được duyệt');
+    if (!target || target.role === 'admin') throw new Error('Người nhận không hợp lệ');
   } else {
     target = findUser_(ADMIN_EMAIL) || findUser_('admin@bqlrph.local');
     if (!target || target.role !== 'admin') {
@@ -733,7 +769,7 @@ function chatList_(data) {
     if (!recipient || recipient.role === 'admin') throw new Error('Tài khoản trao đổi không hợp lệ');
   }
   var sh = ensureChatSheet_(), last = sh.getLastRow(), rows = [];
-  if (last < 2) return {ok:true,messages:rows,conversations:[]};
+  if (last < 2) return {ok:true,messages:rows,conversations:[],users:admin?readUsers_().filter(function(u){return u.role!=='admin';}).map(function(u){return {email:u.email,name:u.name,status:u.status};}):[]};
   var values = sh.getRange(2,1,last-1,7).getValues();
   var changed = false, unreadCount = 0;
   for (var i=0;i<values.length;i++) {
@@ -759,7 +795,7 @@ function chatList_(data) {
       if (m.toEmail===user.email && m.fromEmail!==user.email && m.unread) conv[email].unread++;
     });
   }
-  return {ok:true,messages:rows,unread:unreadCount,conversations:Object.keys(conv).map(function(k){return conv[k];})};
+  return {ok:true,messages:rows,unread:unreadCount,conversations:Object.keys(conv).map(function(k){return conv[k];}),users:admin?readUsers_().filter(function(u){return u.role!=='admin';}).map(function(u){return {email:u.email,name:u.name,status:u.status};}):[]};
 }
 
 function resetPass_(data) {
@@ -770,6 +806,7 @@ function resetPass_(data) {
   if (np.length < 6) throw new Error('Mật khẩu mới tối thiểu 6 ký tự');
   updateUserRow_(u, { pass: hashForStore_(np) });
   logAdminAction_(admin, data, 'Đặt lại mật khẩu', 'Đã đặt lại mật khẩu cho tài khoản: ' + u.email);
+  pushUserNotice_(u.email,'password-reset','Admin đã đặt lại mật khẩu','Mật khẩu mới của bạn là: ' + np + '\\n\\nVui lòng đăng nhập bằng mật khẩu mới và đổi lại mật khẩu sau khi đăng nhập.');
   return { ok: true };
 }
 
