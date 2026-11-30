@@ -969,8 +969,9 @@ function doForgotHint(){
   apiCall({action:'requestforgotpass',email:em}).then(function(res){
     if(!res||!res.ok) throw new Error(res.error||'Không gửi được yêu cầu');
     err.style.color='var(--good)';
-    err.textContent='Đã gửi yêu cầu đến Admin. Vui lòng chờ Admin liên hệ hoặc đặt lại mật khẩu.';
-    btn.innerHTML='<i class="fa-solid fa-check"></i> Đã gửi';
+    err.textContent='Đã lưu yêu cầu vào hộp thư Admin. Nếu Admin chưa liên hệ hoặc bạn chưa được hỗ trợ, bạn có thể gửi lại yêu cầu.';
+    btn.disabled=false;
+    btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Gửi lại yêu cầu';
   }).catch(function(e){
     err.style.color='var(--bad)';err.textContent=e.message||String(e);
     btn.disabled=false;
