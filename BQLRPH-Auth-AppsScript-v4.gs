@@ -24,6 +24,7 @@
 var SHEET_NAME = 'Users';
 var THONGBAO_SHEET = 'ThongBao';
 var LOG_SHEET = 'ActivityLog';
+var FORGOT_SHEET = 'PasswordRequests';
 var ADMIN_EMAIL = 'admin@bqlrph.local';
 // Chỉ dùng khi tạo admin lần đầu (sheet trống). Đổi ngay sau deploy.
 var ADMIN_PASS_BOOTSTRAP = 'Admin@2026';
@@ -58,6 +59,8 @@ function doPost(e) {
     if (action === 'setperms') return jsonOut(setPerms_(data));
     if (action === 'changepass') return jsonOut(changePass_(data));
     if (action === 'requestforgotpass') return jsonOut(requestForgotPass_(data));
+    if (action === 'listforgotrequests') return jsonOut(listForgotRequests_(data));
+    if (action === 'resolveforgotrequest') return jsonOut(resolveForgotRequest_(data));
     if (action === 'resetpass') return jsonOut(resetPass_(data));
     if (action === 'heartbeat') return jsonOut(heartbeat_(data));
     if (action === 'listonline') return jsonOut(listOnline_(data));
@@ -594,16 +597,58 @@ function requestForgotPass_(data) {
   if (last && Date.now() - last < 10 * 60 * 1000) {
     throw new Error('Bạn đã gửi yêu cầu gần đây. Vui lòng chờ Admin xử lý.');
   }
-  props.setProperty(key, String(Date.now()));
-
+  var sh = ensureForgotSheet_();
+  sh.appendRow([
+    new Date().toISOString(), u.email, u.name,
+    'Chờ xử lý', '', '', 'Người dùng đề nghị Admin đặt lại mật khẩu'
+  ]);
   appendLog_({
     email: u.email,
     name: u.name,
     action: 'Yêu cầu quên mật khẩu',
     module: 'auth',
-    detail: 'Người dùng đề nghị Admin đặt lại mật khẩu'
+    detail: 'Đã tạo yêu cầu riêng, đang chờ Admin xử lý'
   });
+  props.setProperty(key, String(Date.now()));
   return { ok: true, message: 'Đã gửi yêu cầu đến Admin' };
+}
+
+function ensureForgotSheet_() {
+  var ss = ss_();
+  var sh = ss.getSheetByName(FORGOT_SHEET);
+  var headers = ['Thời gian yêu cầu','Email','Họ tên','Trạng thái','Thời gian xử lý','Admin xử lý','Nội dung'];
+  if (!sh) {
+    sh = ss.insertSheet(FORGOT_SHEET);
+    sh.appendRow(headers);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function listForgotRequests_(data) {
+  requireAdmin_(data);
+  var sh = ensureForgotSheet_();
+  var last = sh.getLastRow();
+  var requests = [];
+  if (last < 2) return {ok:true, requests:requests};
+  var values = sh.getRange(2,1,last-1,7).getDisplayValues();
+  for (var i=values.length-1; i>=0; i--) {
+    var r=values[i];
+    requests.push({row:i+2,time:r[0],email:r[1],name:r[2],status:r[3]||'Chờ xử lý',handledAt:r[4],handledBy:r[5],detail:r[6]});
+  }
+  return {ok:true,requests:requests};
+}
+
+function resolveForgotRequest_(data) {
+  var admin = requireAdmin_(data);
+  var row = Number(data.row);
+  var sh = ensureForgotSheet_();
+  if (!row || row < 2 || row > sh.getLastRow()) throw new Error('Yêu cầu không hợp lệ');
+  var email = String(sh.getRange(row,2).getValue()||'');
+  if (!email) throw new Error('Không tìm thấy email yêu cầu');
+  sh.getRange(row,4,1,3).setValues([['Đã xử lý',new Date().toISOString(),String(admin.name||admin.email)]]);
+  logAdminAction_(admin,data,'Xử lý yêu cầu quên mật khẩu','Đã tiếp nhận yêu cầu của '+email);
+  return {ok:true};
 }
 
 function resetPass_(data) {
