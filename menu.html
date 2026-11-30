@@ -963,7 +963,7 @@ function doForgotHint(){
   var err=document.getElementById('forgotErr'),btn=document.getElementById('btnForgot');
   err.style.color='var(--bad)';
   if(!em){err.textContent='Nhập email đã đăng ký.';return;}
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(em)){err.textContent='Email không hợp lệ.';return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){err.textContent='Email không hợp lệ.';return;}
   if(!useCloud()){err.textContent='Chưa kết nối máy chủ. Vui lòng liên hệ Admin trực tiếp.';return;}
   btn.disabled=true;err.textContent='Đang gửi yêu cầu…';
   apiCall({action:'requestforgotpass',email:em}).then(function(res){
