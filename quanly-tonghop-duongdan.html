@@ -397,7 +397,7 @@ function taiLai(){
       dong=mergeLinks(rows, map);
       napBoLoc();
       veLai();
-      document.getElementById('syncTxt').textContent='Đã tải '+dong.length+' mục · '+new Date().toLocaleTimeString('vi-VN');
+      document.getElementById('syncTxt').textContent='Đã tải '+dong.length+' mục · '+new Date().toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
     });
   }).catch(function(e){
     document.getElementById('syncTxt').textContent='Lỗi: '+(e.message||e);
