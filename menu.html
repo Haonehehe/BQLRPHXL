@@ -1068,7 +1068,7 @@ function refreshUserChatBadge(){
  apiCall(userChatAuth()).then(function(res){if(!res||!res.ok)return;var n=Number(res.unread)||0;badge.textContent=n>99?'99+':String(n);badge.style.display=n?'inline-block':'none';}).catch(function(){});
 }
 setTimeout(refreshUserChatBadge,1500);
-setInterval(function(){if(!document.hidden){refreshUserChatBadge();pollUserNotifications();}},25000);
+setInterval(function(){refreshUserChatBadge();pollUserNotifications();},25000);
 setTimeout(pollUserNotifications,1800);
 function sendUserChat(){
  var input=document.getElementById('userChatBody'),body=String(input?input.value:'').trim(),err=document.getElementById('userChatErr'),btn=document.getElementById('userChatSend');
