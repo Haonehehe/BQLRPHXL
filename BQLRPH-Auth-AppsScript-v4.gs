@@ -847,28 +847,68 @@ function ensureChatSheet_() {
 }
 
 /* Dọn các tin nhắn đã lưu quá 2 giờ, không xóa hội thoại mới. */
-function cleanupChatMessagesEvery2Hours() {
+// Dọn dữ liệu cũ theo thời hạn lưu trữ, chạy tự động mỗi ngày.
+var CHAT_RETENTION_DAYS = 90;   // Tin nhắn trao đổi User ↔ Admin
+var LOG_RETENTION_DAYS = 180;   // Nhật ký hoạt động
+var OTP_RETENTION_DAYS = 1;     // OTP hết hạn
+
+function deleteRowsBeforeDate_(sh, dateColumn, cutoff) {
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var last = sh.getLastRow();
+  var dates = sh.getRange(2, dateColumn, last - 1, 1).getValues();
+  var rows = [];
+  for (var i = 0; i < dates.length; i++) {
+    var v = dates[i][0];
+    var t = v instanceof Date ? v.getTime() : Date.parse(String(v || ''));
+    if (isFinite(t) && t < cutoff) rows.push(i + 2);
+  }
+  // Xóa từ dưới lên để số dòng phía trên không bị thay đổi.
+  for (var j = rows.length - 1; j >= 0; j--) sh.deleteRow(rows[j]);
+  return rows.length;
+}
+
+function cleanupOldMessagesAndLogsDaily() {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var sh = ensureChatSheet_(), last = sh.getLastRow();
-    if (last < 2) return;
-    var cutoff = Date.now() - 2 * 60 * 60 * 1000;
-    var times = sh.getRange(2, 2, last - 1, 1).getValues();
-    for (var i = times.length - 1; i >= 0; i--) {
-      var value = times[i][0];
-      var stamp = value instanceof Date ? value.getTime() : Date.parse(String(value || ''));
-      if (stamp && stamp < cutoff) sh.deleteRow(i + 2);
-    }
-  } finally { lock.releaseLock(); }
+    var now = Date.now();
+    var chatDeleted = deleteRowsBeforeDate_(
+      ensureChatSheet_(), 2, now - CHAT_RETENTION_DAYS * 86400000
+    );
+    var logDeleted = deleteRowsBeforeDate_(
+      ensureLogSheet_(), 1, now - LOG_RETENTION_DAYS * 86400000
+    );
+
+    // Chỉ xóa OTP đã hết hạn quá 1 ngày; không ảnh hưởng tài khoản đã xác minh.
+    var otp = ss_().getSheetByName(EMAIL_OTP_SHEET);
+    var otpDeleted = otp
+      ? deleteRowsBeforeDate_(otp, 4, now - OTP_RETENTION_DAYS * 86400000)
+      : 0;
+
+    console.log('Dọn dữ liệu: tin nhắn=' + chatDeleted +
+      ', log=' + logDeleted + ', OTP=' + otpDeleted);
+    return {chatDeleted:chatDeleted, logDeleted:logDeleted, otpDeleted:otpDeleted};
+  } finally {
+    lock.releaseLock();
+  }
 }
-// Chạy hàm này một lần trong Apps Script để cài lịch tự dọn 2 giờ/lần.
+
+// Chạy thủ công MỘT LẦN sau khi cập nhật Apps Script để cài lịch dọn hằng ngày.
 function setupChatCleanupTrigger() {
   var triggers = ScriptApp.getProjectTriggers();
-  var exists = triggers.some(function(t) { return t.getHandlerFunction() === 'cleanupChatMessagesEvery2Hours'; });
-  if (!exists) ScriptApp.newTrigger('cleanupChatMessagesEvery2Hours').timeBased().everyHours(2).create();
-  cleanupChatMessagesEvery2Hours();
-  return 'Đã thiết lập tự dọn tin nhắn cũ hơn 2 giờ.';
+  triggers.forEach(function(t) {
+    var fn = t.getHandlerFunction();
+    if (fn === 'cleanupChatMessagesEvery2Hours' ||
+        fn === 'cleanupOldMessagesAndLogsDaily') {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
+  ScriptApp.newTrigger('cleanupOldMessagesAndLogsDaily')
+    .timeBased().everyDays(1).atHour(3).create();
+  var result = cleanupOldMessagesAndLogsDaily();
+  return 'Đã cài lịch dọn dữ liệu hằng ngày lúc khoảng 03:00. ' +
+    'Tin nhắn lưu 90 ngày; log lưu 180 ngày; OTP hết hạn quá 1 ngày được xóa. ' +
+    'Đã dọn ngay: ' + JSON.stringify(result);
 }
 
 function chatSend_(data) {
