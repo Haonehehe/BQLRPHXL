@@ -25,6 +25,7 @@ var SHEET_NAME = 'Users';
 var THONGBAO_SHEET = 'ThongBao';
 var LOG_SHEET = 'ActivityLog';
 var FORGOT_SHEET = 'PasswordRequests';
+var CHAT_SHEET = 'UserAdminMessages';
 var ADMIN_EMAIL = 'admin@bqlrph.local';
 // Chỉ dùng khi tạo admin lần đầu (sheet trống). Đổi ngay sau deploy.
 var ADMIN_PASS_BOOTSTRAP = 'Admin@2026';
@@ -61,6 +62,8 @@ function doPost(e) {
     if (action === 'requestforgotpass') return jsonOut(requestForgotPass_(data));
     if (action === 'listforgotrequests') return jsonOut(listForgotRequests_(data));
     if (action === 'resolveforgotrequest') return jsonOut(resolveForgotRequest_(data));
+    if (action === 'chatsend') return jsonOut(chatSend_(data));
+    if (action === 'chatlist') return jsonOut(chatList_(data));
     if (action === 'resetpass') return jsonOut(resetPass_(data));
     if (action === 'heartbeat') return jsonOut(heartbeat_(data));
     if (action === 'listonline') return jsonOut(listOnline_(data));
@@ -648,6 +651,87 @@ function resolveForgotRequest_(data) {
   sh.getRange(row,4,1,3).setValues([['Đã xử lý',new Date().toISOString(),String(admin.name||admin.email)]]);
   logAdminAction_(admin,data,'Xử lý yêu cầu quên mật khẩu','Đã tiếp nhận yêu cầu của '+email);
   return {ok:true};
+}
+
+
+/* ===================== Trao đổi trực tiếp User ↔ Admin ===================== */
+function ensureChatSheet_() {
+  var ss = ss_();
+  var sh = ss.getSheetByName(CHAT_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(CHAT_SHEET);
+    sh.appendRow(['Mã tin','Thời gian','Email gửi','Tên người gửi','Email nhận','Nội dung','Đã đọc']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function chatSend_(data) {
+  var sender, targetEmail, target, isAdmin = false;
+  if (String(data.token || data.sessionToken || '')) {
+    var tok = getSession_(String(data.token || data.sessionToken || ''));
+    if (!tok) throw new Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+    sender = findUser_(tok.email);
+    if (!sender || sender.status !== 'approved') throw new Error('Tài khoản không còn hoạt động');
+    isAdmin = sender.role === 'admin';
+  } else if (data.adminEmail || data.adminPass) {
+    sender = requireAdmin_(data); isAdmin = true;
+  } else {
+    sender = requireUser_(data); isAdmin = sender.role === 'admin';
+  }
+  var body = String(data.body || '').trim();
+  if (!body || body.length > 3000) throw new Error('Nội dung tin nhắn từ 1 đến 3.000 ký tự');
+  if (isAdmin) {
+    targetEmail = String(data.targetEmail || '').trim().toLowerCase();
+    target = findUser_(targetEmail);
+    if (!target || target.status !== 'approved' || target.role === 'admin') throw new Error('Người nhận không hợp lệ hoặc tài khoản chưa được duyệt');
+  } else {
+    target = findUser_(ADMIN_EMAIL) || findUser_('admin@bqlrph.local');
+    if (!target || target.role !== 'admin') {
+      var all = sh_().getDataRange().getValues();
+      for (var i=1;i<all.length;i++) if (String(all[i][4]).toLowerCase()==='admin' && String(all[i][3]).toLowerCase()==='approved') { target=findUser_(all[i][0]); break; }
+    }
+    if (!target) throw new Error('Chưa cấu hình tài khoản Admin nhận tin nhắn');
+    targetEmail = target.email;
+  }
+  var sh = ensureChatSheet_();
+  sh.appendRow([Utilities.getUuid(),new Date().toISOString(),sender.email,sender.name,targetEmail,body,'Chưa đọc']);
+  return {ok:true,message:'Đã gửi tin nhắn'};
+}
+
+function chatList_(data) {
+  var user = requireUser_(data);
+  var admin = user.role === 'admin';
+  var targetEmail = admin ? String(data.targetEmail || '').trim().toLowerCase() : user.email;
+  if (admin && targetEmail) {
+    var recipient = findUser_(targetEmail);
+    if (!recipient || recipient.role === 'admin') throw new Error('Tài khoản trao đổi không hợp lệ');
+  }
+  var sh = ensureChatSheet_(), last = sh.getLastRow(), rows = [];
+  if (last < 2) return {ok:true,messages:rows,conversations:[]};
+  var values = sh.getRange(2,1,last-1,7).getValues();
+  var changed = false;
+  for (var i=0;i<values.length;i++) {
+    var r=values[i], from=String(r[2]||'').toLowerCase(), to=String(r[4]||'').toLowerCase();
+    var include = admin ? (!targetEmail ? (from===user.email || to===user.email || findUser_(from)&&findUser_(from).role!=='admin') : (from===targetEmail || to===targetEmail)) : (from===user.email || to===user.email);
+    if (!include) continue;
+    var incoming = admin ? to===user.email && from!==user.email : to===user.email && from!==user.email;
+    if (incoming && String(r[6])!=='Đã đọc') { values[i][6]='Đã đọc'; changed=true; }
+    rows.push({id:String(r[0]),time:String(r[1]),fromEmail:String(r[2]),fromName:String(r[3]),toEmail:String(r[4]),body:String(r[5]),read:String(r[6])});
+  }
+  if (changed) sh.getRange(2,1,values.length,7).setValues(values);
+  rows.sort(function(a,b){return String(a.time).localeCompare(String(b.time));});
+  var conv={};
+  if (admin) {
+    rows.forEach(function(m){
+      var email=m.fromEmail===user.email?m.toEmail:m.fromEmail;
+      if (!email || email===user.email) return;
+      if (!conv[email]) {var u=findUser_(email);conv[email]={email:email,name:u?u.name:email,unread:0,lastTime:m.time,lastBody:m.body};}
+      conv[email].lastTime=m.time;conv[email].lastBody=m.body;
+      if (m.toEmail===user.email && m.fromEmail!==user.email && m.read!=='Đã đọc') conv[email].unread++;
+    });
+  }
+  return {ok:true,messages:rows,conversations:Object.keys(conv).map(function(k){return conv[k];})};
 }
 
 function resetPass_(data) {
