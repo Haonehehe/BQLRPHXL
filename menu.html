@@ -323,6 +323,52 @@ footer small{font-size:10px;font-weight:500;color:var(--dim)}
  .auth-menu-toggle,.authbar.drop .auth-menu-toggle{width:38px;min-width:38px;height:38px}
  .authbar.drop .auth-menu-items{width:min(280px,calc(100vw - 24px))}
 }
+
+
+/* MOBILE-FIRST PASS 2026-12: menu */
+@media (max-width: 600px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  .wrap{width:100%;max-width:100%;padding:10px 12px calc(76px + env(safe-area-inset-bottom,0px))}
+  .barslot{margin-bottom:10px}
+  .brand{margin:8px 0 14px}
+  .brand-logo{width:58px;height:58px;margin-bottom:8px}
+  .brand h1{font-size:clamp(19px,5.4vw,25px);line-height:1.25;padding:0 4px}
+  .brand p{font-size:13px;line-height:1.5}
+  .search{margin:12px 0 16px;max-width:none}
+  .search input{height:48px;font-size:16px;padding-left:44px;border-radius:13px}
+  .sec-label{margin:18px 0 9px;font-size:12px;gap:8px}
+  .sec-label i{width:28px;height:28px}
+  .grid-inner{grid-template-columns:minmax(0,1fr);gap:9px}
+  .card{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:11px;align-items:center;min-width:0;min-height:0;padding:12px;border-radius:14px}
+  .card-top{display:contents}
+  .card-icon{grid-column:1;grid-row:1 / span 3;width:42px;height:42px;border-radius:12px;font-size:17px}
+  .card .code{grid-column:2;grid-row:1;justify-self:start;margin-bottom:3px}
+  .card h2{grid-column:2;grid-row:2;margin:0 0 3px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+  .card p{grid-column:2;grid-row:3;margin:0 0 7px;font-size:12px;line-height:1.45}
+  .card .go{grid-column:2;grid-row:4;min-height:34px;padding:5px 10px;font-size:12px}
+  .card:hover{transform:none}
+  .authbar .who{font-size:11.5px;min-width:0;overflow-wrap:anywhere}
+  .auth-menu-toggle,.authbar.drop .auth-menu-toggle{width:44px;min-width:44px;height:44px}
+  .authbar.drop .auth-menu-items{max-height:65dvh;overflow-y:auto}
+  .btn{min-height:44px}
+  .modal{align-items:flex-end;padding:0; padding-bottom:env(safe-area-inset-bottom,0px)}
+  .mbox{width:100%;max-width:none;max-height:90dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 16px}
+  .field input,.field select{height:46px;font-size:16px}
+  .field textarea{font-size:16px}
+  .macts{display:grid;grid-template-columns:1fr 1fr}
+  .macts .btn{width:100%;min-height:46px}
+  .fb-fab{left:12px;bottom:calc(38px + env(safe-area-inset-bottom,0px));width:46px;height:46px}
+  .btn-info{right:12px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:44px;height:44px}
+  .motto-ticker{height:28px}
+}
+@media (max-width:360px){
+  .wrap{padding-left:9px;padding-right:9px}
+  .card{grid-template-columns:38px minmax(0,1fr);padding:10px;column-gap:9px}
+  .card-icon{width:38px;height:38px}
+  .macts{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.card,.brand-logo,.motto-track{animation:none!important;transition:none!important}}
+
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#0c1322" id="metaTheme">
