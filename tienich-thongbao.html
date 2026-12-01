@@ -236,6 +236,49 @@ button,input{font-family:inherit}
   .title,.body,.date{color:#000}
   .card .title,.card .body{-webkit-line-clamp:unset;display:block}
 }
+
+
+/* MOBILE-FIRST PASS 2026-12 */
+@media(max-width:767px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ body{font-size:14px}
+ .wrap,main{width:100%;max-width:100%;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px))!important}
+ .top{align-items:flex-start!important;gap:9px!important;flex-wrap:wrap!important}
+ .top-in{width:100%;min-width:0;flex-wrap:wrap;gap:8px}
+ .top-actions,.toolbar,.bar,.hd-toolbar{max-width:100%;flex-wrap:wrap;gap:7px}
+ .btn,button{touch-action:manipulation}
+ .btn{min-height:42px;padding:8px 11px}
+ input,select,textarea{max-width:100%;font-size:16px!important}
+ input,select{min-height:42px}
+ .nav,.tabs,.nav-wrap{max-width:100%;overflow-x:auto!important;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ .nav button,.tabs .tab,.tab{min-height:44px;flex:0 0 auto;white-space:nowrap}
+ .kpis,.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .kpi,.card,.panel,.model-card{min-width:0;max-width:100%;border-radius:13px!important}
+ .grid2,.grid3{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ .scroll,.table-wrap,.table-scroll,.table-container{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ table{max-width:100%;font-size:12px}
+ th,td{padding:8px 9px}
+ .modal,.modal-bg{align-items:flex-end!important;padding:0!important}
+ .modal-box,.modal>div,.modal .modal-box,.modal .modal-content{width:100%!important;max-width:100%!important;max-height:92dvh!important;overflow-y:auto!important;border-radius:18px 18px 0 0!important}
+ .contact-fab-wrap{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:380px){
+ .wrap,main{padding-left:9px!important;padding-right:9px!important}
+ .kpis,.kpi-row{gap:6px!important}
+ .kpi{padding:8px!important}
+}
+
+@media(max-width:767px){
+ .top h1{font-size:19px!important}
+ .toolbar{display:flex;flex-wrap:wrap}
+ .toolbar>*{flex:1 1 42%;min-width:0}
+ .search-wrap{width:100%}
+ .search{width:100%;min-height:44px;font-size:16px!important}
+ .grid{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+ .card{padding:13px!important}
+ .doc-frame{height:72dvh!important;min-height:420px}
+ .modal-h,.modal-body{padding:13px!important}
+}
 </style>
 </head>
 <body data-bqlrph-module="thongbao">
