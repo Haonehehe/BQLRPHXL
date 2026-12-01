@@ -35,7 +35,7 @@ var RECENT_MINUTES = 60;
 var SESSION_TTL_HOURS = 72;
 var MAX_LOGIN_ATTEMPTS = 5;
 var LOCK_MINUTES = 15;
-var VERSION = 9;
+var VERSION = 10;
 
 /* ===================== Entry ===================== */
 
@@ -651,8 +651,9 @@ function enable_(data){
   if(u.status!=='disabled')throw new Error('Tài khoản hiện không bị khóa');
   updateUserRow_(u,{status:'approved'});
   logAdminAction_(admin,data,'Mở khóa tài khoản','Đã mở khóa '+u.email+'; giữ nguyên quyền module và trạng thái xác minh email.');
-  try{MailApp.sendEmail({to:u.email,subject:'Thông báo mở khóa tài khoản hệ thống BQLRPH Xuân Lộc',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được mở khóa. Bạn có thể đăng nhập và tiếp tục sử dụng các chức năng theo quyền được cấp.\n\nTrân trọng.\nBan Quản trị hệ thống',name:'Ban Quản trị hệ thống BQLRPH Xuân Lộc'});}catch(e){}
-  return {ok:true};
+  var mailSent=true,mailError='';
+  try{MailApp.sendEmail({to:u.email,subject:'Thông báo mở khóa tài khoản hệ thống BQLRPH Xuân Lộc',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được mở khóa. Bạn có thể đăng nhập và tiếp tục sử dụng các chức năng theo quyền được cấp.\n\nTrân trọng.\nBan Quản trị hệ thống',name:'Ban Quản trị hệ thống BQLRPH Xuân Lộc'});}catch(e){mailSent=false;mailError=String(e.message||e);}
+  return {ok:true,mailSent:mailSent,mailError:mailError};
 }
 function bulkSetPerms_(data){
   var admin=requireAdmin_(data),emails=Array.isArray(data.emails)?data.emails:[],module=String(data.module||'').trim().toLowerCase();
