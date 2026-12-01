@@ -1214,7 +1214,7 @@ function loadUsers(){
     html+='<button type="button" class="admin-tab" data-admin-tab="content" onclick="switchAdminTab(\'content\')"><i class="fa-solid fa-layer-group"></i><span>Nội dung</span></button>';
     html+='<button type="button" class="admin-tab" data-admin-tab="system" onclick="switchAdminTab(\'system\')"><i class="fa-solid fa-sliders"></i><span>Hệ thống</span></button></div></nav>';
     // ===== ZONE: Tổng quan =====
-    html+='<section class="zone admin-section" data-admin-section="overview">'
+    html+='<section class="zone admin-section" data-admin-section="overview">';
     html+='<div class="zone-h"><div class="zone-ico z-amber"><i class="fa-solid fa-chart-pie"></i></div><div><div class="zone-t">Tổng quan</div><div class="zone-d">'+esc(mode)+'</div></div></div>';
     html+='<div class="kpis">';
     html+='<div class="kpi k1"><div class="kpi-ico"><i class="fa-solid fa-users"></i></div><div><div class="l">Tổng tài khoản</div><div class="v">'+users.length+'</div></div></div>';
@@ -1282,6 +1282,7 @@ function loadUsers(){
     html+='</section>';
 
     shell(html);
+    var rememberedTab='overview';try{rememberedTab=sessionStorage.getItem('bqlrph_admin_tab')||'overview';}catch(e){}switchAdminTab(rememberedTab);
     // Nạp ngay sau khi giao diện Admin đã được dựng; tránh lần gọi đầu chạy khi hộp thư chưa tồn tại.
     setTimeout(function(){loadAdminChat(true);pollAdminAlerts();},350);
     loadThongbaoPosts();
