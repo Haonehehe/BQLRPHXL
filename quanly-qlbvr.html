@@ -591,6 +591,50 @@ html.dark .dyearcard{background:#1e293b;border-color:#334155}
 html.dark .dseg{background:#1e293b}html.dark .dseg button.on{background:#334155;color:#6ee7b7}
 html.dark .dyear-table th,html.dark .dyear-table tfoot td{background:#0f172a}
 html.dark .dyr select{background:#1e293b;color:#e2e8f0;border-color:#334155}
+
+
+/* MOBILE-FIRST PASS 2026-12: QLBVR */
+@media (max-width: 767px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  body{font-size:14px}
+  main{width:100%;max-width:100%;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px))!important}
+  .qlbvr-topbar{gap:9px!important;align-items:center!important;flex-wrap:wrap!important;padding:10px 12px!important}
+  .qlbvr-topbar h1{font-size:17px!important;line-height:1.3}
+  .qlbvr-topbar p{font-size:12px!important;line-height:1.45}
+  .qlbvr-topbar>div{min-width:0;max-width:100%}
+  .qlbvr-btn,.btn,.btn-g,.btn-b,.btn-o,.btn-dark{min-height:42px!important;touch-action:manipulation}
+  .qlbvr-btn{padding:8px 11px!important;font-size:12px!important;white-space:normal!important}
+  .nav{max-width:100%;overflow-x:auto!important;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;gap:5px!important;padding:5px!important}
+  .nav button{min-height:44px!important;flex:0 0 auto;white-space:nowrap;padding:9px 12px!important}
+  .stat-card,.kpi,.card,.upgrade-card{min-width:0;max-width:100%;border-radius:13px!important}
+  .grid{grid-template-columns:minmax(0,1fr)!important}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  .kpi{padding:10px!important}
+  .kpi .v{font-size:clamp(18px,5vw,23px)!important;overflow-wrap:anywhere}
+  input,select,textarea{font-size:16px!important;max-width:100%}
+  input,select{min-height:42px}
+  button,a{touch-action:manipulation}
+  .overflow-x-auto,.overflow-auto,.table-wrap,.table-scroll,.table-container,.desktop-only-table{max-width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .overflow-x-auto,.table-wrap,.table-scroll,.table-container{overflow-x:auto!important}
+  table{max-width:100%;font-size:12px}
+  th,td{padding:8px 9px}
+  .modal{align-items:flex-end!important;padding:0!important}
+  .modal>div,.modal .mbox{width:100%!important;max-width:100%!important;max-height:92dvh!important;overflow-y:auto!important;border-radius:18px 18px 0 0!important}
+  #caseDetailModal{align-items:flex-end!important;padding:0!important}
+  #caseDetailModal>div{width:100%!important;max-width:100%!important;max-height:92dvh!important;border-radius:18px 18px 0 0!important}
+  #quickSearchInput{font-size:16px!important}
+  .qs-actions button,.btn-action,.btn-action-sm{min-height:40px!important}
+  .qmenu-pop{position:fixed!important;top:auto!important;right:10px!important;left:auto!important;max-width:calc(100vw - 20px);max-height:65dvh;overflow:auto;z-index:10000}
+  .presentation-mode{padding:12px!important}
+  .presentation-mode .pm-close{right:10px;top:10px}
+}
+@media (max-width: 380px){
+  main{padding-left:9px!important;padding-right:9px!important}
+  .kpis{gap:6px!important}
+  .kpi{padding:8px!important}
+  .qlbvr-topbar .qlbvr-btn{padding:7px 8px!important;font-size:11px!important}
+}
+
 </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-white to-emerald-50/30 text-slate-800 font-sans antialiased min-h-screen flex flex-col" data-bqlrph-module="qlbvr">
