@@ -61,6 +61,8 @@ function doPost(e) {
     if (action === 'approve') return jsonOut(approve_(data));
     if (action === 'reject') return jsonOut(reject_(data));
     if (action === 'disable') return jsonOut(disable_(data));
+    if (action === 'enable') return jsonOut(enable_(data));
+    if (action === 'bulksetperms') return jsonOut(bulkSetPerms_(data));
     if (action === 'setperms') return jsonOut(setPerms_(data));
     if (action === 'changepass') return jsonOut(changePass_(data));
     if (action === 'requestforgotpass') return jsonOut(requestForgotPass_(data));
@@ -178,7 +180,8 @@ function ensureSheet_() {
     ]);
   }
   var headers = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').toLowerCase().trim();});
-  if (headers.indexOf('emailverified') < 0) { sh.getRange(1,sh.getLastColumn()+1).setValue('emailVerified'); }
+  if (headers.indexOf('emailverified') < 0) { sh.getRange(1,sh.getLastColumn()+1).setValue('emailVerified'); headers.push('emailverified'); }
+  ['lockReason','lockedAt','lockedBy'].forEach(function(h){ if(headers.indexOf(h.toLowerCase())<0){ sh.getRange(1,sh.getLastColumn()+1).setValue(h); headers.push(h.toLowerCase()); } });
   ensureLogSheet_();
 }
 
@@ -210,7 +213,10 @@ function readUsers_() {
       perms: String(row[map.perms] || ''),
       created: String(row[map.created] || ''),
       approvedAt: String(row[map.approvedat] || ''),
-      emailVerified: String(row[map.emailverified] || '').toLowerCase()==='true' || String(row[map.emailverified] || '')==='1'
+      emailVerified: String(row[map.emailverified] || '').toLowerCase()==='true' || String(row[map.emailverified] || '')==='1',
+      lockReason: map.lockreason==null?'':String(row[map.lockreason]||''),
+      lockedAt: map.lockedat==null?'':String(row[map.lockedat]||''),
+      lockedBy: map.lockedby==null?'':String(row[map.lockedby]||'')
     });
   }
   return users;
@@ -566,7 +572,11 @@ function list_(data) {
       role: u.role,
       perms: u.perms,
       created: u.created,
-      approvedAt: u.approvedAt
+      approvedAt: u.approvedAt,
+      emailVerified: u.role === 'admin' || u.emailVerified,
+      lockReason: u.lockReason,
+      lockedAt: u.lockedAt,
+      lockedBy: u.lockedBy
     };
   });
   return { ok: true, users: users };
@@ -610,14 +620,55 @@ function reject_(data) {
   return { ok: true };
 }
 
+function revokeUserSessions_(email) {
+  var map=sessionsMap_(), changed=false;
+  Object.keys(map).forEach(function(k){if(String(map[k].email||'').toLowerCase()===String(email||'').toLowerCase()){delete map[k];changed=true;}});
+  if(changed)saveSessionsMap_(map);
+}
 function disable_(data) {
   var admin = requireAdmin_(data);
   var u = findUser_(data.email);
-  if (!u) throw new Error('Không tìm thấy user');
+  if (!u) throw new Error('Không tìm thấy tài khoản');
   if (u.role === 'admin') throw new Error('Không khóa tài khoản admin');
-  updateUserRow_(u, { status: 'disabled' });
-  logAdminAction_(admin, data, 'Khóa tài khoản', 'Đã khóa tài khoản: ' + u.email);
-  return { ok: true };
+  if (u.status !== 'approved') throw new Error('Chỉ khóa tài khoản đã được duyệt');
+  var reason=String(data.reason||'').trim();
+  if(reason.length<5)throw new Error('Lý do khóa phải có ít nhất 5 ký tự');
+  if(reason.length>1000)throw new Error('Lý do khóa không được vượt quá 1.000 ký tự');
+  var now=new Date();
+  updateUserRow_(u,{status:'disabled',lockreason:reason,lockedat:now.toISOString(),lockedby:admin.email});
+  revokeUserSessions_(u.email);
+  logAdminAction_(admin,data,'Khóa tài khoản','Đã khóa '+u.email+'. Lý do: '+reason);
+  var mailSent=true,mailError='';
+  try{
+    MailApp.sendEmail({to:u.email,subject:'Thông báo khóa tài khoản hệ thống BQLRPH Xuân Lộc',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được Admin khóa.\n\nLý do: '+reason+'\nThời điểm: '+Utilities.formatDate(now,'Asia/Ho_Chi_Minh','dd/MM/yyyy HH:mm:ss')+'\n\nNếu cần trao đổi hoặc đề nghị xem xét lại, vui lòng liên hệ quản trị hệ thống.\n\nTrân trọng.\nBan Quản trị hệ thống',name:'Ban Quản trị hệ thống BQLRPH Xuân Lộc'});
+  }catch(e){mailSent=false;mailError=String(e.message||e);}
+  return {ok:true,mailSent:mailSent,mailError:mailError};
+}
+function enable_(data){
+  var admin=requireAdmin_(data),u=findUser_(data.email);
+  if(!u)throw new Error('Không tìm thấy tài khoản');
+  if(u.role==='admin')throw new Error('Tài khoản admin không thuộc diện mở khóa');
+  if(u.status!=='disabled')throw new Error('Tài khoản hiện không bị khóa');
+  updateUserRow_(u,{status:'approved'});
+  logAdminAction_(admin,data,'Mở khóa tài khoản','Đã mở khóa '+u.email+'; giữ nguyên quyền module và trạng thái xác minh email.');
+  try{MailApp.sendEmail({to:u.email,subject:'Thông báo mở khóa tài khoản hệ thống BQLRPH Xuân Lộc',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được mở khóa. Bạn có thể đăng nhập và tiếp tục sử dụng các chức năng theo quyền được cấp.\n\nTrân trọng.\nBan Quản trị hệ thống',name:'Ban Quản trị hệ thống BQLRPH Xuân Lộc'});}catch(e){}
+  return {ok:true};
+}
+function bulkSetPerms_(data){
+  var admin=requireAdmin_(data),emails=Array.isArray(data.emails)?data.emails:[],module=String(data.module||'').trim().toLowerCase();
+  var allowed=['qlbvr','lamba','nhao','mocgioi','trongrung','tasks','tonghop','lamnghiep','pcccr','pdf'];
+  if(allowed.indexOf(module)<0||module==='pdf')throw new Error('Module cần cấp không hợp lệ');
+  if(!emails.length)throw new Error('Chưa chọn tài khoản');
+  if(emails.length>300)throw new Error('Mỗi lần chỉ cấp tối đa 300 tài khoản');
+  var ok=[],skipped=[];
+  emails.forEach(function(email){
+    var u=findUser_(email);
+    if(!u||u.role==='admin'||u.status!=='approved'){skipped.push(String(email));return;}
+    var p=parsePerms_(u.perms);if(p.indexOf(module)<0)p.push(module);
+    updateUserRow_(u,{perms:p.join(',')});ok.push(u.email);
+  });
+  logAdminAction_(admin,data,'Cấp quyền hàng loạt','Module '+module+'; thành công '+ok.length+'; bỏ qua '+skipped.length+'.');
+  return {ok:true,updated:ok.length,skipped:skipped};
 }
 
 function setPerms_(data) {
