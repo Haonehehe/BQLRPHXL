@@ -166,7 +166,50 @@ table.data td input,table.data td select{height:29px;font-size:11.5px}
 .guide-launch{margin-left:auto;background:#ecfdf5;color:#047857;border-color:#a7f3d0}
 @media(max-width:720px){.guide-compact.guide-visible{width:calc(100vw - 16px);max-height:88vh;padding:11px}.guide-launch{margin-left:0}}
 
- .req-star{color:#dc2626;font-weight:900;font-size:14px}.req-note{color:#b91c1c;font-size:11px;font-weight:700;margin:6px 0 10px}\n</style>
+ .req-star{color:#dc2626;font-weight:900;font-size:14px}.req-note{color:#b91c1c;font-size:11px;font-weight:700;margin:6px 0 10px}\n
+
+/* MOBILE-FIRST PASS 2026-12 */
+@media(max-width:767px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ body{font-size:14px}
+ .wrap,main{width:100%;max-width:100%;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px))!important}
+ .top{align-items:flex-start!important;gap:9px!important;flex-wrap:wrap!important}
+ .top-in{width:100%;min-width:0;flex-wrap:wrap;gap:8px}
+ .top-actions,.toolbar,.bar,.hd-toolbar{max-width:100%;flex-wrap:wrap;gap:7px}
+ .btn,button{touch-action:manipulation}
+ .btn{min-height:42px;padding:8px 11px}
+ input,select,textarea{max-width:100%;font-size:16px!important}
+ input,select{min-height:42px}
+ .nav,.tabs,.nav-wrap{max-width:100%;overflow-x:auto!important;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ .nav button,.tabs .tab,.tab{min-height:44px;flex:0 0 auto;white-space:nowrap}
+ .kpis,.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .kpi,.card,.panel,.model-card{min-width:0;max-width:100%;border-radius:13px!important}
+ .grid2,.grid3{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ .scroll,.table-wrap,.table-scroll,.table-container{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ table{max-width:100%;font-size:12px}
+ th,td{padding:8px 9px}
+ .modal,.modal-bg{align-items:flex-end!important;padding:0!important}
+ .modal-box,.modal>div,.modal .modal-box,.modal .modal-content{width:100%!important;max-width:100%!important;max-height:92dvh!important;overflow-y:auto!important;border-radius:18px 18px 0 0!important}
+ .contact-fab-wrap{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:380px){
+ .wrap,main{padding-left:9px!important;padding-right:9px!important}
+ .kpis,.kpi-row{gap:6px!important}
+ .kpi{padding:8px!important}
+}
+
+@media(max-width:767px){
+ .top h1{font-size:19px!important}
+ .tabs{display:flex;max-width:100%;overflow-x:auto;gap:5px}
+ .tabs .tab{padding:9px 12px!important}
+ .panel{padding:12px!important}
+ .grid2,.grid3{grid-template-columns:minmax(0,1fr)!important}
+ .toolbar{display:flex;flex-wrap:wrap;gap:7px}
+ .toolbar>*{flex:1 1 42%;min-width:0}
+ .table-wrap{max-width:100%;overflow-x:auto!important}
+ .photo-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+</style>
 </head>
 <body data-bqlrph-module="lamnghiep">
 <div class="top"><div class="wrap top-in">
