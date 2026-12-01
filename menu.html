@@ -277,22 +277,34 @@ footer small{font-size:10px;font-weight:500;color:var(--dim)}
 .motto-track{padding:6px 0}
 @media(max-width:600px){.wrap{padding-bottom:44px}.fb-fab,.btn-info{bottom:38px}footer{margin-top:14px}}
 
-/* Thanh chào mừng thu gọn, không còn dải dài phía trên logo */
-.barslot{display:flex;justify-content:flex-end;margin:0 0 8px;min-height:0}
-.authbar{display:inline-flex;width:max-content;max-width:100%;align-items:center;justify-content:flex-end;gap:8px;min-height:0;padding:0;margin:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
-.authbar .who{margin:0;font-size:12px;line-height:1.35;gap:7px}
-.authbar .who::before{width:27px;height:27px;font-size:11px}
-.auth-menu-toggle{position:relative;flex:none;width:42px;height:42px;border:1px solid var(--line2);border-radius:12px;background:var(--chip);color:var(--tx);font-size:17px;display:grid;place-items:center;cursor:pointer}
-.auth-menu-toggle:hover{background:var(--card-h);border-color:var(--accent)}
+/* Thanh chào mừng và nút tài khoản: bố cục rõ ràng, vùng chạm rộng */
+.barslot{display:flex;justify-content:stretch;margin:0 0 12px;min-height:0;width:100%}
+.authbar{display:flex;width:100%;max-width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:0;padding:0;margin:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
+.authbar .who{flex:1;min-width:0;margin:0;min-height:46px;padding:7px 12px;font-size:12px;line-height:1.4;gap:9px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}
+.authbar .who::before{width:30px;height:30px;font-size:12px}
+.authbar .who b{white-space:nowrap}
+.auth-menu-toggle{position:relative;z-index:2;flex:none;min-width:104px;height:46px;padding:0 15px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line2));border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,var(--card)),var(--card));color:var(--tx);font:700 12px "Be Vietnam Pro",system-ui;display:inline-flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 16px rgba(0,0,0,.12);transition:background .18s,border-color .18s,transform .12s}
+.auth-menu-toggle:hover,.auth-menu-toggle:focus-visible{background:var(--card-h);border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.auth-menu-toggle:active{transform:scale(.97)}
+.auth-menu-toggle i,.auth-menu-toggle span{pointer-events:none}
+.auth-menu-toggle i{font-size:17px}
 .auth-menu-toggle .badge-dot{top:-5px;right:-5px}
 .auth-menu-items{display:none}
-.authbar.drop{position:fixed;top:12px;right:14px;left:auto;width:min(310px,calc(100vw - 28px));max-height:calc(100vh - 24px);overflow:auto;z-index:100;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:var(--card);box-shadow:0 20px 55px rgba(0,0,0,.28);border:1px solid var(--line2);border-radius:17px}
-.authbar.drop .who{margin:0;min-height:42px;padding:4px 54px 12px 4px;border-bottom:1px solid var(--line);font-weight:600}
-.authbar.drop .auth-menu-toggle{align-self:flex-end;position:absolute;top:10px;right:10px;z-index:3;flex:none}
+.authbar.drop{position:fixed;top:12px;right:14px;left:auto;width:min(330px,calc(100vw - 28px));max-height:calc(100vh - 24px);overflow:auto;z-index:1000;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:var(--card);box-shadow:0 20px 55px rgba(0,0,0,.32);border:1px solid var(--line2);border-radius:17px}
+.authbar.drop .who{margin:0;min-height:46px;padding:5px 112px 10px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;font-weight:600}
+.authbar.drop .auth-menu-toggle{align-self:flex-end;position:absolute;top:10px;right:10px;z-index:3;min-width:104px;height:42px}
 .authbar.drop .auth-menu-items{display:flex;flex-direction:column;gap:7px;padding-top:4px}
-.authbar.drop .auth-menu-items .btn{width:100%;min-height:40px;justify-content:flex-start;padding:0 13px}
+.authbar.drop .auth-menu-items .btn{width:100%;min-height:42px;justify-content:flex-start;padding:0 13px}
 #menuFab{display:none!important}
-@media(max-width:600px){.barslot{margin-bottom:6px}.authbar .who{font-size:11.5px;gap:6px}.authbar.drop{top:8px;right:8px;width:min(310px,calc(100vw - 16px));padding:12px;background:var(--card);border:1px solid var(--line2);border-radius:17px;box-shadow:0 20px 55px rgba(0,0,0,.28)}}
+@media(max-width:600px){
+ .barslot{margin-bottom:10px}
+ .authbar{gap:8px}
+ .authbar .who{font-size:11.5px;gap:7px;padding:6px 9px}
+ .authbar .who::before{width:28px;height:28px}
+ .auth-menu-toggle{min-width:94px;height:46px;padding:0 12px}
+ .authbar.drop{top:8px;right:8px;width:min(330px,calc(100vw - 16px));padding:12px;background:var(--card);border:1px solid var(--line2);border-radius:17px;box-shadow:0 20px 55px rgba(0,0,0,.32)}
+ .authbar.drop .auth-menu-toggle{min-width:94px}
+}
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#0c1322" id="metaTheme">
@@ -1235,7 +1247,7 @@ function renderAuthBar(){
   actions+='<button type="button" class="btn btn-o" onclick="openFeedback()"><i class="fa-solid fa-envelope"></i> Hòm thư góp ý</button>';
   actions+='<button type="button" class="btn btn-o" onclick="openCfg()"><i class="fa-solid fa-gear"></i> Cấu hình</button>';
   actions+='<button type="button" class="btn btn-o" onclick="toggleTheme()"><i class="fa-solid fa-circle-half-stroke"></i> Giao diện sáng / tối</button>';
-  el.innerHTML='<span class="who">'+who+'</span><button type="button" class="auth-menu-toggle" id="authMenuToggle" aria-label="Mở menu tài khoản" aria-expanded="false" onclick="toggleBarDrop()" title="Tài khoản và công cụ"><i class="fa-solid fa-bars"></i></button><div class="auth-menu-items">'+actions+'</div>';
+  el.innerHTML='<span class="who">'+who+'</span><button type="button" class="auth-menu-toggle" id="authMenuToggle" aria-label="Mở menu tài khoản" aria-expanded="false" onclick="toggleBarDrop()" title="Tài khoản và công cụ"><i class="fa-solid fa-bars"></i><span>Menu</span></button><div class="auth-menu-items">'+actions+'</div>';
 }
 /* ===== Tin mới của module Thông báo · Niêm yết ===== */
 var announcementNoticeKeys=[],announcementUnread=0,announcementPollBusy=false;
@@ -1270,7 +1282,7 @@ function toggleBarDrop(force){
   var open=(force===undefined)?!bar.classList.contains('drop'):!!force;
   if(open){slot.style.minHeight=bar.offsetHeight+'px';bar.classList.add('drop');}
   else{bar.classList.remove('drop');slot.style.minHeight='';}
-  if(btn){btn.innerHTML='<i class="fa-solid '+(open?'fa-xmark':'fa-bars')+'"></i>';btn.setAttribute('aria-expanded',open?'true':'false');}
+  if(btn){btn.innerHTML='<i class="fa-solid '+(open?'fa-xmark':'fa-bars')+'"></i><span>'+(open?'Đóng':'Menu')+'</span>';btn.setAttribute('aria-label',open?'Đóng menu tài khoản':'Mở menu tài khoản');btn.setAttribute('aria-expanded',open?'true':'false');}
 }
 (function(){
   function onScroll(){
