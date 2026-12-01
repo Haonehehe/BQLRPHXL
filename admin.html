@@ -507,6 +507,50 @@ body{
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#047857">
 <link rel="stylesheet" href="theme.css">
+
+<style id="admin-high-contrast-fix">
+/* Bảng màu tương phản cao: ưu tiên chữ rõ trên nền sáng */
+html body{color:#1e293b!important;background:#edf3f6!important}
+body .top{background:rgba(255,255,255,.98)!important;border-color:#d5e0e7!important}
+body .zone,body .panel,body .acc,body .card,body .onl-card,body .gate,
+body .admin-tabs-wrap{background:#fff!important;border:1px solid #d5e0e7!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 4px 14px rgba(15,35,50,.06)!important}
+body .zone{background:#fdfefe!important}
+body .panel-h,body .card-h,body .acc-h,body .admin-chat-head{background:#f1f5f8!important;color:#1e3a4d!important}
+body .zone-t,body .panel-h,body .card-h,body .acc-h,body .zone-d,
+body .user .name,body .user .meta,body .onl-meta b,body .onl-meta span,
+body .panel-b,body .acc-b,body .panel-b label,body .acc-b label,
+body .admin-chat-person,body .admin-chat-selected-label{color:#243746!important}
+body .zone-d,body .user .meta,body .onl-meta span,body .panel-b .muted,
+body .acc-b .muted,body .admin-chat-person span,body .admin-chat-person small,
+body .admin-chat-empty,body .hint,body .help,body small{color:#526779!important}
+body .panel-b input,body .panel-b select,body .panel-b textarea,
+body .acc-b input,body .acc-b select,body .acc-b textarea,
+body .admin-chat-compose textarea{background:#fff!important;color:#172b3a!important;border:1px solid #b9c9d3!important}
+body input::placeholder,body textarea::placeholder{color:#667b8a!important;opacity:1!important}
+body .perms label,body .admin-chat-person{background:#f7fafc!important;color:#263d4d!important;border-color:#d3dfe6!important}
+body .admin-chat-thread{background:#f7fafc!important;border-color:#d3dfe6!important}
+body .btn-o{background:#fff!important;color:#24485b!important;border:1px solid #b9cbd5!important}
+body .btn-g,body .admin-tab.active,body .toast{color:#fff!important}
+body .admin-tab{color:#29485a!important}
+body .admin-tab i{color:#426779!important}
+body .admin-tab.active,body .admin-tab.active i{color:#fff!important}
+body .admin-tab-count{background:#e4edf2!important;color:#29485a!important}
+body .tag,body .pill-mute{font-weight:600!important}
+body .tag.pending{background:#fff2c7!important;color:#704900!important;border-color:#e8c76a!important}
+body .tag.approved{background:#d9f4e7!important;color:#075c3d!important;border-color:#8fd4b2!important}
+body .tag.rejected{background:#ffe2e7!important;color:#98243c!important;border-color:#edacba!important}
+body .tag.disabled{background:#e8eef2!important;color:#405565!important;border-color:#c5d1d9!important}
+body .tag.admin{background:#eee7ff!important;color:#55349a!important;border-color:#cbb9f3!important}
+body table{color:#243746!important}
+body th{background:#edf3f6!important;color:#203c4e!important}
+body td{color:#304858!important}
+body .kpi{background:#fff!important;border-color:#d5e0e7!important}
+body .kpi .l{color:#526779!important}body .kpi .v{color:#17384d!important}
+body .kpi-ico{color:inherit}
+body .gate{color:#243746!important}
+body .toast{background:#086b65!important}
+body ::selection{background:#b9e9e4!important;color:#123b42!important}
+</style>
 </head>
 <body>
 <div id="app"></div>
