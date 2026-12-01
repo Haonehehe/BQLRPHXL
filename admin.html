@@ -634,7 +634,7 @@ function disableUser(email, reason) {
   u.status='disabled';u.lockReason=reason;_saveDB(db);return Promise.resolve({ok:true,mailSent:false});
 }
 function enableUser(email){
-  if(useCloud())return apiCall(Object.assign({action:'enable',email:email},adminCred())).then(function(r){if(!r.ok)throw new Error(r.error||'Mở khóa thất bại');return true;});
+  if(useCloud())return apiCall(Object.assign({action:'enable',email:email},adminCred())).then(function(r){if(!r.ok)throw new Error(r.error||'Mở khóa thất bại');return r;});
   var db=_loadDB(),u=db.users.find(function(x){return x.email===email;});if(!u)return Promise.reject(new Error('Không tìm thấy tài khoản'));u.status='approved';_saveDB(db);return Promise.resolve(true);
 }
 function bulkGrantModule(emails,module){
@@ -1316,7 +1316,7 @@ function readPerms(id){
 function doApprove(email,id){approveUser(email,readPerms(id),false).then(function(){toast('Đã duyệt');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doReject(email){if(!confirm('Từ chối '+email+'?'))return;rejectUser(email).then(function(){toast('Đã từ chối');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doDisable(email){var reason=prompt('Nhập lý do khóa tài khoản '+email+' (bắt buộc, tối thiểu 5 ký tự):','');if(reason==null)return;reason=String(reason).trim();if(reason.length<5){toast('Lý do khóa phải có ít nhất 5 ký tự');return;}if(!confirm('Xác nhận khóa tài khoản và gửi email thông báo lý do cho '+email+'?'))return;disableUser(email,reason).then(function(r){toast(r&&r.mailSent===false?'Đã khóa nhưng gửi email chưa thành công. Kiểm tra quyền MailApp.':'Đã khóa và gửi email thông báo');loadUsers();}).catch(function(e){toast(e.message||e);});}
-function doEnable(email){if(!confirm('Mở khóa tài khoản '+email+'? Tài khoản sẽ được chuyển về trạng thái đã duyệt; quyền và trạng thái xác thực email được giữ nguyên.'))return;enableUser(email).then(function(){toast('Đã mở khóa tài khoản');loadUsers();}).catch(function(e){toast(e.message||e);});}
+function doEnable(email){if(!confirm('Mở khóa tài khoản '+email+'? Tài khoản sẽ được chuyển về trạng thái đã duyệt; quyền và trạng thái xác thực email được giữ nguyên.'))return;enableUser(email).then(function(r){toast(r&&r.mailSent===false?'Đã mở khóa nhưng email thông báo chưa gửi được.':'Đã mở khóa tài khoản và gửi email thông báo');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function selectBulkUsers(on){document.querySelectorAll('.bulk-user-check').forEach(function(x){x.checked=!!on;});}
 function doBulkGrant(){var mod=(document.getElementById('bulkModule')||{}).value||'',emails=Array.from(document.querySelectorAll('.bulk-user-check:checked')).map(function(x){return x.value;});if(!mod){toast('Chọn module cần cấp');return;}if(!emails.length){toast('Chọn ít nhất một tài khoản đã duyệt');return;}if(!confirm('Cấp module '+(PERM_LABEL[mod]||mod)+' cho '+emails.length+' tài khoản đã chọn?'))return;bulkGrantModule(emails,mod).then(function(r){toast('Đã cấp quyền '+r.updated+' tài khoản'+(r.skipped&&r.skipped.length?' · bỏ qua '+r.skipped.length:'')+'.');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doSavePerms(email,id){updatePerms(email,readPerms(id)).then(function(){toast('Đã lưu quyền');loadUsers();}).catch(function(e){toast(e.message||e);});}
