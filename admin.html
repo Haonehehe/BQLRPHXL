@@ -271,6 +271,20 @@ a{color:inherit}
 .admin-chat-thread{height:380px;max-height:52vh;min-height:230px;overscroll-behavior:contain}
 .admin-chat-compose textarea{min-height:76px;max-height:180px;resize:vertical}
 @media(max-width:640px){.admin-chat-layout{grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}.admin-chat-list{border-right:0;border-bottom:1px solid #e2e8f0;padding:0 0 12px}.admin-chat-list-items{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));max-height:210px}.admin-chat-thread{height:300px;max-height:45vh;min-height:190px}.admin-chat-head{align-items:flex-start}}
+/* Admin tab workspace */
+.admin-tabs-wrap{position:sticky;top:68px;z-index:35;margin:14px 0 18px;padding:8px;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border:1px solid rgba(226,232,240,.95);border-radius:17px;box-shadow:0 8px 24px rgba(15,23,42,.055)}
+.admin-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.admin-tab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:8px 12px;border:1px solid transparent;border-radius:12px;color:#475569;font-size:12px;font-weight:700;white-space:nowrap;transition:.16s}
+.admin-tab i{font-size:15px;color:#64748b}.admin-tab:hover{background:#f8fafc;color:#0f172a}
+.admin-tab.active{background:#0f766e;color:#fff;border-color:#0f766e;box-shadow:0 5px 14px rgba(15,118,110,.2)}.admin-tab.active i{color:#fff}
+.admin-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;border-radius:99px;background:#e2e8f0;color:#334155;font-size:10px;font-weight:800}.admin-tab.active .admin-tab-count{background:rgba(255,255,255,.2);color:#fff}
+.admin-section{animation:adminFade .2s ease}.admin-section[hidden]{display:none!important}
+@keyframes adminFade{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.zone{background:rgba(255,255,255,.78);border-color:rgba(226,232,240,.95);box-shadow:0 10px 28px rgba(15,23,42,.045);padding:18px}
+.zone-h{padding-bottom:11px;border-bottom:1px solid #edf2f7}.panel{border-radius:14px;box-shadow:0 2px 8px rgba(15,23,42,.025);transition:border-color .15s,box-shadow .15s}.panel:hover{border-color:#cbd5e1}
+.panel-h{min-height:49px;padding:14px 16px}.kpi{box-shadow:0 3px 12px rgba(15,23,42,.025)}.kpi .v{font-variant-numeric:tabular-nums}.user{padding:16px 18px}.user .row1{align-items:center}
+@media(max-width:700px){.admin-tabs-wrap{top:0;margin:10px 0 14px;padding:6px;border-radius:14px}.admin-tabs{grid-template-columns:repeat(4,minmax(94px,1fr));overflow-x:auto;scrollbar-width:thin}.admin-tab{min-height:46px;gap:6px;padding:7px 8px;font-size:11px}.admin-tab i{font-size:13px}.zone{padding:13px;border-radius:17px}.zone-t{font-size:14px}}
+@media(min-width:701px){.admin-tabs-wrap{top:68px}}
 </style>
 <link rel="icon" type="image/png" href="favicon-bqlrph.png">
 <meta name="theme-color" content="#047857">
@@ -1194,9 +1208,13 @@ function loadUsers(){
     var locked=users.filter(function(u){return u.status==='disabled';}).length;
     var mode=useCloud()?'Đồng bộ Google Sheet':'Local (máy này)';
     var html='';
-
+    html+='<nav class="admin-tabs-wrap" aria-label="Danh mục quản trị"><div class="admin-tabs">';
+    html+='<button type="button" class="admin-tab active" data-admin-tab="overview" onclick="switchAdminTab(\'overview\')"><i class="fa-solid fa-gauge-high"></i><span>Tổng quan</span></button>';
+    html+='<button type="button" class="admin-tab" data-admin-tab="users" onclick="switchAdminTab(\'users\')"><i class="fa-solid fa-users-gear"></i><span>Tài khoản</span><span class="admin-tab-count">'+(pending+unverified.length)+'</span></button>';
+    html+='<button type="button" class="admin-tab" data-admin-tab="content" onclick="switchAdminTab(\'content\')"><i class="fa-solid fa-layer-group"></i><span>Nội dung</span></button>';
+    html+='<button type="button" class="admin-tab" data-admin-tab="system" onclick="switchAdminTab(\'system\')"><i class="fa-solid fa-sliders"></i><span>Hệ thống</span></button></div></nav>';
     // ===== ZONE: Tổng quan =====
-    html+='<div class="zone">';
+    html+='<section class="zone admin-section" data-admin-section="overview">'
     html+='<div class="zone-h"><div class="zone-ico z-amber"><i class="fa-solid fa-chart-pie"></i></div><div><div class="zone-t">Tổng quan</div><div class="zone-d">'+esc(mode)+'</div></div></div>';
     html+='<div class="kpis">';
     html+='<div class="kpi k1"><div class="kpi-ico"><i class="fa-solid fa-users"></i></div><div><div class="l">Tổng tài khoản</div><div class="v">'+users.length+'</div></div></div>';
@@ -1206,10 +1224,10 @@ function loadUsers(){
     html+='<div class="kpi"><div class="kpi-ico" style="background:#fff1f2;color:#e11d48"><i class="fa-solid fa-envelope-circle-check"></i></div><div><div class="l">Chưa xác thực email</div><div class="v" style="color:#e11d48">'+unverified.length+'</div></div></div>';
     html+='</div>';
     html+=renderOnlineCard(pres);
-    html+='</div>';
+    html+='</section>';
 
     // ===== ZONE: Người dùng =====
-    html+='<div class="zone">';
+    html+='<section class="zone admin-section" data-admin-section="users" hidden>';
     html+='<div class="zone-h"><div class="zone-ico z-green"><i class="fa-solid fa-user-shield"></i></div><div><div class="zone-t">Người dùng & quyền</div><div class="zone-d">Duyệt đăng ký · cấp quyền module</div></div></div>';
 
     html+='<div class="panel" id="acc-bulk"><button type="button" class="panel-h" onclick="toggleAcc(\'acc-bulk\')"><span class="panel-left"><i class="fa-solid fa-users-gear c-violet"></i> Cấp quyền module hàng loạt</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="panel-b" style="padding:14px">';
@@ -1233,10 +1251,10 @@ function loadUsers(){
     html+='<button type="button" class="panel-h" onclick="toggleAcc(\'acc-users\')"><span class="panel-left"><i class="fa-solid fa-users c-green"></i> Tất cả tài khoản <span class="pill-mute">'+users.length+'</span></span><i class="fa-solid fa-chevron-down chev"></i></button><div class="panel-b">';
     users.forEach(function(u,i){html+=userRow(u,'a'+i);});
     html+='</div></div>';
-    html+='</div>';
+    html+='</section>';
 
     // ===== ZONE: Nội dung =====
-    html+='<div class="zone">';
+    html+='<section class="zone admin-section" data-admin-section="content" hidden>';
     html+='<div class="zone-h"><div class="zone-ico z-red"><i class="fa-solid fa-fire"></i></div><div><div class="zone-t">Phòng cháy, chữa cháy rừng</div><div class="zone-d">Admin cập nhật biển báo cấp cháy hằng ngày</div></div></div>';
     html+=pcccrAdminCard();
     html+='<div class="zone-h"><div class="zone-ico z-sky"><i class="fa-solid fa-bullhorn"></i></div><div><div class="zone-t">Thông báo · Niêm yết</div><div class="zone-d">Đăng tin công khai · quản lý tin đã đăng</div></div></div>';
@@ -1244,10 +1262,10 @@ function loadUsers(){
     html+='<div class="panel open" id="acc-posts">';
     html+='<button type="button" class="panel-h" onclick="toggleAcc(\'acc-posts\')"><span class="panel-left"><i class="fa-solid fa-newspaper c-sky"></i> Tin đã đăng</span><i class="fa-solid fa-chevron-down chev"></i></button>';
     html+='<div class="panel-b" id="tbPostsBox"><div class="empty">Đang tải tin…</div></div></div>';
-    html+='</div>';
+    html+='</section>';
 
     // ===== ZONE: Hệ thống =====
-    html+='<div class="zone">';
+    html+='<section class="zone admin-section" data-admin-section="system" hidden>';
     html+='<div class="zone-h"><div class="zone-ico z-violet"><i class="fa-solid fa-database"></i></div><div><div class="zone-t">Hệ thống</div><div class="zone-d">Nguồn Google Sheet đồng bộ cho mọi user</div></div></div>';
     html+='<div class="panel" id="acc-sheets">';
     html+='<button type="button" class="panel-h" onclick="toggleAcc(\'acc-sheets\')"><span class="panel-left"><i class="fa-solid fa-link c-violet"></i> Nguồn Google Sheet</span><i class="fa-solid fa-chevron-down chev"></i></button>';
@@ -1261,7 +1279,7 @@ function loadUsers(){
     html+='<div class="panel" id="acc-log">';
     html+='<button type="button" class="panel-h" onclick="openActivityLog()"><span class="panel-left"><i class="fa-solid fa-clock-rotate-left c-amber"></i> Nhật ký hoạt động</span><i class="fa-solid fa-chevron-down chev"></i></button>';
     html+='<div class="panel-b"><div id="activityLogBox"><p style="padding:12px;color:#64748b;font-size:13px">Bấm “Nhật ký” để tải.</p></div></div></div>';
-    html+='</div>';
+    html+='</section>';
 
     shell(html);
     // Nạp ngay sau khi giao diện Admin đã được dựng; tránh lần gọi đầu chạy khi hộp thư chưa tồn tại.
@@ -1272,6 +1290,15 @@ function loadUsers(){
   }).catch(function(e){
     shell('<div class="note" style="background:#fff1f2;border-color:#fecdd3;color:#9f1239"><b>Lỗi tải:</b> '+esc(e.message||e)+'</div>');
   });
+}
+
+function switchAdminTab(tab){
+  var allowed=['overview','users','content','system'];if(allowed.indexOf(tab)<0)return;
+  document.querySelectorAll('[data-admin-section]').forEach(function(el){el.hidden=el.getAttribute('data-admin-section')!==tab;});
+  document.querySelectorAll('[data-admin-tab]').forEach(function(el){var on=el.getAttribute('data-admin-tab')===tab;el.classList.toggle('active',on);el.setAttribute('aria-current',on?'page':'false');});
+  try{sessionStorage.setItem('bqlrph_admin_tab',tab);}catch(e){}
+  if(tab==='system'){loadForgotRequests();loadAdminChat(true);}
+  if(tab==='content'){loadThongbaoPosts();loadPcccrAdminCap();}
 }
 
 function userRow(u,id){
