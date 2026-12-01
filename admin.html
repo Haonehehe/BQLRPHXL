@@ -621,23 +621,25 @@ function rejectUser(email) {
   return Promise.resolve(true);
 }
 
-function disableUser(email) {
+function disableUser(email, reason) {
   if (useCloud()) {
     var c = adminCred();
-    return apiCall({
-      action: 'disable', adminEmail: c.adminEmail, adminPass: c.adminPass, email: email
-    }).then(function (res) {
-      if (!res.ok) throw new Error(res.error || 'Khóa thất bại');
-      return true;
+    return apiCall(Object.assign({action:'disable',email:email,reason:reason},c)).then(function(res){
+      if(!res.ok)throw new Error(res.error||'Khóa thất bại'); return res;
     });
   }
-  var db = _loadDB();
-  var u = db.users.find(function (x) { return x.email === email; });
-  if (!u) return Promise.reject(new Error('Không tìm thấy'));
-  if (u.email === DEFAULT_ADMIN.email) return Promise.reject(new Error('Không thể khóa admin gốc'));
-  u.status = 'disabled';
-  _saveDB(db);
-  return Promise.resolve(true);
+  var db=_loadDB(),u=db.users.find(function(x){return x.email===email;});
+  if(!u)return Promise.reject(new Error('Không tìm thấy'));
+  if(u.email===DEFAULT_ADMIN.email)return Promise.reject(new Error('Không thể khóa admin gốc'));
+  u.status='disabled';u.lockReason=reason;_saveDB(db);return Promise.resolve({ok:true,mailSent:false});
+}
+function enableUser(email){
+  if(useCloud())return apiCall(Object.assign({action:'enable',email:email},adminCred())).then(function(r){if(!r.ok)throw new Error(r.error||'Mở khóa thất bại');return true;});
+  var db=_loadDB(),u=db.users.find(function(x){return x.email===email;});if(!u)return Promise.reject(new Error('Không tìm thấy tài khoản'));u.status='approved';_saveDB(db);return Promise.resolve(true);
+}
+function bulkGrantModule(emails,module){
+  if(!useCloud())return Promise.reject(new Error('Cấp quyền hàng loạt cần kết nối Google Sheet'));
+  return apiCall(Object.assign({action:'bulksetperms',emails:emails,module:module},adminCred())).then(function(r){if(!r.ok)throw new Error(r.error||'Cấp quyền thất bại');return r;});
 }
 
 function updatePerms(email, perms) {
@@ -1188,6 +1190,8 @@ function loadUsers(){
     updateAdminNotice('users',pending);
     var approved=users.filter(function(u){return u.status==='approved';}).length;
     var rejected=users.filter(function(u){return u.status==='rejected';}).length;
+    var unverified=users.filter(function(u){return u.status==='approved'&&u.role!=='admin'&&!u.emailVerified;});
+    var locked=users.filter(function(u){return u.status==='disabled';}).length;
     var mode=useCloud()?'Đồng bộ Google Sheet':'Local (máy này)';
     var html='';
 
@@ -1199,6 +1203,7 @@ function loadUsers(){
     html+='<div class="kpi k2"><div class="kpi-ico"><i class="fa-solid fa-clock"></i></div><div><div class="l">Chờ duyệt</div><div class="v">'+pending+'</div></div></div>';
     html+='<div class="kpi k3"><div class="kpi-ico"><i class="fa-solid fa-circle-check"></i></div><div><div class="l">Đã duyệt</div><div class="v">'+approved+'</div></div></div>';
     html+='<div class="kpi k4"><div class="kpi-ico"><i class="fa-solid fa-signal"></i></div><div><div class="l">Đang online</div><div class="v">'+(pres.online||[]).length+'</div></div></div>';
+    html+='<div class="kpi"><div class="kpi-ico" style="background:#fff1f2;color:#e11d48"><i class="fa-solid fa-envelope-circle-check"></i></div><div><div class="l">Chưa xác thực email</div><div class="v" style="color:#e11d48">'+unverified.length+'</div></div></div>';
     html+='</div>';
     html+=renderOnlineCard(pres);
     html+='</div>';
@@ -1207,6 +1212,14 @@ function loadUsers(){
     html+='<div class="zone">';
     html+='<div class="zone-h"><div class="zone-ico z-green"><i class="fa-solid fa-user-shield"></i></div><div><div class="zone-t">Người dùng & quyền</div><div class="zone-d">Duyệt đăng ký · cấp quyền module</div></div></div>';
 
+    html+='<div class="panel" id="acc-bulk"><button type="button" class="panel-h" onclick="toggleAcc(\'acc-bulk\')"><span class="panel-left"><i class="fa-solid fa-users-gear c-violet"></i> Cấp quyền module hàng loạt</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="panel-b" style="padding:14px">';
+    html+='<p style="font-size:12px;color:#64748b;margin-bottom:10px">Chọn module và tích các tài khoản đã duyệt. Quyền hiện có của từng tài khoản được giữ nguyên.</p>';
+    html+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select id="bulkModule" style="max-width:280px"><option value="">— Chọn module cần cấp —</option>'+ALL_PERMS.filter(function(p){return p!==\'pdf\';}).map(function(p){return \'<option value="\'+p+\'">\'+esc(PERM_LABEL[p])+\'</option>\';}).join(\'\')+'</select><button type="button" class="btn btn-o btn-sm" onclick="selectBulkUsers(true)">Chọn tất cả</button><button type="button" class="btn btn-o btn-sm" onclick="selectBulkUsers(false)">Bỏ chọn</button><button type="button" class="btn btn-v btn-sm" onclick="doBulkGrant()"><i class="fa-solid fa-unlock-keyhole"></i> Cấp quyền đã chọn</button></div>';
+    html+='<div style="font-size:11px;color:#64748b">Ô chọn tài khoản nằm bên cạnh tên trong danh sách “Tất cả tài khoản”.</div></div></div>';
+    html+='<div class="panel" id="acc-unverified"><button type="button" class="panel-h" onclick="toggleAcc(\'acc-unverified\')"><span class="panel-left"><i class="fa-solid fa-envelope-circle-check" style="color:#e11d48"></i> Báo cáo tài khoản chưa xác thực email <span class="pill-red">'+unverified.length+'</span></span><i class="fa-solid fa-chevron-down chev"></i></button><div class="panel-b">';
+    if(!unverified.length)html+='<div class="empty">Tất cả tài khoản đã duyệt đều đã xác thực email.</div>';
+    else unverified.forEach(function(u){html+='<div class="tb-item"><div><div class="t">'+esc(u.name||u.email)+'</div><div class="m">'+esc(u.email)+' · Đã duyệt nhưng chưa xác thực email</div></div><span class="tag pending">Chưa xác thực</span></div>';});
+    html+='</div></div>';
     html+='<div class="panel'+(pending?' open':'')+'" id="acc-pending">';
     html+='<button type="button" class="panel-h" onclick="toggleAcc(\'acc-pending\')"><span class="panel-left"><i class="fa-solid fa-hourglass-half c-amber"></i> Chờ duyệt';
     if(pending) html+='<span class="pill-red">'+pending+'</span>';
@@ -1275,6 +1288,7 @@ function userRow(u,id){
   permsHtml+='</div>';
   var em=String(u.email||'').replace(/'/g,"\\'");
   var acts='<div class="acts">';
+  var selectHtml=(st==='approved'&&u.role!=='admin')?'<label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#64748b;margin-right:6px"><input type="checkbox" class="bulk-user-check" value="'+esc(u.email)+'"> Chọn</label>':'';
   if(st==='pending'){
     acts+='<button type="button" class="btn btn-g btn-sm" onclick="doApprove(\''+em+'\',\''+id+'\')"><i class="fa-solid fa-check"></i> Duyệt</button>';
     acts+='<button type="button" class="btn btn-r btn-sm" onclick="doReject(\''+em+'\')"><i class="fa-solid fa-xmark"></i> Từ chối</button>';
@@ -1284,9 +1298,12 @@ function userRow(u,id){
     if(u.email!==DEFAULT_ADMIN.email){
       acts+='<button type="button" class="btn btn-o btn-sm" onclick="doDisable(\''+em+'\')"><i class="fa-solid fa-ban"></i> Khóa</button>';
     }
+  } else if(st==='disabled'&&u.role!=='admin'){
+    acts+='<button type="button" class="btn btn-g btn-sm" onclick="doEnable(\''+em+'\')"><i class="fa-solid fa-lock-open"></i> Mở khóa</button>';
   }
   acts+='</div>';
-  return '<div class="user"><div class="row1"><div><div class="name">'+esc(u.name)+tags+'</div>'+
+  var lockInfo=st==='disabled'&&u.lockReason?'<div class="meta" style="color:#be123c">Lý do khóa: '+esc(u.lockReason)+'</div>':'';
+  return '<div class="user"><div class="row1"><div><div class="name">'+selectHtml+esc(u.name)+tags+'</div>'+lockInfo+
     '<div class="meta">'+esc(u.email)+((u.createdLabel||fmtDateSafe(u.created))?' · '+(u.createdLabel||fmtDateSafe(u.created)):'')+'</div></div>'+acts+'</div>'+permsHtml+'</div>';
 }
 function readPerms(id){
@@ -1298,7 +1315,10 @@ function readPerms(id){
 }
 function doApprove(email,id){approveUser(email,readPerms(id),false).then(function(){toast('Đã duyệt');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doReject(email){if(!confirm('Từ chối '+email+'?'))return;rejectUser(email).then(function(){toast('Đã từ chối');loadUsers();}).catch(function(e){toast(e.message||e);});}
-function doDisable(email){if(!confirm('Khóa '+email+'?'))return;disableUser(email).then(function(){toast('Đã khóa');loadUsers();}).catch(function(e){toast(e.message||e);});}
+function doDisable(email){var reason=prompt('Nhập lý do khóa tài khoản '+email+' (bắt buộc, tối thiểu 5 ký tự):','');if(reason==null)return;reason=String(reason).trim();if(reason.length<5){toast('Lý do khóa phải có ít nhất 5 ký tự');return;}if(!confirm('Xác nhận khóa tài khoản và gửi email thông báo lý do cho '+email+'?'))return;disableUser(email,reason).then(function(r){toast(r&&r.mailSent===false?'Đã khóa nhưng gửi email chưa thành công. Kiểm tra quyền MailApp.':'Đã khóa và gửi email thông báo');loadUsers();}).catch(function(e){toast(e.message||e);});}
+function doEnable(email){if(!confirm('Mở khóa tài khoản '+email+'? Tài khoản sẽ được chuyển về trạng thái đã duyệt; quyền và trạng thái xác thực email được giữ nguyên.'))return;enableUser(email).then(function(){toast('Đã mở khóa tài khoản');loadUsers();}).catch(function(e){toast(e.message||e);});}
+function selectBulkUsers(on){document.querySelectorAll('.bulk-user-check').forEach(function(x){x.checked=!!on;});}
+function doBulkGrant(){var mod=(document.getElementById('bulkModule')||{}).value||'',emails=Array.from(document.querySelectorAll('.bulk-user-check:checked')).map(function(x){return x.value;});if(!mod){toast('Chọn module cần cấp');return;}if(!emails.length){toast('Chọn ít nhất một tài khoản đã duyệt');return;}if(!confirm('Cấp module '+(PERM_LABEL[mod]||mod)+' cho '+emails.length+' tài khoản đã chọn?'))return;bulkGrantModule(emails,mod).then(function(r){toast('Đã cấp quyền '+r.updated+' tài khoản'+(r.skipped&&r.skipped.length?' · bỏ qua '+r.skipped.length:'')+'.');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doSavePerms(email,id){updatePerms(email,readPerms(id)).then(function(){toast('Đã lưu quyền');loadUsers();}).catch(function(e){toast(e.message||e);});}
 function doResetPass(email){var np=prompt('Mật khẩu mới cho '+email+' (tối thiểu 6 ký tự):','');if(np==null)return;resetPassword(email,np).then(function(){toast('Đã đặt lại mật khẩu');}).catch(function(e){toast(e.message||e);});}
 
