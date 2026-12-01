@@ -550,6 +550,50 @@ body .kpi-ico{color:inherit}
 body .gate{color:#243746!important}
 body .toast{background:#086b65!important}
 body ::selection{background:#b9e9e4!important;color:#123b42!important}
+
+
+/* MOBILE-FIRST PASS 2026-12: admin */
+@media (max-width: 700px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  body{font-size:14px}
+  body .wrap,body main{width:100%;max-width:100%;padding:12px 12px calc(24px + env(safe-area-inset-bottom,0px))}
+  body .top{align-items:flex-start;gap:10px;padding:12px!important;border-radius:14px!important}
+  body .top-in{width:100%;min-width:0;flex-wrap:wrap;gap:8px}
+  body .top-actions{width:100%;display:flex;flex-wrap:wrap;gap:7px}
+  body .top-actions .btn{flex:1 1 42%;min-height:44px;justify-content:center}
+  body .zone{padding:13px!important;border-radius:14px!important}
+  body .zone-h{gap:9px;align-items:flex-start}
+  body .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  body .kpi{min-width:0;padding:11px!important}
+  body .kpi .v{font-size:clamp(18px,5vw,23px)!important;overflow-wrap:anywhere}
+  body .panel,body .card,body .acc,body .onl-card{min-width:0;max-width:100%;border-radius:13px!important}
+  body .panel-h,body .card-h,body .acc-h{padding:12px!important;gap:8px;flex-wrap:wrap}
+  body .panel-b,body .acc-b{padding:12px!important;min-width:0}
+  body .row1{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  body .admin-tabs-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  body .admin-tabs{width:max-content;min-width:100%;gap:6px}
+  body .admin-tab{min-height:44px;padding:9px 12px!important;white-space:nowrap;flex:none}
+  body .btn{min-height:42px;padding:8px 12px}
+  body input,body select,body textarea,body .admin-chat-compose textarea{font-size:16px!important;max-width:100%}
+  body input,body select{min-height:44px}
+  body textarea{min-height:88px}
+  body .admin-chat-list,body .admin-chat-main{min-width:0;max-width:100%}
+  body .admin-chat-list{max-height:36dvh;overflow:auto}
+  body .admin-chat-thread{max-height:48dvh;overflow-y:auto}
+  body .admin-chat-send-row{gap:7px;flex-wrap:wrap}
+  body .admin-chat-send-row button{min-height:44px}
+  body table{max-width:100%;font-size:12px}
+  body .table-wrap,body .table-scroll,body .table-responsive,body .tbl-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  body .modal{padding:0!important;align-items:flex-end!important}
+  body .modal>div,body .modal .mbox{width:100%!important;max-width:100%!important;max-height:92dvh!important;overflow-y:auto!important;border-radius:18px 18px 0 0!important}
+}
+@media (max-width: 380px){
+  body .wrap,body main{padding-left:9px;padding-right:9px}
+  body .kpis{gap:6px!important}
+  body .kpi{padding:9px!important}
+  body .top-actions .btn{flex-basis:100%}
+}
+
 </style>
 </head>
 <body>
