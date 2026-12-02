@@ -1342,10 +1342,10 @@ function docVP(table){
       }
     }
     var tieuKhu=val('tieuKhu'),phanTruong=val('phanTruong'),loVP=val('lo'),thuaVP=chuanThua(val('thua'));
-    if(!thuaVP){var mth=String(diaChi||blob).match(/\\b(?:thửa|thua)\\s*(?:đất|dat)?\\s*(?:số|so|:|#)?\\s*([0-9]{1,5}(?:[.,][0-9]+)?)/i);if(mth)thuaVP=chuanThua(mth[1]);}
+    if(!thuaVP){var mth=String(diaChi||blob).match(/\b(?:thửa|thua)\s*(?:đất|dat)?\\s*(?:số|so|:|#)?\\s*([0-9]{1,5}(?:[.,][0-9]+)?)/i);if(mth)thuaVP=chuanThua(mth[1]);}
     if(!tieuKhu&&wide)tieuKhu=cell(r,15);
-    if(!loVP){var ml=String(diaChi||blob).match(/\\b(?:lô|lo)\\s*(?:số|so|:|#)?\\s*([0-9]{1,4}[A-Za-z]?)\\b/i);if(ml)loVP=ml[1];}
-    if(!tieuKhu){var mt=String(diaChi||blob).match(/\\bTK\\s*([0-9]{2,4}[A-Za-z]?)\\b/i);if(mt)tieuKhu='TK '+mt[1].toUpperCase();}
+    if(!loVP){var ml=String(diaChi||blob).match(/\b(?:lô|lo)\s*(?:số|so|:|#)?\\s*([0-9]{1,4}[A-Za-z]?)\\b/i);if(ml)loVP=ml[1];}
+    if(!tieuKhu){var mt=String(diaChi||blob).match(/\bTK\s*([0-9]{2,4}[A-Za-z]?)\\b/i);if(mt)tieuKhu='TK '+mt[1].toUpperCase();}
     if(!phanTruong){
       var pts=['Trản Táo','Gia Huynh','Lán Cát','Đầm Voi','Núi Le','Gia Phu'];
       for(var pi=0;pi<pts.length;pi++)if(stripVN(blob).indexOf(stripVN(pts[pi]))>=0){phanTruong=pts[pi];break;}
