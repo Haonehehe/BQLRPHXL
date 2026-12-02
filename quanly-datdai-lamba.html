@@ -3550,9 +3550,11 @@ function buildOneMapSheet(cfg){
       if(a.sameTo!==b.sameTo) return a.sameTo-b.sameTo;
       return a.dist-b.dist;
     });
-    cands.slice(0,250).forEach(function(c){
+    /* Hiển thị toàn bộ thửa có phạm vi bản đồ giao với khung sơ đồ.
+       Không giới hạn 250 thửa vì sẽ làm mất các thửa lân cận ở khu vực dày thửa. */
+    cands.forEach(function(c){
       c.ptsList.forEach(function(pts){
-        nearPolys.push({pts:pts,label:c.label,dt:c.dt,pr:c.pr,main:false,violation:featureHasViolation(c.pr,vpList)});
+        nearPolys.push({pts:pts,label:c.label,dt:c.dt,pr:c.pr,main:false,violation:false});
       });
     });
   }
