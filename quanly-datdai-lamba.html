@@ -315,10 +315,10 @@ input:focus,select:focus,textarea:focus{
 
 .bd-a4{width:190mm;height:277mm;max-height:277mm;margin:0 auto;font-family:"Times New Roman",Times,serif;color:#111;page-break-before:always;page-break-inside:avoid;break-before:page;break-inside:avoid;overflow:hidden;box-sizing:border-box}
 .bd-outer{border:1.8px solid #111;height:100%;padding:2.5mm;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}
-.bd-head{text-align:center;padding:1.5mm 2mm 1.5mm;border-bottom:1.2px solid #111;flex:0 0 auto}
+.bd-head{text-align:center;padding:1.5mm 2mm 1.8mm;border-bottom:1.2px solid #111;flex:0 0 auto}
 .bd-head-t1{font-size:12pt;font-weight:700;text-transform:uppercase;line-height:1.3;letter-spacing:.2px}
-.bd-head-t2{font-size:11pt;font-weight:700;text-transform:uppercase;line-height:1.3;margin-top:1px}
-.bd-head-t3{font-size:10pt;font-weight:700;text-transform:uppercase;margin-top:2.5px}
+.bd-head-t2{font-size:10pt;font-weight:400;text-transform:none;line-height:1.35;margin-top:1.5mm}
+.bd-head-t3{font-size:9.5pt;font-weight:400;text-transform:none;margin-top:1mm}
 .bd-meta{display:none}
 .bd-meta-tbl{width:100%;border-collapse:collapse;font-size:9.5pt;flex:0 0 auto}
 .bd-meta-tbl td{border:1px solid #333;padding:1.4mm 2mm;vertical-align:top;width:25%}
@@ -328,11 +328,11 @@ input:focus,select:focus,textarea:focus{
 .bd-mapbox svg{width:100%;height:100%;display:block}
 .bd-map-empty{align-items:center;justify-content:center;color:#555;font-size:12pt}
 .bd-foot{display:flex;border:1.2px solid #111;height:50mm;max-height:50mm;flex:0 0 50mm;margin:1.5mm 0 0;overflow:hidden}
-.bd-foot-leg{flex:1;border-right:1px solid #111;padding:2mm 2.5mm;font-size:9pt;overflow:hidden}
-.bd-foot-sign{flex:1.55;display:flex;flex-direction:column;overflow:hidden}
+.bd-foot-leg{flex:0 0 38%;border-right:1px solid #111;padding:2mm 2.5mm;font-size:9pt;overflow:hidden}
+.bd-foot-sign{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .bd-org{text-align:center;font-size:9.5pt;font-weight:700;padding:1.5mm;border-bottom:1px solid #111;text-transform:uppercase;letter-spacing:.3px}
-.bd-sign-row{display:flex;flex:1;min-height:0}
-.bd-sign-box{flex:1;text-align:center;padding:2.5mm 2mm 1mm;display:flex;flex-direction:column}
+.bd-sign-row{display:grid;grid-template-columns:repeat(var(--sign-count,1),minmax(0,1fr));flex:1;min-height:0}
+.bd-sign-box{min-width:0;text-align:center;padding:2.5mm 2mm 1mm;display:flex;flex-direction:column}
 .bd-sign-box+.bd-sign-box{border-left:1px solid #111}
 .bd-sign-role{font-size:10pt;font-weight:700;text-transform:uppercase}
 .bd-sign-pad{flex:1;min-height:28mm}
@@ -341,6 +341,7 @@ input:focus,select:focus,textarea:focus{
 .bd-leg-sym{display:inline-flex;align-items:center;justify-content:center;width:16px;height:11px;flex-shrink:0}
 .bd-leg-poly-main{background:#cfcfcf;border:1.2px solid #111}
 .bd-leg-poly-near{background:#f5f5f5;border:1px solid #999}
+.bd-leg-violation{background:repeating-linear-gradient(135deg,#fff 0,#fff 2px,#111 2px,#111 2.7px);border:1px solid #111;width:16px;height:11px}
 .bd-leg-num{font-weight:700;font-size:8pt}
 .bd-leg-tk{width:16px;height:16px;border:1.2px solid #1d4ed8;border-radius:50%;color:#1d4ed8;font-weight:700;font-size:7pt}
 .bd-leg-kh{width:14px;height:14px;border:1px solid #111;border-radius:50%;font-size:7pt}
@@ -1278,6 +1279,7 @@ function docVP(table){
     diaChi:[/^dia diem$/, /vi tri vi pham/,/^dia chi$/, /dia ban/],
     tieuKhu:[/^tieu khu$/,/^tk$/, /tieu khu vi pham/],
     lo:[/^lo$/, /^lo rung$/, /so lo vi pham/, /vi tri lo/],
+    thua:[/^thua$/, /so thua vi pham/, /thua dat/, /thua dia chinh/],
     phanTruong:[/^phan truong$/, /don vi quan ly/],
     ngayVP:[/ngay vi pham/,/ngay lap bien ban/,/ngay lap bb/],
     hanhVi:[/^hanh vi$/, /hanh vi vi pham/],
@@ -1339,7 +1341,8 @@ function docVP(table){
         if(/(phá hoại|khai thác|sang nhượng|chuyển nhượng|xây dựng|đào múc|lấn chiếm|vận chuyển|vi phạm)/i.test(t)&&t.length>12){hanhVi=t;break;}
       }
     }
-    var tieuKhu=val('tieuKhu'),phanTruong=val('phanTruong'),loVP=val('lo');
+    var tieuKhu=val('tieuKhu'),phanTruong=val('phanTruong'),loVP=val('lo'),thuaVP=chuanThua(val('thua'));
+    if(!thuaVP){var mth=String(diaChi||blob).match(/\\b(?:thửa|thua)\\s*(?:đất|dat)?\\s*(?:số|so|:|#)?\\s*([0-9]{1,5}(?:[.,][0-9]+)?)/i);if(mth)thuaVP=chuanThua(mth[1]);}
     if(!tieuKhu&&wide)tieuKhu=cell(r,15);
     if(!loVP){var ml=String(diaChi||blob).match(/\\b(?:lô|lo)\\s*(?:số|so|:|#)?\\s*([0-9]{1,4}[A-Za-z]?)\\b/i);if(ml)loVP=ml[1];}
     if(!tieuKhu){var mt=String(diaChi||blob).match(/\\bTK\\s*([0-9]{2,4}[A-Za-z]?)\\b/i);if(mt)tieuKhu='TK '+mt[1].toUpperCase();}
@@ -1355,7 +1358,7 @@ function docVP(table){
       // Giữ riêng hai đơn vị gốc; tuyệt đối không gán m² vào trường ha.
       dienTich:'',dienTichM2:dienTichM2,dienTichHa:dienTichHa,
       loaiCay:loaiCay,namTrong:namTrong,soLuong:soLuong,khoiLuongM3:khoiLuongM3,
-      tieuKhu:tieuKhu,lo:loVP,phanTruong:phanTruong,blob:blob.toLowerCase(),rowIndex:i
+      tieuKhu:tieuKhu,lo:loVP,thua:thuaVP,phanTruong:phanTruong,blob:blob.toLowerCase(),rowIndex:i
     });
   }
   return out;
@@ -2802,8 +2805,8 @@ function baoCaoDocHtml(title,body){
     +'.bd-outer{border:1.8px solid #111;height:100%;padding:3mm;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}'
     +'.bd-head{text-align:center;padding:1mm 1mm 2mm;border-bottom:1px solid #111}'
     +'.bd-head-t1{font-size:12pt;font-weight:700;text-transform:uppercase;line-height:1.3}'
-    +'.bd-head-t2{font-size:11pt;font-weight:700;text-transform:uppercase;line-height:1.3;margin-top:1px}'
-    +'.bd-head-t3{font-size:10.5pt;font-weight:700;text-transform:uppercase;margin-top:3px}'
+    +'.bd-head-t2{font-size:10pt;font-weight:400;text-transform:none;line-height:1.35;margin-top:1.5mm}'
+    +'.bd-head-t3{font-size:9.5pt;font-weight:400;text-transform:none;margin-top:1mm}'
     +'.bd-meta{display:none}'+'.bd-meta-tbl{width:100%;border-collapse:collapse;font-size:9.5pt}'+'.bd-meta-tbl td{border:1px solid #333;padding:1.4mm 2mm;vertical-align:top;width:25%}'+'.bd-meta-tbl b{font-size:8.5pt}'
     +'.bd-meta span{white-space:nowrap}'
     +'.bd-mapbox{flex:1 1 auto;min-height:0;border:1px solid #111;margin:1.2mm 0 0;background:#fff;display:flex;align-items:stretch;justify-content:center;overflow:hidden}'
@@ -2812,8 +2815,8 @@ function baoCaoDocHtml(title,body){
     +'.bd-foot{display:flex;border:1px solid #111;height:50mm;max-height:50mm;flex:0 0 50mm;margin:1.2mm 0 0;overflow:hidden}'
     +'.bd-foot-leg{flex:1;border-right:1px solid #111;padding:2mm 2.5mm;font-size:9.5pt}'
     +'.bd-org{text-align:center;font-size:10.5pt;font-weight:700;padding:2mm;border-bottom:1px solid #111;text-transform:uppercase}'
-    +'.bd-sign-row{display:flex;flex:1}'
-    +'.bd-sign-box{flex:1;text-align:center;padding:2mm;display:flex;flex-direction:column}'
+    +'.bd-sign-row{display:grid;grid-template-columns:repeat(var(--sign-count,1),minmax(0,1fr));flex:1}'
+    +'.bd-sign-box{min-width:0;text-align:center;padding:2mm;display:flex;flex-direction:column}'
     +'.bd-sign-box+.bd-sign-box{border-left:1px solid #111}'
     +'.bd-sign-role{font-size:10pt;font-weight:700;text-transform:uppercase}'
     +'.bd-sign-hint{font-size:9pt;font-style:italic;margin-top:1px}'
@@ -2824,7 +2827,7 @@ function baoCaoDocHtml(title,body){
     +'.bd-leg-sym{display:inline-block;width:14px;height:10px;flex-shrink:0}'
     +'.bd-leg-poly{background:#efefef;border:1px solid #111}'
     +'.bd-leg-num{text-align:center;font-weight:700;font-size:9pt;line-height:10px}'
-    +'.bd-leg-poly-main{background:#cfcfcf;border:1.2px solid #111;width:14px;height:10px}'+'.bd-leg-poly-near{background:#f5f5f5;border:1px solid #999;width:14px;height:10px}'+'.bd-leg-tk{width:16px;height:16px;border:1.2px solid #1d4ed8;border-radius:50%;color:#1d4ed8;font-weight:700;font-size:7pt;display:inline-flex;align-items:center;justify-content:center}'+'.bd-leg-kh{width:14px;height:14px;border:1px solid #111;border-radius:50%;font-size:7pt;display:inline-flex;align-items:center;justify-content:center}'+'.bd-leg-line{height:0;border-top:1.5px solid #111;width:14px;margin-top:4px}'
+    +'.bd-leg-poly-main{background:#cfcfcf;border:1.2px solid #111;width:14px;height:10px}'+'.bd-leg-poly-near{background:#f5f5f5;border:1px solid #999;width:14px;height:10px}'+'.bd-leg-violation{background:repeating-linear-gradient(135deg,#fff 0,#fff 2px,#111 2px,#111 2.7px);border:1px solid #111;width:16px;height:11px}'+'.bd-leg-tk{width:16px;height:16px;border:1.2px solid #1d4ed8;border-radius:50%;color:#1d4ed8;font-weight:700;font-size:7pt;display:inline-flex;align-items:center;justify-content:center}'+'.bd-leg-kh{width:14px;height:14px;border:1px solid #111;border-radius:50%;font-size:7pt;display:inline-flex;align-items:center;justify-content:center}'+'.bd-leg-line{height:0;border-top:1.5px solid #111;width:14px;margin-top:4px}'
     +'@page{size:A4 portrait;margin:8mm}'
     +'@media print{body{padding:0;margin:0}.report{padding:6mm}button{display:none!important}'
     +'.bd-a4{width:190mm;min-height:277mm}.bd-outer{min-height:277mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
@@ -3435,28 +3438,15 @@ function buildPrintMapSvg(features, opts){
 }
 
 function bdHeadBlock(place, soHD, ngayHD, ho, thuas, tos, los, khoanhs, tks, sheetNote){
-  function joinMax(arr,n){
-    if(!arr||!arr.length) return '—';
-    var s=arr.slice(0,n||8).join(', ');
-    if(arr.length>(n||8)) s+='…';
-    return s;
-  }
   var h='';
+  var contract='Hợp đồng giao khoán rừng số '+(soHD||'—')+', ngày '+(ngayHD||'—')+' với hộ '+(ho||'—');
+  var location='địa điểm: '+(place||'—');
+  if(sheetNote) location+='; '+sheetNote;
   h+='<div class="bd-head">';
-  h+='<div class="bd-head-t1">SƠ ĐỒ THỬA ĐẤT THUỘC HỢP ĐỒNG GIAO KHOÁN RỪNG</div>';
-  h+='<div class="bd-head-t2">TRÊN DIỆN TÍCH NHẬN KHOÁN CỦA BQLRPH XUÂN LỘC</div>';
-  h+='<div class="bd-head-t3">ĐỊA ĐIỂM: '+esc(place||'')+(sheetNote?(' — '+sheetNote):'')+'</div>';
+  h+='<div class="bd-head-t1">SƠ ĐỒ VỊ TRÍ HỢP ĐỒNG GIAO KHOÁN RỪNG</div>';
+  h+='<div class="bd-head-t2">'+esc(contract)+'</div>';
+  h+='<div class="bd-head-t3">'+esc(location)+' · Ban Quản lý rừng phòng hộ Xuân Lộc</div>';
   h+='</div>';
-  h+='<table class="bd-meta-tbl"><tr>';
-  h+='<td><b>Số HĐ</b><br>'+esc(soHD||'—')+'</td>';
-  h+='<td><b>Ngày ký</b><br>'+esc(ngayHD||'—')+'</td>';
-  h+='<td colspan="2"><b>Hộ nhận khoán</b><br>'+esc(ho||'—')+'</td>';
-  h+='</tr><tr>';
-  h+='<td><b>Thửa</b><br>'+esc(joinMax(thuas,12))+'</td>';
-  h+='<td><b>Tờ BĐ</b><br>'+esc(joinMax(tos,8))+'</td>';
-  h+='<td><b>Lô</b><br>'+esc(joinMax(los,8))+'</td>';
-  h+='<td><b>Khoảnh / TK</b><br>'+esc(joinMax(khoanhs,6))+' / '+esc(joinMax(tks,6))+'</td>';
-  h+='</tr></table>';
   return h;
 }
 
@@ -3582,7 +3572,7 @@ function buildOneMapSheet(cfg){
   html+=bdHeadBlock(sheetPlace,cfg.soHD,cfg.ngayHD,cfg.ho,thuasShow,sheetTos,sheetLos,sheetKhs,sheetTks,sheetNote);
 
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">';
-  svg+='<defs><clipPath id="bdClip'+cfg.sheetIdx+'"><rect x="0.5" y="0.5" width="'+(W-1)+'" height="'+(H-1)+'"/></clipPath></defs>';
+  svg+='<defs><clipPath id="bdClip'+cfg.sheetIdx+'"><rect x="0.5" y="0.5" width="'+(W-1)+'" height="'+(H-1)+'"/></clipPath><pattern id="bdViolationHatch'+cfg.sheetIdx+'" patternUnits="userSpaceOnUse" width="3" height="3"><rect width="3" height="3" fill="#fff"/><path d="M-1,1 L1,-1 M0,3 L3,0 M2,4 L4,2" stroke="#111" stroke-width="0.45"/></pattern></defs>';
   svg+='<rect width="'+W+'" height="'+H+'" fill="#fff"/>';
   for(var gi=1;gi<6;gi++){
     svg+='<line x1="'+(gi*W/6)+'" y1="0" x2="'+(gi*W/6)+'" y2="'+H+'" stroke="#ddd" stroke-width="0.12"/>';
@@ -3590,10 +3580,11 @@ function buildOneMapSheet(cfg){
   }
   svg+='<g clip-path="url(#bdClip'+cfg.sheetIdx+')">';
   nearPolys.forEach(function(p){
-    svg+='<path d="'+pathD(p.pts)+'" fill="'+(p.violation?'#fecaca':'#f5f5f5')+'" fill-opacity="'+(p.violation?'0.9':'0.5')+'" stroke="'+(p.violation?'#b91c1c':'#999')+'" stroke-width="'+(p.violation?'0.65':'0.25')+'"/>';
+    svg+='<path d="'+pathD(p.pts)+'" fill="#f5f5f5" fill-opacity="0.5" stroke="#999" stroke-width="0.25"/>';
   });
   mainPolys.forEach(function(p){
-    svg+='<path d="'+pathD(p.pts)+'" fill="'+(p.violation?'#ef4444':'#cfcfcf')+'" fill-opacity="'+(p.violation?'0.72':'0.85')+'" stroke="'+(p.violation?'#991b1b':'#111')+'" stroke-width="'+(p.violation?'0.85':'0.55')+'"/>';
+    var fill=p.violation?'url(#bdViolationHatch'+cfg.sheetIdx+')':'#cfcfcf';
+    svg+='<path d="'+pathD(p.pts)+'" fill="'+fill+'" fill-opacity="1" stroke="#111" stroke-width="'+(p.violation?'0.9':'0.55')+'"/>';
   });
   /* ---- Vị trí TK / khoảnh trước (để nhãn & chú thích không đè) ---- */
   var mainBB={minX:1e99,maxX:-1e99,minY:1e99,maxY:-1e99};
@@ -3830,30 +3821,20 @@ function buildOneMapSheet(cfg){
 
 
 function bdFootBlock(tos,los,khoanhs,tks,signatures){
-  function jm(arr,n){
-    if(!arr||!arr.length) return '—';
-    var s=arr.slice(0,n||6).join(', ');
-    if(arr.length>(n||6)) s+='…';
-    return s;
-  }
+  var sig=(signatures||[]).slice(0,6);
   var s='';
   s+='<div class="bd-foot">';
   s+='<div class="bd-foot-leg">';
   s+='<div class="bd-leg-title">CHÚ DẪN</div>';
-  s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-poly-main"></span> Thửa thuộc HĐ</div>';
-  s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-poly-near"></span> Thửa lân cận</div>';
-  s+='<div class="bd-leg-item"><span style="display:inline-block;width:14px;height:10px;background:#ef4444;border:1px solid #991b1b"></span> Lô có vi phạm</div>';
-  s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-num">12</span> Số thửa · DT (ha)</div>';
-  s+='<div class="bd-leg-item">→ Nhãn ngoài: thửa &lt; 0,10 ha</div>';
-  if(tks&&tks.length)s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-tk">TK</span> Tiểu khu: <b>'+esc(jm(tks,8))+'</b></div>';
-  if(khoanhs&&khoanhs.length)s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-kh">K</span> Khoảnh: <b>'+esc(jm(khoanhs,8))+'</b></div>';
-  if(tos&&tos.length)s+='<div class="bd-leg-item">Tờ BĐ: <b>'+esc(jm(tos,8))+'</b></div>';
-  if(los&&los.length)s+='<div class="bd-leg-item">Lô: <b>'+esc(jm(los,8))+'</b></div>';
+  s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-poly-main"></span> Thửa thuộc hợp đồng</div>';
+  s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-violation"></span> Thửa vi phạm (đối chiếu thửa + lô + tiểu khu)</div>';
+  s+='<div class="bd-leg-item"><span class="bd-leg-sym bd-leg-num">12</span> Số thửa · diện tích (ha)</div>';
+  s+='<div class="bd-leg-item">Nhãn ngoài: thửa có diện tích dưới 0,10 ha</div>';
   s+='</div>';
   s+='<div class="bd-foot-sign">';
-  s+='<div class="bd-org">BQL RỪNG PHÒNG HỘ XUÂN LỘC</div>';
-  s+='<div class="bd-sign-row">';
-  (signatures||[]).forEach(function(role){s+='<div class="bd-sign-box"><div class="bd-sign-role">'+esc(role)+'</div><div class="bd-sign-pad"></div></div>';});
+  s+='<div class="bd-org">BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</div>';
+  s+='<div class="bd-sign-row" style="--sign-count:'+Math.max(sig.length,1)+'">';
+  sig.forEach(function(role){s+='<div class="bd-sign-box"><div class="bd-sign-role">'+esc(role)+'</div><div class="bd-sign-pad"></div></div>';});
   s+='</div></div></div>';
   return s;
 }
@@ -4032,12 +4013,11 @@ function styleHighlight(){ return { color:'#0f172a', weight:2.2, opacity:1, fill
 function normMapCode(v){return String(v==null?'':v).toLowerCase().replace(/[^0-9a-z]/g,'');}
 function featureHasViolation(props,hits){
   props=fixProps(props||{});
-  var fl=normMapCode(props.lo),ftk=normVN(props.tieuKhu),fpt=normVN(props.pt);
-  if(!fl)return false;
+  var fl=normMapCode(props.lo),ftk=normVN(props.tieuKhu),fth=normMapCode(props.thua),fpt=normVN(props.pt);
+  if(!fl||!ftk||!fth)return false;
   return (hits||[]).some(function(v){
-    var vl=normMapCode(v.lo),vtk=normVN(v.tieuKhu),vpt=normVN(v.phanTruong);
-    if(!vl||fl!==vl)return false;
-    if(vtk&&ftk&&vtk!==ftk)return false;
+    var vl=normMapCode(v.lo),vtk=normVN(v.tieuKhu),vth=normMapCode(v.thua),vpt=normVN(v.phanTruong);
+    if(!vl||fl!==vl||!vtk||ftk!==vtk||!vth||fth!==vth)return false;
     if(vpt&&fpt&&vpt!==fpt)return false;
     return true;
   });
