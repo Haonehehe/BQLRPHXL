@@ -2913,7 +2913,7 @@ function buildBaoCaoDongHtml(p,signatures){
   return h;
 }
 function chonThanhPhanKy(){
-  var raw=window.prompt('THÀNH PHẦN KÝ TRÊN BẢN ĐỒ LÂM BẠ\\nNhập chức danh/thành phần ký, cách nhau bằng dấu chấm phẩy (;). Có thể sửa hoặc để trống:', 'LÃNH ĐẠO BAN QUẢN LÝ; PHÒNG LÂM NGHIỆP; NGƯỜI TỔNG HỢP');
+  var raw=window.prompt('THÀNH PHẦN KÝ TRÊN BẢN ĐỒ LÂM BẠ\nNhập chức danh/thành phần ký, cách nhau bằng dấu chấm phẩy (;). Có thể sửa hoặc để trống:', 'LÃNH ĐẠO BAN QUẢN LÝ; PHÒNG LÂM NGHIỆP; NGƯỜI TỔNG HỢP');
   if(raw===null)return null;
   return raw.split(';').map(function(x){return String(x||'').trim();}).filter(Boolean).slice(0,6);
 }
