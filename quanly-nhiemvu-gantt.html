@@ -386,8 +386,6 @@ tbody tr:hover td{background:#f8fafc}
       <option value="month">Đến hạn ≤ 30 ngày</option>
       <option value="over">Đã quá hạn (theo ngày)</option>
     </select>
-    <button type="button" class="btn btn-x" onclick="clearFilters()" title="Xóa bộ lọc"><i class="fa-solid fa-filter-circle-xmark"></i> Xóa lọc</button>
-    <span class="sync" id="syncTxt">Chưa tải</span>
     <div class="filt-chips" id="statusChips">
       <span class="filt-label">Trạng thái</span>
       <button type="button" class="chip" data-st="Đúng hạn" onclick="toggleStatus(this)"><i class="fa-solid fa-circle-check"></i> Đúng hạn <span class="n" data-n="ok">0</span></button>
@@ -405,6 +403,8 @@ tbody tr:hover td{background:#f8fafc}
     </div>
       </div>
     </details>
+    <button type="button" class="btn btn-x" onclick="clearFilters()" title="Xóa bộ lọc"><i class="fa-solid fa-filter-circle-xmark"></i> Xóa lọc</button>
+    <span class="sync" id="syncTxt">Chưa tải</span>
   </div>
 
   <div class="view-tabs no-print" role="tablist" aria-label="Cách phân loại nhiệm vụ">
