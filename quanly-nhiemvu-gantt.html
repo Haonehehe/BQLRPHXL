@@ -127,6 +127,14 @@ body{
 .kpi:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.1)}
 .kpi.active{outline:2px solid #0ea5e9;outline-offset:2px}
 .bar .grow{flex:1;min-width:180px}
+.filter-more{display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%;border-top:1px solid var(--bd);padding-top:8px}
+.filter-more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:#f8fafc;color:#334155;font-size:12px;font-weight:700}
+.filter-more>summary::-webkit-details-marker{display:none}
+.filter-more[open]>summary{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.filter-more .advanced-fields{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.view-tabs{display:flex;gap:8px;margin:12px 0 14px;padding:5px;background:#eaf0f6;border:1px solid #dbe3ec;border-radius:13px;width:max-content;max-width:100%}
+.view-tab{border:0;border-radius:9px;padding:10px 16px;background:transparent;color:#475569;font:700 12.5px "Be Vietnam Pro",system-ui;cursor:pointer}
+.view-tab.active{background:#fff;color:#0369a1;box-shadow:0 2px 8px rgba(15,23,42,.1)}
 
 .sync{
   font-size:12px;color:var(--mu);padding:6px 10px;border-radius:999px;
@@ -318,6 +326,9 @@ tbody tr:hover td{background:#f8fafc}
 }
 
 @media(max-width:767px){
+ .view-tabs{width:100%;overflow-x:auto}
+ .view-tab{white-space:nowrap;padding:10px 12px}
+ .filter-more .advanced-fields{align-items:stretch}
  .top h1{font-size:19px!important}
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .sec-row{flex-wrap:wrap;gap:8px}
@@ -360,6 +371,9 @@ tbody tr:hover td{background:#f8fafc}
 <div class="bar no-print">
     <input type="search" id="q" class="grow" placeholder="Tìm nội dung, văn bản, lãnh đạo, cán bộ, đơn vị…" oninput="veLai()">
     <select id="fDonVi" onchange="veLai()"><option value="">Tất cả đơn vị</option></select>
+    <details class="filter-more no-print">
+      <summary><i class="fa-solid fa-sliders"></i> Lọc nâng cao (cán bộ, lãnh đạo, thời hạn, trạng thái)</summary>
+      <div class="advanced-fields">
     <select id="fCanBo" onchange="veLai()"><option value="">Tất cả cán bộ</option></select>
     <select id="fLanhDao" onchange="veLai()"><option value="">Tất cả lãnh đạo</option></select>
     <select id="fNhom" onchange="veLai()"><option value="">Tất cả nhóm</option></select>
@@ -389,6 +403,13 @@ tbody tr:hover td{background:#f8fafc}
       <button type="button" class="chip" data-quick="daxong" onclick="toggleQuick(this)" title="Đúng hạn + Trước hạn"><i class="fa-solid fa-flag-checkered"></i> Đã hoàn thành</button>
       <button type="button" class="chip" data-quick="danglam" onclick="toggleQuick(this)" title="Trong hạn"><i class="fa-solid fa-spinner"></i> Đang thực hiện</button>
     </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="view-tabs no-print" role="tablist" aria-label="Cách phân loại nhiệm vụ">
+    <button type="button" class="view-tab active" id="tabTheoDonVi" role="tab" aria-selected="true" onclick="setViewMode('unit')"><i class="fa-solid fa-building"></i> Phân theo đơn vị</button>
+    <button type="button" class="view-tab" id="tabTheoNhiemVu" role="tab" aria-selected="false" onclick="setViewMode('task')"><i class="fa-solid fa-layer-group"></i> Phân theo nhiệm vụ (đầu nhiệm vụ)</button>
   </div>
 
   <div class="kpis" id="kpis"></div>
@@ -403,7 +424,7 @@ tbody tr:hover td{background:#f8fafc}
 
   <div class="card">
     <div class="card-h">
-      <h2><i class="fa-solid fa-list-check"></i> Danh sách nhiệm vụ</h2>
+      <h2><i class="fa-solid fa-list-check"></i> <span id="dsHeading">Danh sách nhiệm vụ theo đơn vị</span></h2>
       <span id="nDS" style="font-size:12px;color:var(--mu)"></span>
     </div>
     <div class="scroll">
@@ -450,6 +471,33 @@ var SHEET_CFG_KEY='bqlrph_sheet_sources_v1';
 var DEFAULT_SCRIPT_URL='https://script.google.com/macros/s/AKfycby91jGUTCwmJylbtRqvt2q0TA96qZeMraQZly2NP1S_5qsP4XOvnpSzVYjE_xu41Mnrow/exec';
 var dong=[];
 var lastSync=null;
+var viewMode='unit';
+
+function setViewMode(mode){
+  viewMode = mode==='task' ? 'task' : 'unit';
+  var unitTab=document.getElementById('tabTheoDonVi');
+  var taskTab=document.getElementById('tabTheoNhiemVu');
+  if(unitTab){ unitTab.classList.toggle('active',viewMode==='unit'); unitTab.setAttribute('aria-selected',viewMode==='unit'?'true':'false'); }
+  if(taskTab){ taskTab.classList.toggle('active',viewMode==='task'); taskTab.setAttribute('aria-selected',viewMode==='task'?'true':'false'); }
+  veLai();
+}
+
+function taskGroupKey(d){
+  var title=cleanTaskTitle(d.noiDung||d.noiDungFull||'');
+  return stripVN(title).replace(/[^a-z0-9]+/g,' ').trim();
+}
+
+function groupTasksByHead(list){
+  var map={};
+  (list||[]).forEach(function(d){
+    var key=taskGroupKey(d) || ('khong-ro-'+String(d.stt||''));
+    if(!map[key]) map[key]={key:key,title:cleanTaskTitle(d.noiDung||d.noiDungFull||'Nhiệm vụ chưa đặt tên'),items:[]};
+    map[key].items.push(d);
+  });
+  return Object.keys(map).map(function(k){ return map[k]; }).sort(function(a,b){
+    return a.title.localeCompare(b.title,'vi');
+  });
+}
 
 function bqlrphOkId(v){ return v && String(v).trim().length>20; }
 function bqlrphOkGid(v){ return v!=null && String(v).trim()!==''; }
@@ -1112,6 +1160,33 @@ function renderThongKeTable(list, forPrint){
     '</tr>'+
     '</thead><tbody>'+body+'</tbody></table>';
 }
+function renderThongKeTaskTable(list){
+  var groups=groupTasksByHead(list);
+  var body='';
+  groups.forEach(function(g,i){
+    var units={};
+    var done=0, pending=0;
+    g.items.forEach(function(d){
+      if(d.donVi) units[d.donVi]=1;
+      if(isHoanThanh(d)) done++; else pending++;
+    });
+    body+='<tr>'+
+      '<td class="num">'+(i+1)+'</td>'+
+      '<td class="left">'+esc(g.title)+'</td>'+
+      '<td class="num">'+Object.keys(units).length+'</td>'+
+      '<td class="num">'+g.items.length+'</td>'+
+      '<td class="num">'+done+'</td>'+
+      '<td class="num">'+pending+'</td>'+
+    '</tr>';
+  });
+  var total=list.length;
+  var totalDone=list.filter(isHoanThanh).length;
+  body+='<tr class="total"><td colspan="3">Tổng cộng</td><td class="num">'+total+'</td><td class="num">'+totalDone+'</td><td class="num">'+(total-totalDone)+'</td></tr>';
+  return '<table class="tk-table"><thead><tr>'+
+    '<th>STT</th><th>Đầu nhiệm vụ</th><th>Số đơn vị</th><th>Tổng lượt thực hiện</th><th>Hoàn thành</th><th>Chưa hoàn thành</th>'+
+    '</tr></thead><tbody>'+body+'</tbody></table>';
+}
+
 function veThongKe(list){
   var box=document.getElementById('tkBox');
   if(!box) return;
@@ -1119,12 +1194,22 @@ function veThongKe(list){
     box.innerHTML='<p class="muted" style="padding:12px">Không có dữ liệu</p>';
     return;
   }
-  box.innerHTML=renderThongKeTable(list,false);
+  box.innerHTML=viewMode==='task' ? renderThongKeTaskTable(list) : renderThongKeTable(list,false);
+  var heading=document.querySelector('#cardTK .card-h h2');
+  var sub=document.querySelector('#cardTK .card-h span');
+  if(heading) heading.innerHTML=viewMode==='task'
+    ? '<i class="fa-solid fa-layer-group"></i> Thống kê theo đầu nhiệm vụ'
+    : '<i class="fa-solid fa-table"></i> Thống kê theo đơn vị';
+  if(sub) sub.textContent=viewMode==='task'
+    ? 'Gộp các nhiệm vụ cùng nội dung để đối chiếu giữa các đơn vị'
+    : 'Hoàn thành / Chưa hoàn thành × thời hạn';
 }
 
 
 function veLai(){
   var list=locDong();
+  var dsHeading=document.getElementById('dsHeading');
+  if(dsHeading) dsHeading.textContent=viewMode==='task'?'Danh sách phân theo đầu nhiệm vụ':'Danh sách nhiệm vụ theo đơn vị';
   veKPI(list);
   veThongKe(list);
   veDS(list);
@@ -1148,15 +1233,10 @@ function veKPI(list){
 }
 
 function veDS(list){
-  document.getElementById('nDS').textContent=list.length+' nhiệm vụ';
-  var lastUnit='';
+  document.getElementById('nDS').textContent=list.length+' lượt thực hiện · '+groupTasksByHead(list).length+' đầu nhiệm vụ';
   var html='';
-  list.forEach(function(d){
-    if(d.donVi!==lastUnit){
-      lastUnit=d.donVi;
-      html+='<tr class="sec-row"><td colspan="10"><i class="fa-solid fa-building"></i> '+esc(d.donVi)+(d.nhom?' <span style="font-weight:500;color:#64748b"> · '+esc(d.nhom)+'</span>':'')+'</td></tr>';
-    }
-    html+='<tr>'+
+  function detailRow(d){
+    return '<tr>'+
       '<td>'+esc(d.stt)+'</td>'+
       '<td style="white-space:nowrap;font-size:11.5px;font-weight:600;color:#0369a1">'+esc(d.donVi)+'</td>'+
       '<td class="col-canbo" style="white-space:nowrap;font-size:11.5px;color:#0f766e;font-weight:600">'+esc(d.canBo||'—')+'</td>'+
@@ -1168,7 +1248,25 @@ function veDS(list){
       '<td>'+tagStatus(d.danhGia)+'</td>'+
       '<td class="col-giai" style="font-size:11.5px;color:#475569;line-height:1.35">'+esc(d.giaiTrinh||'—')+'</td>'+
     '</tr>';
-  });
+  }
+  if(viewMode==='task'){
+    groupTasksByHead(list).forEach(function(g){
+      var units={};
+      g.items.forEach(function(d){ if(d.donVi) units[d.donVi]=1; });
+      html+='<tr class="sec-row"><td colspan="10"><i class="fa-solid fa-layer-group"></i> '+esc(g.title)+
+        ' <span style="font-weight:500;color:#64748b"> · '+g.items.length+' lượt thực hiện · '+Object.keys(units).length+' đơn vị</span></td></tr>';
+      g.items.slice().sort(function(a,b){ return a.donVi.localeCompare(b.donVi,'vi'); }).forEach(function(d){ html+=detailRow(d); });
+    });
+  }else{
+    var lastUnit='';
+    list.forEach(function(d){
+      if(d.donVi!==lastUnit){
+        lastUnit=d.donVi;
+        html+='<tr class="sec-row"><td colspan="10"><i class="fa-solid fa-building"></i> '+esc(d.donVi)+(d.nhom?' <span style="font-weight:500;color:#64748b"> · '+esc(d.nhom)+'</span>':'')+'</td></tr>';
+      }
+      html+=detailRow(d);
+    });
+  }
   document.getElementById('tbDS').innerHTML=html||'<tr><td colspan="10" class="muted">Không có dữ liệu</td></tr>';
 }
 
@@ -1434,6 +1532,7 @@ window.toggleQuick=toggleQuick;
 window.clearFilters=clearFilters;
 window.filterByKpi=filterByKpi;
 window.veLai=veLai;
+window.setViewMode=setViewMode;
 window.xuatExcel=xuatExcel;
 window.xuatWord=xuatWord;
 
