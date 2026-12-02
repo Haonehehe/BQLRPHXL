@@ -3308,7 +3308,8 @@ function buildPrintMapSvg(features, opts){
 
   var soHD=opts.soHD||'';
   var ngayHD=opts.ngayHD||'';
-  var ho=fixTCVN3(opts.ho||'');\n  var totalArea=Number(opts.totalArea||0);
+  var ho=fixTCVN3(opts.ho||'');
+  var totalArea=Number(opts.totalArea||0);
 
   var place='';
   if(tks.length) place+='TK '+joinMax(tks,6);
