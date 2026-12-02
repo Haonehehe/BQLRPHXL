@@ -4031,17 +4031,23 @@ function parseThuaToList(raw){
   });
   return out;
 }
+function normTKCode(v){return normVN(String(v==null?'':v).replace(/^\\s*TK\\s*/i,''));}
+function normSheetCode(v){
+  var t=String(v==null?'':v).trim();
+  if(/^\\d+\\.0+$/.test(t))t=t.replace(/\\.0+$/,'');
+  return normMapCode(t);
+}
 function featureHasViolation(props,hits){
   props=fixProps(props||{});
-  var fl=normMapCode(props.lo),ftk=normVN(props.tieuKhu),fth=normMapCode(props.thua),fto=normMapCode(props.toBD);
+  var fl=normMapCode(props.lo),ftk=normTKCode(props.tieuKhu),fth=normMapCode(props.thua),fto=normSheetCode(props.toBD);
   if(!fl||!ftk||!fth)return false;
   return (hits||[]).some(function(v){
-    var vl=normMapCode(v.lo),vtk=normVN(v.tieuKhu),vpt=normVN(v.phanTruong);
+    var vl=normMapCode(v.lo),vtk=normTKCode(v.tieuKhu),vpt=normVN(v.phanTruong);
     if(!vl||fl!==vl||!vtk||ftk!==vtk)return false;
     var parcels=v.thuaToList&&v.thuaToList.length?v.thuaToList:(v.thua?[{thua:v.thua,toBD:''}]:[]);
     var matchParcel=parcels.some(function(p){
       if(normMapCode(p.thua)!==fth)return false;
-      return !p.toBD||normMapCode(p.toBD)===fto;
+      return !p.toBD||normSheetCode(p.toBD)===fto;
     });
     if(!matchParcel)return false;
     if(vpt&&props.pt&&vpt!==normVN(props.pt))return false;
