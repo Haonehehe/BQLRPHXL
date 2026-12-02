@@ -143,12 +143,11 @@ body{
 
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
 .tk-wrap{overflow:auto;margin-top:4px}
-.tk-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
-.tk-table th,.tk-table td{border:1px solid #cbd5e1;padding:7px 8px;text-align:center}
-.tk-table th{background:#0f172a;color:#f8fafc;font-weight:700;font-size:11.5px}
-.tk-table th.grp{background:#1e293b}
-.tk-table th.sub{background:#334155;font-weight:600;font-size:11px}
-.tk-table td.left{text-align:left;font-weight:600;color:#0f172a}
+.tk-table{width:100%;border-collapse:collapse;border-spacing:0;font-size:12.5px;min-width:640px}
+.tk-table th,.tk-table td{border:1px solid #94a3b8!important;padding:7px 8px;text-align:center;border-style:solid!important}
+.tk-table th,.tk-table th.grp,.tk-table th.sub{background:#fff!important;color:#000!important;font-weight:800!important;font-size:11.5px}
+.tk-table td{background:#fff;color:#000}
+.tk-table td.left{text-align:left;font-weight:700;color:#000}
 .tk-table tr.total td{background:#f1f5f9;font-weight:800}
 .tk-table td.num{font-variant-numeric:tabular-nums;font-weight:600}
 .tk-table td.zero{color:#94a3b8;font-weight:500}
@@ -156,8 +155,11 @@ body{
   #cardTK .card-h h2:after{content:"";}
   #cardTK{break-inside:avoid;}
 
-  .tk-table th{background:#111!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .tk-table tr.total td{background:#eee!important}
+  .tk-table,.tk-table th,.tk-table td{border-collapse:collapse!important;border:1px solid #000!important;border-style:solid!important}
+  .tk-table th,.tk-table th.grp,.tk-table th.sub{background:#fff!important;color:#000!important;font-weight:800!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tk-table td{background:#fff!important;color:#000!important}
+  .tk-table td.left{font-weight:700!important}
+  .tk-table tr.total td{background:#fff!important;color:#000!important;font-weight:800!important}
 }
 
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
@@ -1513,8 +1515,8 @@ function xuatWord(){
     'div.WordSection1{page:WordSection1}'+
     'body{font-family:"Times New Roman",serif;font-size:11pt}'+
     'h1{font-size:15pt;text-align:center;margin:0 0 4pt}h2{font-size:12pt;text-align:center;font-weight:bold;margin:0 0 8pt}'+
-    'table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top}'+
-    'th{background:#e5e7eb;text-align:center;font-weight:bold} .meta{font-size:10pt;margin:4pt 0 8pt}.tk-table{border-collapse:collapse;width:100%;font-size:10pt;margin-bottom:12pt}.tk-table th,.tk-table td{border:1px solid #000;padding:3px 5px;text-align:center}.tk-table th{background:#dbeafe}.tk-table td.left{text-align:left}.tk-table tr.total td{font-weight:bold;background:#f3f4f6}.tk-table td.zero{color:#666}'+
+    'table{border-collapse:collapse;border-spacing:0;width:100%;font-size:10pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top}'+
+    'th{background:#e5e7eb;text-align:center;font-weight:bold}.tk-table,.tk-table th,.tk-table td{border:1px solid #000;border-collapse:collapse;border-style:solid}.tk-table th,.tk-table th.grp,.tk-table th.sub{background:#fff!important;color:#000!important;font-weight:bold}.tk-table td{background:#fff;color:#000}.tk-table td.left{font-weight:bold;color:#000}.tk-table tr.total td{background:#fff;font-weight:bold;color:#000} .meta{font-size:10pt;margin:4pt 0 8pt}.tk-table{border-collapse:collapse;width:100%;font-size:10pt;margin-bottom:12pt}.tk-table th,.tk-table td{border:1px solid #000;padding:3px 5px;text-align:center}.tk-table th{background:#dbeafe}.tk-table td.left{text-align:left}.tk-table tr.total td{font-weight:bold;background:#f3f4f6}.tk-table td.zero{color:#666}'+
     '</style></head><body>'+
     '<div class="WordSection1">'+
     '<h1>BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</h1>'+
@@ -1555,9 +1557,9 @@ function inBaoCao(){
     '@page{size:A4 landscape;margin:10mm}'+
     'body{font-family:"Times New Roman",serif;font-size:11pt;color:#000}'+
     'h1{font-size:15pt;text-align:center;margin:0 0 4pt}h2{font-size:12pt;text-align:center;margin:0 0 8pt}'+
-    'table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top}'+
+    'table{border-collapse:collapse;border-spacing:0;width:100%;font-size:10pt}th,td{border:1px solid #000;padding:3px 5px;vertical-align:top}'+
     'th{background:#e5e7eb;text-align:center}'+
-    '.tk-table{margin-bottom:12pt}.tk-table th{background:#dbeafe}'+
+    '.tk-table{margin-bottom:12pt;border-collapse:collapse;border-spacing:0}.tk-table th,.tk-table th.grp,.tk-table th.sub{background:#fff!important;color:#000!important;font-weight:bold!important;border:1px solid #000!important}.tk-table td{background:#fff!important;color:#000!important;border:1px solid #000!important}.tk-table td.left,.tk-table tr.total td{font-weight:bold!important;color:#000!important}'+
     '.meta{font-size:10pt;margin:4pt 0 8pt}'+
     '</style></head><body>'+
     '<h1>BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</h1>'+
