@@ -3439,13 +3439,13 @@ function buildPrintMapSvg(features, opts){
 
 function bdHeadBlock(place, soHD, ngayHD, ho, thuas, tos, los, khoanhs, tks, sheetNote){
   var h='';
-  var contract='Hợp đồng giao khoán rừng số '+(soHD||'—')+', ngày '+(ngayHD||'—')+' với hộ '+(ho||'—');
+  var contract='SƠ ĐỒ VỊ TRÍ HỢP ĐỒNG GIAO KHOÁN RỪNG SỐ '+(soHD||'—')+', NGÀY '+(ngayHD||'—')+' DO BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC KÝ VỚI HỘ '+(ho||'—');
   var location='địa điểm: '+(place||'—');
   if(sheetNote) location+='; '+sheetNote;
   h+='<div class="bd-head">';
-  h+='<div class="bd-head-t1">SƠ ĐỒ VỊ TRÍ HỢP ĐỒNG GIAO KHOÁN RỪNG</div>';
-  h+='<div class="bd-head-t2">'+esc(contract)+'</div>';
-  h+='<div class="bd-head-t3">'+esc(location)+' · Ban Quản lý rừng phòng hộ Xuân Lộc</div>';
+  h+='<div class="bd-head-t1">'+esc(contract)+'</div>';
+  h+='<div class="bd-head-t2">'+esc(location)+'</div>';
+  h+='<div class="bd-head-t3">Ban Quản lý rừng phòng hộ Xuân Lộc</div>';
   h+='</div>';
   return h;
 }
