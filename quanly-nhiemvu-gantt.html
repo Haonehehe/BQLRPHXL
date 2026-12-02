@@ -1549,8 +1549,8 @@ function inBaoCao(){
   var list=locDong();
   if(!list.length){ toast('Không có dữ liệu để in'); return; }
   var now=new Date();
-  var rows=buildDetailRowsGrouped(list);
-  var html='<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo nhiệm vụ</title>'+
+  var rows=buildDetailRowsForView(list);
+  var html='<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo nhiệm vụ '+reportViewTitle()+'</title>'+
     '<style>'+
     '@page{size:A4 landscape;margin:10mm}'+
     'body{font-family:"Times New Roman",serif;font-size:11pt;color:#000}'+
@@ -1563,7 +1563,7 @@ function inBaoCao(){
     '<h1>BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</h1>'+
     '<h2>BÁO CÁO NHIỆM VỤ THEO CHỈ ĐẠO GIÁM ĐỐC - '+reportViewTitle()+'</h2>'+
     '<p class="meta">Ngày in: '+fmtDate(now)+' · Số nhiệm vụ: '+list.length+'</p>'+
-    renderThongKeTable(list, true)+
+    renderThongKeForView(list)+
     '<p style="margin:12pt 0 6pt;font-weight:bold;text-align:center">DANH SÁCH CHI TIẾT</p>'+
     '<table><thead><tr>'+
     '<th>STT</th><th>Đơn vị TH</th><th>Nội dung chỉ đạo</th><th>Văn bản</th><th>Thời hạn</th><th>Lãnh đạo</th><th>Hoàn thành</th><th>Thời hạn HT</th><th>Giải trình</th>'+
