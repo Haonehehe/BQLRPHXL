@@ -1343,7 +1343,7 @@ function docVP(table){
     }
     var tieuKhu=val('tieuKhu'),phanTruong=val('phanTruong'),loVP=val('lo');
     var thuaRaw=val('thua');
-    if(!thuaRaw){var mth=String(diaChi||blob).match(/\\b(?:thửa|thua)\\s*(?:đất|dat)?\\s*(?:số|so|:|#)?\\s*([0-9][0-9.,;\\s/\\-]*)/i);if(mth)thuaRaw=mth[1];}
+    if(!thuaRaw){var mth=String(diaChi||blob).match(/\b(?:thửa|thua)\s*(?:đất|dat)?\s*(?:số|so|:|#)?\s*([0-9][0-9.,;\s/\-]*)/i);if(mth)thuaRaw=mth[1];}
     var thuaToList=parseThuaToList(thuaRaw);
     var thuaVP=thuaToList.length?thuaToList[0].thua:'';
     if(!tieuKhu&&wide)tieuKhu=cell(r,15);
@@ -4021,10 +4021,10 @@ function normMapCode(v){return String(v==null?'':v).toLowerCase().replace(/[^0-9
 /* Biểu vi phạm ghi số thửa dạng 100 hoặc 100.1/75; sau dấu / là tờ bản đồ. */
 function parseThuaToList(raw){
   var out=[],seen={};
-  String(raw==null?'':raw).split(/[;,\\n]+/).forEach(function(part){
-    var t=String(part||'').trim().replace(/^thửa\\s*/i,'');
+  String(raw==null?'':raw).split(/[;,\n]+/).forEach(function(part){
+    var t=String(part||'').trim().replace(/^thửa\s*/i,'');
     if(!t)return;
-    var m=t.match(/^([0-9]+(?:[.,][0-9]+)?)(?:\\s*\\/\\s*([0-9]+))?$/);
+    var m=t.match(/^([0-9]+(?:[.,][0-9]+)?)(?:\s*\/\s*([0-9]+))?$/);
     if(!m)return;
     var th=chuanThua(m[1].replace(',','.')),to=String(m[2]||'').trim(),key=th+'|'+to;
     if(th&&!seen[key]){seen[key]=1;out.push({thua:th,toBD:to});}
