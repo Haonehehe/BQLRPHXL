@@ -1275,12 +1275,20 @@ function monthLabel(d){
 }
 
 function veGantt(list){
-  var withDate=list.filter(function(d){ return d.thoiHan; }).slice().sort(function(a,b){ return a.thoiHan-b.thoiHan; });
+  var groupedByTask=viewMode==='task';
+  var withDate=groupedByTask
+    ? groupTasksByHead(list).map(function(g){
+        return { _taskGroup:true, title:g.title, items:g.items.filter(function(d){ return d.thoiHan; }) };
+      }).filter(function(g){ return g.items.length; })
+    : list.filter(function(d){ return d.thoiHan; }).slice().sort(function(a,b){ return a.thoiHan-b.thoiHan; });
   if(!withDate.length){
     document.getElementById('gantt').innerHTML='<div class="muted">Không có nhiệm vụ nào có ngày để vẽ timeline</div>';
     return;
   }
-  var times=withDate.map(function(d){ return d.thoiHan.getTime(); });
+  var dateRows=groupedByTask
+    ? withDate.reduce(function(a,g){ return a.concat(g.items); },[])
+    : withDate;
+  var times=dateRows.map(function(d){ return d.thoiHan.getTime(); });
   var min=Math.min.apply(null, times);
   var max=Math.max.apply(null, times);
   min-=10*864e5; max+=10*864e5;
@@ -1323,28 +1331,36 @@ function veGantt(list){
   });
   html+='</div></div>';
 
-  withDate.slice(0,200).forEach(function(d){
-    var tt=d.thoiHan.getTime();
-    if(!isFinite(tt)) return;
-    var left=((tt-min)/span)*100;
-    if(left<0) left=0; if(left>100) left=100;
-    var dg=statusByDate(d.thoiHan, d.danhGia);
-    var cls='mu';
-    if(dg==='Đúng hạn') cls='ok';
-    else if(dg==='Trước hạn') cls='early';
-    else if(dg==='Quá hạn'||dg==='Trễ hạn') cls='late';
-    else if(dg==='Trong hạn') cls='soon';
-    var name=cleanTaskTitle(d.noiDung||d.noiDungFull||'') || ('Nhiệm vụ '+d.stt);
-    var tipText=name+' — Hạn: '+fmtDate(d.thoiHan)+' · '+(d.donVi||'')+(d.canBo?(' · CB: '+d.canBo):'')+(dg?(' · '+dg):'');
+  withDate.slice(0,200).forEach(function(entry){
+    var items=entry._taskGroup ? entry.items : [entry];
+    var name=entry._taskGroup ? entry.title : (cleanTaskTitle(entry.noiDung||entry.noiDungFull||'') || ('Nhiệm vụ '+entry.stt));
+    var unitNames={};
+    items.forEach(function(d){ if(d.donVi) unitNames[d.donVi]=1; });
+    var meta=entry._taskGroup
+      ? (items.length+' lượt · '+Object.keys(unitNames).length+' đơn vị')
+      : ((entry.donVi||'')+(entry.canBo?' · '+entry.canBo:''));
     html+='<div class="gantt-row">'+
-      '<div class="gantt-name" title="'+esc(tipText)+'">'+
+      '<div class="gantt-name" title="'+esc(name+' — '+meta)+'">'+
         '<b>'+esc(name)+'</b>'+
-        '<span>'+esc(d.donVi||'')+(d.canBo?' · '+esc(d.canBo):'')+(d.thoiHan?' · hạn '+fmtDate(d.thoiHan):'')+'</span>'+
+        '<span>'+esc(meta)+'</span>'+
       '</div>'+
       '<div class="gantt-track">'+
-        '<div class="gantt-today" style="left:'+todayPct+'%" title="Hôm nay '+fmtDate(today)+'"></div>'+
-        '<div class="gantt-bar '+cls+'" style="left:'+left+'%" title="'+esc(tipText)+'">'+fmtDM(d.thoiHan)+'</div>'+
-      '</div></div>';
+        '<div class="gantt-today" style="left:'+todayPct+'%" title="Hôm nay '+fmtDate(today)+'"></div>';
+    items.forEach(function(d){
+      var tt=d.thoiHan.getTime();
+      if(!isFinite(tt)) return;
+      var left=((tt-min)/span)*100;
+      if(left<0) left=0; if(left>100) left=100;
+      var dg=statusByDate(d.thoiHan,d.danhGia);
+      var cls='mu';
+      if(dg==='Đúng hạn') cls='ok';
+      else if(dg==='Trước hạn') cls='early';
+      else if(dg==='Quá hạn'||dg==='Trễ hạn') cls='late';
+      else if(dg==='Trong hạn') cls='soon';
+      var tipText=name+' — '+(d.donVi||'')+' — Hạn: '+fmtDate(d.thoiHan)+' · '+(dg||'');
+      html+='<div class="gantt-bar '+cls+'" style="left:'+left+'%" title="'+esc(tipText)+'">'+fmtDM(d.thoiHan)+'</div>';
+    });
+    html+='</div></div>';
   });
   document.getElementById('gantt').innerHTML=html;
 }
