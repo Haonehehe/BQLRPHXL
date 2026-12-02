@@ -1378,20 +1378,28 @@ function xuatExcel(){
   var list=locDong();
   if(!list.length){ toast('Không có dữ liệu để xuất'); return; }
   if(typeof XLSX==='undefined'){ toast('Chưa tải thư viện Excel'); return; }
-  var rows=[['STT','Đơn vị thực hiện','Cán bộ phụ trách','Nội dung chỉ đạo','Văn bản chỉ đạo','Thời hạn','Lãnh đạo','Đánh giá','Giải trình tiến độ','Nhóm']];
-  list.forEach(function(d){
-    rows.push([
-      d.stt, d.donVi, d.canBo||'', d.noiDung, d.vanBan||'',
-      d.thoiHan?fmtDate(d.thoiHan):(d.thoiHanRaw||''),
-      d.lanhDao||'', d.danhGia||'', d.giaiTrinh||'', d.nhom||''
-    ]);
-  });
+  var rows=[];
+  if(viewMode==='task'){
+    rows.push(['Đầu nhiệm vụ','STT','Đơn vị thực hiện','Cán bộ phụ trách','Nội dung chỉ đạo','Văn bản chỉ đạo','Thời hạn','Lãnh đạo','Đánh giá','Giải trình tiến độ','Nhóm']);
+    groupTasksByHead(list).forEach(function(g){
+      g.items.forEach(function(d){
+        rows.push([g.title,d.stt,d.donVi,d.canBo||'',d.noiDung,d.vanBan||'',d.thoiHan?fmtDate(d.thoiHan):(d.thoiHanRaw||''),d.lanhDao||'',d.danhGia||'',d.giaiTrinh||'',d.nhom||'']);
+      });
+    });
+  }else{
+    rows.push(['STT','Đơn vị thực hiện','Cán bộ phụ trách','Nội dung chỉ đạo','Văn bản chỉ đạo','Thời hạn','Lãnh đạo','Đánh giá','Giải trình tiến độ','Nhóm']);
+    list.forEach(function(d){
+      rows.push([d.stt,d.donVi,d.canBo||'',d.noiDung,d.vanBan||'',d.thoiHan?fmtDate(d.thoiHan):(d.thoiHanRaw||''),d.lanhDao||'',d.danhGia||'',d.giaiTrinh||'',d.nhom||'']);
+    });
+  }
   var ws=XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols']=[{wch:6},{wch:18},{wch:18},{wch:55},{wch:32},{wch:12},{wch:18},{wch:12},{wch:40},{wch:24}];
+  ws['!cols']=viewMode==='task'
+    ? [{wch:42},{wch:6},{wch:18},{wch:18},{wch:55},{wch:32},{wch:12},{wch:18},{wch:12},{wch:40},{wch:24}]
+    : [{wch:6},{wch:18},{wch:18},{wch:55},{wch:32},{wch:12},{wch:18},{wch:12},{wch:40},{wch:24}];
   var wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Nhiem vu');
-  XLSX.writeFile(wb, 'Nhiem_vu_BQLRPHXL_'+fmtFileDate()+'.xlsx');
-  toast('Đã xuất Excel ('+list.length+' dòng)');
+  XLSX.utils.book_append_sheet(wb,ws,viewMode==='task'?'Theo dau nhiem vu':'Theo don vi');
+  XLSX.writeFile(wb,'Nhiem_vu_'+(viewMode==='task'?'theo_dau_nhiem_vu':'theo_don_vi')+'_BQLRPHXL_'+fmtFileDate()+'.xlsx');
+  toast('Đã xuất Excel theo '+(viewMode==='task'?'đầu nhiệm vụ':'đơn vị')+' ('+list.length+' dòng)');
 }
 
 
@@ -1466,11 +1474,34 @@ function buildDetailRowsGrouped(list){
   return rows;
 }
 
+function buildDetailRowsForView(list){
+  if(viewMode!=='task') return buildDetailRowsGrouped(list);
+  var rows='',n=0;
+  groupTasksByHead(list).forEach(function(g){
+    var units={};
+    g.items.forEach(function(d){if(d.donVi) units[d.donVi]=1;});
+    rows+='<tr class="sec-main"><td colspan="9" style="background:#0f172a;color:#fff;font-weight:bold;padding:8px 10px">'+esc(g.title)+' <span style="font-weight:500">('+Object.keys(units).length+' đơn vị · '+g.items.length+' lượt thực hiện)</span></td></tr>';
+    g.items.slice().sort(function(a,b){return String(a.donVi||'').localeCompare(String(b.donVi||''),'vi');}).forEach(function(d){
+      n++;
+      rows+=rowTaskHtml(d,n);
+    });
+  });
+  return rows;
+}
+
+function renderThongKeForView(list){
+  return viewMode==='task' ? renderThongKeTaskTable(list) : renderThongKeTable(list,true);
+}
+
+function reportViewTitle(){
+  return viewMode==='task' ? 'THEO ĐẦU NHIỆM VỤ' : 'THEO ĐƠN VỊ';
+}
+
 function xuatWord(){
   var list=locDong();
   if(!list.length){ toast('Không có dữ liệu để xuất'); return; }
   var now=new Date();
-  var rows=buildDetailRowsGrouped(list);
+  var rows=buildDetailRowsForView(list);
   var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">'+
     '<head><meta charset="utf-8"><title>Nhiệm vụ BQLRPHXL</title>'+
     '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View>'+
@@ -1487,9 +1518,9 @@ function xuatWord(){
     '</style></head><body>'+
     '<div class="WordSection1">'+
     '<h1>BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</h1>'+
-    '<h2>DANH SÁCH NHIỆM VỤ THEO CHỈ ĐẠO GIÁM ĐỐC</h2>'+
+    '<h2>DANH SÁCH NHIỆM VỤ THEO CHỈ ĐẠO GIÁM ĐỐC - '+reportViewTitle()+'</h2>'+
     '<p class="meta">Xuất ngày: '+fmtDate(now)+' · Số nhiệm vụ: '+list.length+'</p>'+
-    renderThongKeTable(list, true)+
+    renderThongKeForView(list)+
     '<p style="margin:14pt 0 6pt;font-weight:bold;font-size:12pt;text-align:center">DANH SÁCH CHI TIẾT</p>'+
     '<table><thead><tr>'+
     '<th style="width:4%">STT</th>'+
@@ -1507,10 +1538,10 @@ function xuatWord(){
   var blob=new Blob(['\ufeff', html], {type:'application/msword'});
   var a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='Nhiem_vu_BQLRPHXL_'+fmtFileDate()+'.doc';
+  a.download='Nhiem_vu_'+(viewMode==='task'?'theo_dau_nhiem_vu':'theo_don_vi')+'_BQLRPHXL_'+fmtFileDate()+'.doc';
   document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
-  toast('Đã xuất Word khổ ngang ('+list.length+' dòng)');
+  toast('Đã xuất Word theo '+(viewMode==='task'?'đầu nhiệm vụ':'đơn vị')+' ('+list.length+' dòng)');
 }
 
 
@@ -1530,7 +1561,7 @@ function inBaoCao(){
     '.meta{font-size:10pt;margin:4pt 0 8pt}'+
     '</style></head><body>'+
     '<h1>BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</h1>'+
-    '<h2>BÁO CÁO NHIỆM VỤ THEO CHỈ ĐẠO GIÁM ĐỐC</h2>'+
+    '<h2>BÁO CÁO NHIỆM VỤ THEO CHỈ ĐẠO GIÁM ĐỐC - '+reportViewTitle()+'</h2>'+
     '<p class="meta">Ngày in: '+fmtDate(now)+' · Số nhiệm vụ: '+list.length+'</p>'+
     renderThongKeTable(list, true)+
     '<p style="margin:12pt 0 6pt;font-weight:bold;text-align:center">DANH SÁCH CHI TIẾT</p>'+
