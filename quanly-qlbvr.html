@@ -4153,7 +4153,7 @@ function getFilteredCases() {
 
             // Tổng hợp toàn bộ hành vi có phát sinh; chỉ ẩn nhóm có số vụ bằng 0.
             const normalizeBehaviorText = value => {
-                try { return String(value || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').replace(/\\s+/g, ' ').trim(); }
+                try { return String(value || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim(); }
                 catch (e) { return String(value || '').toLowerCase().trim(); }
             };
             const behaviorSummary = new Map();
