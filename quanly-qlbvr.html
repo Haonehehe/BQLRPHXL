@@ -536,6 +536,13 @@ main button.bg-indigo-600,main button.bg-sheets-800,main button.bg-slate-800{bac
 main button.bg-indigo-600:hover,main button.bg-sheets-800:hover,main button.bg-slate-800:hover{background:var(--accent2)!important}
 main button.rounded-lg,main a.rounded-lg{border-radius:8px!important}
 
+/* Khắc phục màu chữ/nền các bảng trong Thống kê báo cáo (cả chế độ sáng/tối) */
+#statsXuLyHanhViTable,#statsHanhViTable,#statsLoaiCayTable,#statsDoiTuongTable,#statsDetailTable,#statsCoQuanTable,#statsKetQuaPLTable{width:100%;color:#334155!important;background:#fff!important;border-collapse:collapse}
+#statsXuLyHanhViTable th,#statsHanhViTable th,#statsLoaiCayTable th,#statsDoiTuongTable th,#statsDetailTable th,#statsCoQuanTable th,#statsKetQuaPLTable th{color:#334155!important;background:#f1f5f9!important;opacity:1!important}
+#statsXuLyHanhViTable td,#statsHanhViTable td,#statsLoaiCayTable td,#statsDoiTuongTable td,#statsDetailTable td,#statsCoQuanTable td,#statsKetQuaPLTable td{color:#334155!important;background-color:#fff!important;opacity:1!important}
+html.dark #statsXuLyHanhViTable td,html.dark #statsHanhViTable td,html.dark #statsLoaiCayTable td,html.dark #statsDoiTuongTable td,html.dark #statsDetailTable td,html.dark #statsCoQuanTable td,html.dark #statsKetQuaPLTable td{color:#e2e8f0!important;background-color:#1e293b!important}
+html.dark #statsXuLyHanhViTable th,html.dark #statsHanhViTable th,html.dark #statsLoaiCayTable th,html.dark #statsDoiTuongTable th,html.dark #statsDetailTable th,html.dark #statsCoQuanTable th,html.dark #statsKetQuaPLTable th{color:#e2e8f0!important;background-color:#334155!important}
+
 /* Bảng */
 main table thead th{background:#f6f8f9!important;color:var(--muted)!important;font-size:12.5px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;border-bottom:1px solid var(--line)!important;padding:11px 14px!important}
 main table td{font-size:13px;padding:11px 14px!important;vertical-align:top}
