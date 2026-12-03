@@ -95,6 +95,42 @@ function doPost(e) {
   }
 }
 
+
+/* ===================== Email template ===================== */
+function emailEscape_(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
+function emailBrandedHtml_(heading, contentHtml, preheader) {
+  var safeHeading = emailEscape_(heading || 'Thông báo hệ thống');
+  var safePreheader = emailEscape_(preheader || heading || 'Thông báo từ hệ thống lâm nghiệp trực tuyến');
+  return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+    '<body style="margin:0;padding:0;background:#f2f5f1;font-family:Arial,Helvetica,sans-serif;color:#26332b;">' +
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">'+safePreheader+'</div>' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f2f5f1;padding:28px 12px;"><tr><td align="center">' +
+    '<table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e2e9e1;border-radius:12px;overflow:hidden;">' +
+    '<tr><td style="background:#1f5138;padding:24px 30px;text-align:center;">' +
+    '<div style="font-size:19px;line-height:1.35;font-weight:700;letter-spacing:.3px;color:#ffffff;">HỆ THỐNG LÂM NGHIỆP TRỰC TUYẾN</div>' +
+    '<div style="font-size:13px;line-height:1.5;margin-top:7px;color:#e1eee5;">BAN QUẢN LÝ RỪNG PHÒNG HỘ XUÂN LỘC</div>' +
+    '</td></tr><tr><td style="padding:30px 32px 24px;">' +
+    '<h1 style="font-size:20px;line-height:1.4;color:#244b35;margin:0 0 20px;">'+safeHeading+'</h1>' +
+    '<div style="font-size:15px;line-height:1.75;color:#37443b;">'+contentHtml+'</div>' +
+    '<div style="border-top:1px solid #e8eee8;margin-top:26px;padding-top:16px;font-size:12px;line-height:1.6;color:#778279;">Email được gửi tự động từ Hệ thống Lâm nghiệp trực tuyến. Vui lòng không trả lời trực tiếp email này.</div>' +
+    '</td></tr><tr><td style="background:#f7f9f6;padding:16px 24px;text-align:center;font-size:12px;line-height:1.6;color:#68756b;">Ban Quản lý rừng phòng hộ Xuân Lộc</td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+function sendBrandedEmail_(options) {
+  var plain = String(options.body || '');
+  MailApp.sendEmail({
+    to: options.to,
+    subject: options.subject,
+    body: plain,
+    htmlBody: emailBrandedHtml_(options.heading, options.contentHtml, options.preheader),
+    name: 'Hệ thống Lâm nghiệp trực tuyến'
+  });
+}
+
 function jsonOut(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
@@ -490,7 +526,7 @@ function sendEmailOtp_(data){
   var otp=('000000'+Math.floor(Math.random()*1000000)).slice(-6),created=new Date(now);
   var rec=[u.email,hashLegacy_(otp),created.toISOString(),new Date(now+5*60000).toISOString(),0,created.toISOString()];
   if(row)sh.getRange(row,1,1,6).setValues([rec]);else sh.appendRow(rec);
-  try{MailApp.sendEmail({to:u.email,subject:'[BQLRPH Xuân Lộc] Mã xác minh email tài khoản',body:'Xin chào '+u.name+',\\n\\nMã xác minh email của bạn là: '+otp+'\\nMã có hiệu lực trong 5 phút, chỉ sử dụng một lần. Sau khi xác minh, bạn mới được sử dụng các module chuyên môn.\\n\\nNếu bạn không thực hiện thao tác này, vui lòng liên hệ Admin.'});}
+  try{sendBrandedEmail_({to:u.email,subject:'[BQLRPH Xuân Lộc] Mã xác minh email tài khoản',heading:'Xác minh địa chỉ email',preheader:'Mã xác minh email có hiệu lực trong 5 phút',body:'Xin chào '+u.name+',\n\nMã xác minh email của bạn là: '+otp+'\nMã có hiệu lực trong 5 phút, chỉ sử dụng một lần. Sau khi xác minh, bạn mới được sử dụng các module chuyên môn.\n\nNếu bạn không thực hiện thao tác này, vui lòng liên hệ Admin.',contentHtml:'<p style="margin:0 0 16px;">Xin chào '+emailEscape_(u.name)+',</p><p style="margin:0 0 12px;">Mã xác minh email của bạn:</p><div style="margin:18px 0;padding:18px;text-align:center;background:#f0f6f1;border:1px dashed #8aa995;border-radius:8px;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:8px;color:#1f5138;">'+otp+'</div><p style="margin:0 0 10px;">Mã có hiệu lực trong <strong>5 phút</strong> và chỉ sử dụng một lần.</p><p style="margin:0;">Sau khi xác minh, bạn mới được sử dụng các module chuyên môn. Nếu bạn không thực hiện thao tác này, vui lòng liên hệ Admin.</p>'});}
   catch(e){if(row)sh.deleteRow(row);else sh.deleteRow(sh.getLastRow());throw new Error('Không gửi được OTP. Vui lòng thử lại sau hoặc liên hệ Admin.');}
   return {ok:true,message:'Đã gửi OTP đến email đã đăng ký.'};
 }
@@ -640,7 +676,7 @@ function disable_(data) {
   logAdminAction_(admin,data,'Khóa tài khoản','Đã khóa '+u.email+'. Lý do: '+reason);
   var mailSent=true,mailError='';
   try{
-    MailApp.sendEmail({to:u.email,subject:'Thông báo khóa tài khoản hệ thống BQLRPH Xuân Lộc',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được Admin khóa.\n\nLý do: '+reason+'\nThời điểm: '+Utilities.formatDate(now,'Asia/Ho_Chi_Minh','dd/MM/yyyy HH:mm:ss')+'\n\nNếu cần trao đổi hoặc đề nghị xem xét lại, vui lòng liên hệ quản trị hệ thống.\n\nTrân trọng.\nBan Quản trị hệ thống',name:'Ban Quản trị hệ thống BQLRPH Xuân Lộc'});
+    sendBrandedEmail_({to:u.email,subject:'Thông báo khóa tài khoản hệ thống BQLRPH Xuân Lộc',heading:'Thông báo khóa tài khoản',preheader:'Tài khoản của bạn đã được quản trị hệ thống khóa',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được Admin khóa.\n\nLý do: '+reason+'\nThời điểm: '+Utilities.formatDate(now,'Asia/Ho_Chi_Minh','dd/MM/yyyy HH:mm:ss')+'\n\nNếu cần trao đổi hoặc đề nghị xem xét lại, vui lòng liên hệ quản trị hệ thống.\n\nTrân trọng.\nBan Quản trị hệ thống',contentHtml:'<p style="margin:0 0 14px;">Kính gửi <strong>'+emailEscape_(u.name||u.email)+'</strong>,</p><p style="margin:0 0 14px;">Tài khoản của bạn trên Hệ thống Lâm nghiệp trực tuyến đã được quản trị hệ thống khóa.</p><div style="margin:18px 0;padding:16px 18px;background:#fff7ed;border-left:4px solid #d97706;border-radius:4px;"><div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:6px;">LÝ DO KHÓA TÀI KHOẢN</div><div style="white-space:pre-wrap;">'+emailEscape_(reason)+'</div></div><p style="margin:0 0 14px;"><strong>Thời điểm:</strong> '+emailEscape_(Utilities.formatDate(now,'Asia/Ho_Chi_Minh','dd/MM/yyyy HH:mm:ss'))+'</p><p style="margin:0;">Nếu cần trao đổi hoặc đề nghị xem xét lại, vui lòng liên hệ quản trị hệ thống.</p><p style="margin:20px 0 0;">Trân trọng.</p>'});
   }catch(e){mailSent=false;mailError=String(e.message||e);}
   return {ok:true,mailSent:mailSent,mailError:mailError};
 }
@@ -652,7 +688,7 @@ function enable_(data){
   updateUserRow_(u,{status:'approved'});
   logAdminAction_(admin,data,'Mở khóa tài khoản','Đã mở khóa '+u.email+'; giữ nguyên quyền module và trạng thái xác minh email.');
   var mailSent=true,mailError='';
-  try{MailApp.sendEmail({to:u.email,subject:'Thông báo mở khóa tài khoản hệ thống BQLRPH Xuân Lộc',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được mở khóa. Bạn có thể đăng nhập và tiếp tục sử dụng các chức năng theo quyền được cấp.\n\nTrân trọng.\nBan Quản trị hệ thống',name:'Ban Quản trị hệ thống BQLRPH Xuân Lộc'});}catch(e){mailSent=false;mailError=String(e.message||e);}
+  try{sendBrandedEmail_({to:u.email,subject:'Thông báo mở khóa tài khoản hệ thống BQLRPH Xuân Lộc',heading:'Tài khoản đã được mở khóa',preheader:'Bạn có thể đăng nhập và tiếp tục sử dụng hệ thống',body:'Kính gửi '+(u.name||u.email)+',\n\nTài khoản của bạn trên hệ thống BQLRPH Xuân Lộc đã được mở khóa. Bạn có thể đăng nhập và tiếp tục sử dụng các chức năng theo quyền được cấp.\n\nTrân trọng.\nBan Quản trị hệ thống',contentHtml:'<p style="margin:0 0 14px;">Kính gửi <strong>'+emailEscape_(u.name||u.email)+'</strong>,</p><p style="margin:0 0 16px;">Tài khoản của bạn trên Hệ thống Lâm nghiệp trực tuyến đã được mở khóa.</p><div style="margin:18px 0;padding:16px 18px;background:#eff7f0;border-left:4px solid #398052;border-radius:4px;color:#245b38;"><strong>Bạn có thể đăng nhập và tiếp tục sử dụng hệ thống</strong> theo các quyền module đã được cấp.</div><p style="margin:20px 0 0;">Trân trọng.</p>'});}catch(e){mailSent=false;mailError=String(e.message||e);}
   return {ok:true,mailSent:mailSent,mailError:mailError};
 }
 function bulkSetPerms_(data){
