@@ -4240,7 +4240,7 @@ function getFilteredCases() {
                 if (!row) return;
                 row.total++;
                 const result = normalizeKetQuaPL(c.ketQuaXuLyPL || '');
-                if (result && !/chua co ket qua/i.test(result)) row.agencyDone++;
+                if (result && !/chưa có kết quả/i.test(result)) row.agencyDone++;
                 else row.pending++;
                 if (Number(c.nhomId) === 5) row.ended++;
             });
@@ -4288,7 +4288,8 @@ function getFilteredCases() {
                     const raw = String(c.ketQuaXuLyPL || '');
                     if (/xu phat|quyet dinh xu phat|phat tien/i.test(raw)) fineCount++;
                     if (/thao do|yeu cau.*thao do|lap ho so.*thao do/i.test(raw)) dismantleCount++;
-                    if (!normalizeKetQuaPL(raw)) noResultBuildCount++;
+                    const normalizedResult = normalizeKetQuaPL(raw);
+                    if (!normalizedResult || /chưa có kết quả/i.test(normalizedResult)) noResultBuildCount++;
                 });
                 const constructionArea = fmtNum(totalM2XayDungOnly, 1);
                 narrativeEl.innerHTML = `
