@@ -726,7 +726,8 @@ function changePass_(data) {
   var u = findUser_(email);
   if (!u || !verifyPass_(u.pass, oldPass)) throw new Error('Mật khẩu hiện tại không đúng');
   updateUserRow_(u, { pass: hashForStore_(newPass) });
-  // Hủy mọi session cũ của user này (đơn giản: không quét hết, client nên logout)
+  // Thu hồi toàn bộ phiên đăng nhập của tài khoản sau khi đổi mật khẩu.
+  revokeUserSessions_(email);
   appendLog_({
     email: email,
     name: u.name,
@@ -1086,6 +1087,8 @@ function resetPass_(data) {
   var np = String(data.newPass || data.pass || '');
   if (np.length < 6) throw new Error('Mật khẩu mới tối thiểu 6 ký tự');
   updateUserRow_(u, { pass: hashForStore_(np) });
+  // Thu hồi toàn bộ phiên đang hoạt động của tài khoản được Admin đặt lại mật khẩu.
+  revokeUserSessions_(u.email);
   logAdminAction_(admin, data, 'Đặt lại mật khẩu', 'Đã đặt lại mật khẩu cho tài khoản: ' + u.email);
   pushUserNotice_(u.email,'password-reset','Admin đã đặt lại mật khẩu','Mật khẩu mới của bạn là: ' + np + '\n\nVui lòng đăng nhập bằng mật khẩu mới và đổi lại mật khẩu sau khi đăng nhập.');
   return { ok: true };
