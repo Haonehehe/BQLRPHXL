@@ -4281,7 +4281,7 @@ function getFilteredCases() {
             // Các trường hợp chỉ xác minh, phối hợp hiện trường, lập biên bản nhưng chưa chấp hành,
             // chưa có kết quả hoặc nội dung kết quả không thể hiện việc chấp hành đều tính là chưa xử lý được.
             function isAgencyProcessed(rawResult) {
-                const raw = String(rawResult || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\\s+/g, ' ').trim();
+                const raw = String(rawResult || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
                 if (!raw) return false;
                 if (/xu phat|quyet dinh xu phat|phat tien|xu phat vphc/.test(raw)) return true;
                 const hasMinutes = /lap bien ban|bien ban vi pham hanh chinh/.test(raw);
