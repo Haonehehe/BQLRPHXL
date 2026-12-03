@@ -3528,6 +3528,14 @@ function toggleAdvFilter() {
             if (current === '' || uniq.includes(current) || uniq.map(String).includes(String(current))) el.value = current;
         }
 
+        // Chuẩn hóa các cách ghi hành vi khai thác về cùng một nhóm lọc.
+        // Bao gồm "Khai thác", "Khai Thác", "Tự ý khai thác cây rừng trồng"...
+        function normalizeHanhViFilter(hv) {
+            const h = String(hv || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+            if (/khai\\s*thac|cua\\s*ha|tu\\s*y/.test(h)) return 'Khai thác';
+            return String(hv || '').trim();
+        }
+
         function populateStatsFilterOptions() {
             const nhom = document.getElementById('statsFilterNhom');
             const nhomCur = nhom ? nhom.value : '';
@@ -3535,7 +3543,7 @@ function toggleAdvFilter() {
                 nhom.innerHTML = `<option value="">Tất cả nhóm xử lý</option>` + [1,2,3,4,5].map(id => `<option value="${id}">${escapeHtml(NHOM_MAP[id].short)}</option>`).join('');
                 if (nhomCur) nhom.value = nhomCur;
             }
-            setSelectOptions('statsFilterHanhVi', statsSourceCases().map(c => c.hanhVi), 'Tất cả hành vi');
+            setSelectOptions('statsFilterHanhVi', [...new Set(statsSourceCases().map(c => normalizeHanhViFilter(c.hanhVi)))], 'Tất cả hành vi');
             setSelectOptions('statsFilterTieuKhu', statsSourceCases().map(c => c.tieuKhu), 'Tất cả tiểu khu');
             setSelectOptions('statsFilterPhanTruong', statsSourceCases().map(c => c.phanTruong), 'Tất cả phân trường');
             setSelectOptions('statsFilterXa', statsSourceCases().map(c => c.xa), 'Tất cả xã');
@@ -3562,7 +3570,7 @@ function toggleAdvFilter() {
             }
             const hv = new Set(), tk = new Set(), pt = new Set(), xa = new Set();
             detailedCases.forEach(c => {
-                if (c.hanhVi) hv.add(c.hanhVi);
+                if (c.hanhVi) hv.add(normalizeHanhViFilter(c.hanhVi));
                 if (c.tieuKhu) tk.add(c.tieuKhu);
                 if (c.phanTruong) pt.add(c.phanTruong);
                 if (c.xa) xa.add(c.xa);
@@ -3587,7 +3595,7 @@ function toggleAdvFilter() {
             const matchQ = !q || q.split(/\s+/).filter(Boolean).every(w => textBlob.includes(w));
             return matchQ
                 && (!fNhom || String(item.nhomId) === fNhom)
-                && (!fHV || item.hanhVi === fHV)
+                && (!fHV || normalizeHanhViFilter(item.hanhVi) === fHV)
                 && (!fTK || String(item.tieuKhu) === fTK)
                 && (!fPT || item.phanTruong === fPT)
                 && (!fXa || item.xa === fXa);
@@ -4064,7 +4072,7 @@ function getFilteredCases() {
                     }
                 }
                 if (nhom && String(c.nhomId) !== String(nhom)) return false;
-                if (hv && String(c.hanhVi || '') !== hv) return false;
+                if (hv && normalizeHanhViFilter(c.hanhVi) !== hv) return false;
                 if (tk && String(c.tieuKhu || '') !== tk) return false;
                 if (pt && String(c.phanTruong || '') !== pt) return false;
                 if (xa && String(c.xa || '') !== xa) return false;
