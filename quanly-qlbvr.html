@@ -4151,6 +4151,45 @@ function getFilteredCases() {
             const totalM2XD = totalM2XayDungOnly + totalM2DaoMuc;
             const vuXDDao = xayDungVu + daoMucVu;
 
+            // Tổng hợp toàn bộ hành vi có phát sinh; chỉ ẩn nhóm có số vụ bằng 0.
+            const normalizeBehaviorText = value => {
+                try { return String(value || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').replace(/\\s+/g, ' ').trim(); }
+                catch (e) { return String(value || '').toLowerCase().trim(); }
+            };
+            const behaviorSummary = new Map();
+            cases.forEach(c => {
+                const raw = String(c.hanhVi || '').trim();
+                const h = normalizeBehaviorText(raw);
+                let label = raw || 'Hành vi chưa phân loại';
+                if (/van chuyen/.test(h)) label = 'Vận chuyển lâm sản vi phạm';
+                else if (/sang nhuong|chuyen nhuong/.test(h)) label = 'Sang nhượng, chuyển nhượng trái phép hợp đồng giao khoán';
+                else if (/khoan gieng|gieng/.test(h)) label = 'Khoan giếng trái phép';
+                else if (/khai thac|cua ha/.test(h)) label = 'Tự ý khai thác cây rừng trồng';
+                else if (/pha hoai/.test(h)) label = 'Phá hoại cây rừng trồng';
+                else if (/xay dung|cong trinh|coi noi/.test(h)) label = 'Xây dựng công trình trái phép';
+                else if (/dao muc ho|muc ho|dao ho/.test(h)) label = 'Đào, múc hồ trái phép';
+                behaviorSummary.set(label, (behaviorSummary.get(label) || 0) + 1);
+            });
+            const preferredBehaviorOrder = [
+                'Phá hoại cây rừng trồng',
+                'Tự ý khai thác cây rừng trồng',
+                'Vận chuyển lâm sản vi phạm',
+                'Xây dựng công trình trái phép',
+                'Đào, múc hồ trái phép',
+                'Khoan giếng trái phép',
+                'Sang nhượng, chuyển nhượng trái phép hợp đồng giao khoán'
+            ];
+            const summaryBehaviorLines = [
+                ...preferredBehaviorOrder.filter(label => behaviorSummary.has(label)).map(label => {
+                    if (label === 'Phá hoại cây rừng trồng') return `<br/>+ <strong>${fmtNum(behaviorSummary.get(label), 0)} vụ</strong> phá hoại cây rừng trồng, gây thiệt hại <strong>${fmtNum(phaHoaiCay, 0)} cây</strong> gỗ lớn (diện tích <strong>${fmtNum(totalM2PhaHoai)} m²</strong>);`;
+                    if (label === 'Tự ý khai thác cây rừng trồng') return `<br/>+ <strong>${fmtNum(behaviorSummary.get(label), 0)} vụ</strong> tự ý khai thác cây rừng trồng, gây thiệt hại <strong>${fmtNum(khaiThacCay, 0)} cây</strong> gỗ lớn (<strong>${fmtNum(khaiThacM3)} m³</strong>); diện tích Điều/Keo/Cao su <strong>${fmtNum(haDieu + haKeo + haCaoSu)} ha</strong>;`;
+                    if (label === 'Xây dựng công trình trái phép') return `<br/>+ <strong>${fmtNum(behaviorSummary.get(label), 0)} vụ</strong> xây dựng trái phép (diện tích <strong>${fmtNum(totalM2XayDungOnly)} m²</strong>);`;
+                    if (label === 'Đào, múc hồ trái phép') return `<br/>+ <strong>${fmtNum(behaviorSummary.get(label), 0)} vụ</strong> đào múc hồ trái phép (diện tích <strong>${fmtNum(totalM2DaoMuc)} m²</strong>);`;
+                    return `<br/>+ <strong>${fmtNum(behaviorSummary.get(label), 0)} vụ</strong> ${label.charAt(0).toLowerCase() + label.slice(1)};`;
+                }),
+                ...Array.from(behaviorSummary.entries()).filter(([label]) => !preferredBehaviorOrder.includes(label)).sort((a,b) => a[0].localeCompare(b[0], 'vi')).map(([label, count]) => `<br/>+ <strong>${fmtNum(count, 0)} vụ</strong> ${label.charAt(0).toLowerCase() + label.slice(1)};`)
+            ].join('');
+
             // Nhãn thời gian linh hoạt theo bộ lọc
             const timeMode = document.getElementById('statsTimeMode')?.value || 'all';
             let periodLabel = 'Toàn bộ thời gian';
@@ -4191,10 +4230,7 @@ function getFilteredCases() {
                         <strong class="text-indigo-700">${cases.length} vụ</strong> vi phạm QLBVR gây thiệt hại
                         <strong class="text-sky-700">${fmtNum(totalCay, 0)} cây gỗ lớn</strong>
                         (<strong class="text-indigo-600">${fmtNum(totalM3)} m³</strong>), cụ thể:
-                        <br/>+ <strong>${phaHoaiVu} vụ</strong> phá hoại cây rừng trồng, gây thiệt hại <strong>${fmtNum(phaHoaiCay, 0)} cây</strong> gỗ lớn (diện tích <strong>${fmtNum(totalM2PhaHoai)} m²</strong>);
-                        <br/>+ <strong>${khaiThacVu} vụ</strong> tự ý khai thác cây rừng trồng, gây thiệt hại <strong>${fmtNum(khaiThacCay, 0)} cây</strong> gỗ lớn (<strong>${fmtNum(khaiThacM3)} m³</strong>); diện tích Điều/Keo/Cao su <strong>${fmtNum(haDieu + haKeo + haCaoSu)} ha</strong>;
-                        <br/>+ <strong>${xayDungVu} vụ</strong> xây dựng trái phép (diện tích <strong>${fmtNum(totalM2XayDungOnly)} m²</strong>);
-                        <br/>+ <strong>${daoMucVu} vụ</strong> đào múc hồ trái phép (diện tích <strong>${fmtNum(totalM2DaoMuc)} m²</strong>).
+                        ${summaryBehaviorLines}.
                     </p>
                 </div>
                 <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-card">
