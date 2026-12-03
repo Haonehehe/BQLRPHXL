@@ -3531,8 +3531,8 @@ function toggleAdvFilter() {
         // Chuẩn hóa các cách ghi hành vi khai thác về cùng một nhóm lọc.
         // Bao gồm "Khai thác", "Khai Thác", "Tự ý khai thác cây rừng trồng"...
         function normalizeHanhViFilter(hv) {
-            const h = String(hv || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
-            if (/khai\\s*thac|cua\\s*ha|tu\\s*y/.test(h)) return 'Khai thác';
+            const h = String(hv || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (/khai\s*thac|cua\s*ha|tu\s*y/.test(h)) return 'Khai thác';
             return String(hv || '').trim();
         }
 
