@@ -916,6 +916,17 @@ html.dark .dyr select{background:#1e293b;color:#e2e8f0;border-color:#334155}
             <!-- KPI cards -->
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-3" id="statsKpiCards"></div>
 
+            <!-- Tổng hợp tình hình xử lý vi phạm theo hành vi -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-card overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                    <h3 class="text-xs font-semibold text-slate-700"><i class="fa-solid fa-table-list text-indigo-500 mr-1.5"></i>Tổng hợp tình hình xử lý vi phạm theo hành vi</h3>
+                    <p class="text-[10px] text-slate-500 mt-1">Số liệu thay đổi theo kỳ thống kê và các bộ lọc đang áp dụng.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs" id="statsXuLyHanhViTable"><thead></thead><tbody></tbody></table>
+                </div>
+            </div>
+
             <!-- Tables -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div class="bg-white rounded-xl border border-slate-200/80 shadow-card overflow-hidden">
@@ -4208,6 +4219,54 @@ function getFilteredCases() {
                     <p class="text-2xl font-bold text-orange-600">${daoMucVu} <span class="text-sm">vụ</span></p>
                     <p class="text-[10px] text-slate-500 mt-0.5">${fmtNum(totalM2DaoMuc)} m² · không tính cây</p>
                 </div>`;
+
+            // Bảng tổng hợp số vụ theo hành vi và tình hình xử lý.
+            // "Đã xử lý" căn cứ cột Kết quả xử lý theo pháp luật; hồ sơ chưa có kết quả được tính là chưa xử lý được.
+            // "Chấm dứt hợp đồng" là kết quả xử lý hợp đồng của Ban Quản lý, thống kê độc lập.
+            const xuLyGroups = [
+                { label: 'Tự ý khai thác cây rừng trồng', test: h => /khai thac|cua ha/.test(h) },
+                { label: 'Phá hoại cây rừng trồng', test: h => /pha hoai/.test(h) },
+                { label: 'Vận chuyển lâm sản vi phạm', test: h => /van chuyen/.test(h) },
+                { label: 'Xây dựng công trình trái phép', test: h => /xay dung|cong trinh|coi noi/.test(h) },
+                { label: 'Đào, múc hồ trái phép', test: h => /dao muc ho|muc ho|dao ho/.test(h) },
+                { label: 'Khoan giếng trái phép', test: h => /khoan gieng|gieng/.test(h) },
+                { label: 'Chuyển nhượng trái phép', test: h => /sang nhuong|chuyen nhuong/.test(h) }
+            ];
+            const xuLyCounts = xuLyGroups.map(g => ({ label: g.label, total: 0, agencyDone: 0, pending: 0, ended: 0 }));
+            cases.forEach(c => {
+                const h = String(c.hanhVi || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+                const row = xuLyCounts.find(g => g.test(h));
+                if (!row) return;
+                row.total++;
+                const result = normalizeKetQuaPL(c.ketQuaXuLyPL || '');
+                if (result && !/chua co ket qua/i.test(result)) row.agencyDone++;
+                else row.pending++;
+                if (Number(c.nhomId) === 5) row.ended++;
+            });
+            const xuLyTotal = xuLyCounts.reduce((a, r) => ({ total: a.total + r.total, agencyDone: a.agencyDone + r.agencyDone, pending: a.pending + r.pending, ended: a.ended + r.ended }), { total: 0, agencyDone: 0, pending: 0, ended: 0 });
+            const xuLyTable = document.getElementById('statsXuLyHanhViTable');
+            if (xuLyTable) {
+                xuLyTable.querySelector('thead').innerHTML = `<tr class="bg-slate-50 text-slate-700">
+                    <th class="py-2 px-3 text-left">Hành vi vi phạm</th>
+                    <th class="py-2 px-3 text-right">Số vụ</th>
+                    <th class="py-2 px-3 text-right">Cơ quan chức năng đã xử lý</th>
+                    <th class="py-2 px-3 text-right">Chưa xử lý được</th>
+                    <th class="py-2 px-3 text-right">Ban Quản lý đã chấm dứt hợp đồng</th>
+                </tr>`;
+                xuLyTable.querySelector('tbody').innerHTML = xuLyCounts.map(r => `<tr class="border-t border-slate-200 hover:bg-slate-50">
+                    <td class="py-2 px-3">${escapeHtml(r.label)}</td>
+                    <td class="py-2 px-3 text-right">${r.total || 0}</td>
+                    <td class="py-2 px-3 text-right">${r.agencyDone || 0}</td>
+                    <td class="py-2 px-3 text-right">${r.pending || 0}</td>
+                    <td class="py-2 px-3 text-right">${r.ended || 0}</td>
+                </tr>`).join('') + `<tr class="border-t-2 border-slate-300 bg-slate-50 font-bold">
+                    <td class="py-2 px-3">Cộng</td>
+                    <td class="py-2 px-3 text-right">${xuLyTotal.total}</td>
+                    <td class="py-2 px-3 text-right">${xuLyTotal.agencyDone}</td>
+                    <td class="py-2 px-3 text-right">${xuLyTotal.pending}</td>
+                    <td class="py-2 px-3 text-right">${xuLyTotal.ended}</td>
+                </tr>`;
+            }
 
             // Hành vi table (theo quy tắc tính)
             const hvMap = {};
