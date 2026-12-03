@@ -925,6 +925,7 @@ html.dark .dyr select{background:#1e293b;color:#e2e8f0;border-color:#334155}
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs" id="statsXuLyHanhViTable"><thead></thead><tbody></tbody></table>
                 </div>
+                <div id="statsXuLyHanhViNarrative" class="px-4 py-3 border-t border-slate-200 text-xs leading-6 text-slate-700"></div>
             </div>
 
             <!-- Tables -->
@@ -4266,6 +4267,35 @@ function getFilteredCases() {
                     <td class="py-2 px-3 text-right">${xuLyTotal.pending}</td>
                     <td class="py-2 px-3 text-right">${xuLyTotal.ended}</td>
                 </tr>`;
+            }
+
+            // Đoạn thuyết minh dưới bảng: dùng đúng số liệu của tập hồ sơ đang lọc.
+            const narrativeEl = document.getElementById('statsXuLyHanhViNarrative');
+            if (narrativeEl) {
+                const byLabel = label => xuLyCounts.find(r => r.label === label) || { total: 0, agencyDone: 0, pending: 0, ended: 0 };
+                const khaiThacRow = byLabel('Tự ý khai thác cây rừng trồng');
+                const phaHoaiRow = byLabel('Phá hoại cây rừng trồng');
+                const vanChuyenRow = byLabel('Vận chuyển lâm sản vi phạm');
+                const xayDungRow = byLabel('Xây dựng công trình trái phép');
+                const daoHoRow = byLabel('Đào, múc hồ trái phép');
+                const khoanGiengRow = byLabel('Khoan giếng trái phép');
+                const chuyenNhuongRow = byLabel('Chuyển nhượng trái phép');
+                const pctDone = xuLyTotal.total ? (xuLyTotal.agencyDone / xuLyTotal.total * 100) : 0;
+                let fineCount = 0, dismantleCount = 0, noResultBuildCount = 0;
+                cases.forEach(c => {
+                    const h = String(c.hanhVi || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    if (!/xay dung|cong trinh|coi noi/.test(h)) return;
+                    const raw = String(c.ketQuaXuLyPL || '');
+                    if (/xu phat|quyet dinh xu phat|phat tien/i.test(raw)) fineCount++;
+                    if (/thao do|yeu cau.*thao do|lap ho so.*thao do/i.test(raw)) dismantleCount++;
+                    if (!normalizeKetQuaPL(raw)) noResultBuildCount++;
+                });
+                const constructionArea = fmtNum(totalM2XayDungOnly, 1);
+                narrativeEl.innerHTML = `
+                    <p class="mb-2">Từ năm 2019 đến nay (theo kỳ thống kê và bộ lọc đang chọn), trên lâm phận Ban Quản lý ghi nhận <b>${fmtNum(xuLyTotal.total, 0)} vụ vi phạm</b>, gồm: <b>${fmtNum(khaiThacRow.total, 0)} vụ</b> tự ý khai thác cây rừng trồng; <b>${fmtNum(phaHoaiRow.total, 0)} vụ</b> phá hoại cây rừng trồng; <b>${fmtNum(vanChuyenRow.total, 0)} vụ</b> vận chuyển lâm sản vi phạm; <b>${fmtNum(xayDungRow.total, 0)} vụ</b> xây dựng công trình trái phép; <b>${fmtNum(daoHoRow.total, 0)} vụ</b> đào, múc hồ trái phép; <b>${fmtNum(khoanGiengRow.total, 0)} vụ</b> khoan giếng trái phép và <b>${fmtNum(chuyenNhuongRow.total, 0)} vụ</b> chuyển nhượng trái phép. Trong đó, cơ quan chức năng đã xử lý ${fmtNum(xuLyTotal.agencyDone, 0)} vụ, còn ${fmtNum(xuLyTotal.pending, 0)} vụ chưa xử lý được; Ban Quản lý đã chấm dứt hợp đồng giao khoán đối với ${fmtNum(xuLyTotal.ended, 0)} trường hợp vi phạm. Tỷ lệ vụ việc có ghi nhận kết quả xử lý của cơ quan chức năng đạt khoảng <b>${fmtNum(pctDone, 1)}%</b>.</p>
+                    <p class="mb-2">Riêng hành vi xây dựng công trình trái phép, ghi nhận <b>${fmtNum(xayDungRow.total, 0)} vụ</b>, với tổng diện tích xây dựng khoảng <b>${constructionArea} m²</b>; trong đó có <b>${fmtNum(fineCount, 0)} vụ</b> có kết quả xử phạt, <b>${fmtNum(dismantleCount, 0)} vụ</b> có nội dung yêu cầu tháo dỡ và <b>${fmtNum(noResultBuildCount, 0)} vụ</b> chưa ghi nhận kết quả xử lý trong trường dữ liệu hiện có.</p>
+                    <p>Nhìn chung, tình hình vi phạm trên diện tích giao khoán còn diễn biến phức tạp, tập trung chủ yếu ở các hành vi tự ý khai thác, phá hoại cây rừng trồng và xây dựng công trình trái phép. Việc xử lý các vụ việc còn gặp khó khăn do hồ sơ xác định nguồn vốn đầu tư, tỷ lệ đóng góp và quyền sở hữu đối với rừng trồng chưa đầy đủ, rõ ràng; gây khó khăn trong xác định đối tượng bị xâm hại và căn cứ xử lý. Đối với vi phạm nghĩa vụ hợp đồng giao khoán, Ban Quản lý phải thực hiện thủ tục chấm dứt hợp đồng, thu hồi diện tích; trường hợp hộ nhận khoán không chấp hành thì phải khởi kiện tại Tòa án theo quy định pháp luật.</p>
+                `;
             }
 
             // Hành vi table (theo quy tắc tính)
