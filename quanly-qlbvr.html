@@ -4274,16 +4274,27 @@ function getFilteredCases() {
                 { label: 'Xây dựng công trình trái phép', test: h => /xay dung|cong trinh|coi noi/.test(h) },
                 { label: 'Đào, múc hồ trái phép', test: h => /dao muc ho|muc ho|dao ho/.test(h) },
                 { label: 'Khoan giếng trái phép', test: h => /khoan gieng|gieng/.test(h) },
-                { label: 'Chuyển nhượng trái phép', test: h => /sang nhuong|chuyen nhuong/.test(h) }
+                { label: 'Chuyển nhượng trái phép', test: h => /sang nhuong|chuyen nhuong/.test(h) },
+                { label: 'Hành vi vi phạm khác/chưa phân loại', test: h => true, fallback: true }
             ];
-            const xuLyCounts = xuLyGroups.map(g => ({ label: g.label, test: g.test, total: 0, agencyDone: 0, pending: 0, ended: 0 }));
+            // Chỉ tính đã xử lý khi có quyết định/xác định xử phạt, hoặc đã lập biên bản và hộ vi phạm chấp hành.
+            // Các trường hợp chỉ xác minh, phối hợp hiện trường, lập biên bản nhưng chưa chấp hành,
+            // chưa có kết quả hoặc nội dung kết quả không thể hiện việc chấp hành đều tính là chưa xử lý được.
+            function isAgencyProcessed(rawResult) {
+                const raw = String(rawResult || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\\s+/g, ' ').trim();
+                if (!raw) return false;
+                if (/xu phat|quyet dinh xu phat|phat tien|xu phat vphc/.test(raw)) return true;
+                const hasMinutes = /lap bien ban|bien ban vi pham hanh chinh/.test(raw);
+                const householdComplied = /chap hanh|khac phuc|thao do|tu giac thuc hien|da thuc hien/.test(raw);
+                return hasMinutes && householdComplied;
+            }
+            const xuLyCounts = xuLyGroups.map(g => ({ label: g.label, test: g.test, fallback: !!g.fallback, total: 0, agencyDone: 0, pending: 0, ended: 0 }));
             cases.forEach(c => {
                 const h = String(c.hanhVi || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                const row = xuLyCounts.find(g => g.test(h));
+                const row = xuLyCounts.find(g => !g.fallback && g.test(h)) || xuLyCounts.find(g => g.fallback);
                 if (!row) return;
                 row.total++;
-                const result = normalizeKetQuaPL(c.ketQuaXuLyPL || '');
-                if (result && !/chưa có kết quả/i.test(result)) row.agencyDone++;
+                if (isAgencyProcessed(c.ketQuaXuLyPL || '')) row.agencyDone++;
                 else row.pending++;
                 if (Number(c.nhomId) === 5) row.ended++;
             });
@@ -4297,7 +4308,7 @@ function getFilteredCases() {
                     <th class="py-2 px-3 text-right">Chưa xử lý được</th>
                     <th class="py-2 px-3 text-right">Ban Quản lý đã chấm dứt hợp đồng</th>
                 </tr>`;
-                xuLyTable.querySelector('tbody').innerHTML = xuLyCounts.map(r => `<tr class="border-t border-slate-200 hover:bg-slate-50">
+                xuLyTable.querySelector('tbody').innerHTML = xuLyCounts.filter(r => r.total > 0).map(r => `<tr class="border-t border-slate-200 hover:bg-slate-50">
                     <td class="py-2 px-3">${escapeHtml(r.label)}</td>
                     <td class="py-2 px-3 text-right">${r.total || 0}</td>
                     <td class="py-2 px-3 text-right">${r.agencyDone || 0}</td>
