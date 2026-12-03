@@ -4234,7 +4234,7 @@ function getFilteredCases() {
             ];
             const xuLyCounts = xuLyGroups.map(g => ({ label: g.label, total: 0, agencyDone: 0, pending: 0, ended: 0 }));
             cases.forEach(c => {
-                const h = String(c.hanhVi || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+                const h = String(c.hanhVi || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                 const row = xuLyCounts.find(g => g.test(h));
                 if (!row) return;
                 row.total++;
