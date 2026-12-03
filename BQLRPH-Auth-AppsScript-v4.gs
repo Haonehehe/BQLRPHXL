@@ -837,10 +837,14 @@ function pushUserNotice_(email, type, title, body) {
   var emailSent = false;
   try {
     if (typeof MailApp !== 'undefined') {
-      MailApp.sendEmail({
+      var noticeText = String(body||'');
+      sendBrandedEmail_({
         to: email,
         subject: '[BQLRPH Xuân Lộc] ' + String(title||'Thông báo tài khoản'),
-        body: String(body||'') + '\n\nĐây là thư thông báo tự động từ hệ thống quản lý lâm nghiệp trực tuyến Ban Quản lý rừng phòng hộ Xuân Lộc. Vui lòng không trả lời thư này.'
+        heading: String(title||'Thông báo tài khoản'),
+        preheader: String(title||'Thông báo tài khoản'),
+        body: noticeText + '\\n\\nĐây là thư thông báo tự động từ hệ thống quản lý lâm nghiệp trực tuyến Ban Quản lý rừng phòng hộ Xuân Lộc. Vui lòng không trả lời thư này.',
+        contentHtml: '<p style="margin:0;white-space:pre-wrap;">' + emailEscape_(noticeText) + '</p>'
       });
       emailSent = true;
     }
