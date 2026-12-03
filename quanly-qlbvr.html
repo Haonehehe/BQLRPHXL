@@ -4276,7 +4276,7 @@ function getFilteredCases() {
                 { label: 'Khoan giếng trái phép', test: h => /khoan gieng|gieng/.test(h) },
                 { label: 'Chuyển nhượng trái phép', test: h => /sang nhuong|chuyen nhuong/.test(h) }
             ];
-            const xuLyCounts = xuLyGroups.map(g => ({ label: g.label, total: 0, agencyDone: 0, pending: 0, ended: 0 }));
+            const xuLyCounts = xuLyGroups.map(g => ({ label: g.label, test: g.test, total: 0, agencyDone: 0, pending: 0, ended: 0 }));
             cases.forEach(c => {
                 const h = String(c.hanhVi || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                 const row = xuLyCounts.find(g => g.test(h));
