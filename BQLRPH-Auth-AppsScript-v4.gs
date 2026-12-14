@@ -55,6 +55,7 @@ function doPost(e) {
     if (action === 'register') return jsonOut(startRegistration_(data));
     if (action === 'verifyregister') return jsonOut(verifyRegistration_(data));
     if (action === 'sendemailotp') return jsonOut(sendEmailOtp_(data));
+    if (action === 'sendverificationreminders') return jsonOut(sendVerificationReminders_(data));
     if (action === 'verifyemailotp') return jsonOut(verifyEmailOtp_(data));
     if (action === 'login') return jsonOut(login_(data));
     if (action === 'list') return jsonOut(list_(data));
@@ -514,21 +515,48 @@ function ensureEmailOtpSheet_(){
     lock.releaseLock();
   }
 }
+function sendVerificationOtpForUser_(u){
+  if(!u||u.status!=='approved')throw new Error('Tài khoản chưa được Admin duyệt.');
+  if(u.role==='admin'||u.emailVerified)return {ok:true,verified:true};
+  var sh=ensureEmailOtpSheet_(),last=sh.getLastRow(),row=0,now=Date.now(),vals=last>1?sh.getRange(2,1,last-1,6).getValues():[];
+  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===u.email){row=i+2;break;}
+  if(row){var old=sh.getRange(row,1,1,6).getValues()[0],sent=new Date(old[5]).getTime();if(isFinite(sent)&&now-sent<60000)throw new Error('Mã xác minh vừa được gửi; vui lòng chờ ít nhất 60 giây.');}
+  var otp=('000000'+Math.floor(Math.random()*1000000)).slice(-6),created=new Date(now);
+  var rec=[u.email,hashLegacy_(otp),created.toISOString(),new Date(now+5*60000).toISOString(),0,created.toISOString()];
+  if(row)sh.getRange(row,1,1,6).setValues([rec]);else sh.appendRow(rec);
+  try{
+    sendBrandedEmail_({
+      to:u.email,subject:'[BQLRPH Xuân Lộc] Nhắc xác thực email tài khoản',
+      heading:'Hoàn tất xác thực địa chỉ email',preheader:'Mã xác thực email có hiệu lực trong 5 phút',
+      body:'Xin chào '+u.name+',\n\nBan Quản trị nhắc bạn hoàn tất xác thực địa chỉ email để sử dụng đầy đủ các module chuyên môn. Mã xác thực của bạn là: '+otp+'\nMã có hiệu lực trong 5 phút và chỉ sử dụng một lần. Đăng nhập hệ thống và nhập mã tại bước xác thực email.\n\nNếu bạn đã xác thực email, vui lòng bỏ qua thư này.',
+      contentHtml:'<p style="margin:0 0 16px;">Xin chào '+emailEscape_(u.name)+',</p><p style="margin:0 0 12px;">Ban Quản trị nhắc bạn hoàn tất xác thực địa chỉ email. Mã xác thực của bạn:</p><div style="margin:18px 0;padding:18px;text-align:center;background:#f0f6f1;border:1px dashed #8aa995;border-radius:8px;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:8px;color:#1f5138;">'+otp+'</div><p style="margin:0 0 10px;">Mã có hiệu lực trong <strong>5 phút</strong> và chỉ sử dụng một lần.</p><p style="margin:0;">Đăng nhập hệ thống và nhập mã tại bước xác thực email. Nếu bạn đã xác thực email, vui lòng bỏ qua thư này.</p>'
+    });
+  }catch(e){if(row)sh.deleteRow(row);else sh.deleteRow(sh.getLastRow());throw new Error('Không gửi được thư. Kiểm tra quyền gửi thư của Apps Script.');}
+  return {ok:true,message:'Đã gửi thư nhắc xác thực.'};
+}
 function sendEmailOtp_(data){
   var token=String(data.token||data.sessionToken||''),sess=getSession_(token);
   if(!sess)throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
   var u=findUser_(sess.email);
   if(!u||u.status!=='approved')throw new Error('Tài khoản chưa được Admin duyệt.');
-  if(u.role==='admin'||u.emailVerified)return {ok:true,verified:true};
-  var sh=ensureEmailOtpSheet_(),last=sh.getLastRow(),row=0,now=Date.now(),vals=last>1?sh.getRange(2,1,last-1,6).getValues():[];
-  for(var i=0;i<vals.length;i++)if(String(vals[i][0]||'').toLowerCase()===u.email){row=i+2;break;}
-  if(row){var old=sh.getRange(row,1,1,6).getValues()[0],sent=new Date(old[5]).getTime();if(isFinite(sent)&&now-sent<60000)throw new Error('Mã xác minh đã được gửi. Vui lòng kiểm tra hộp thư hoặc chờ 60 giây để gửi lại.');}
-  var otp=('000000'+Math.floor(Math.random()*1000000)).slice(-6),created=new Date(now);
-  var rec=[u.email,hashLegacy_(otp),created.toISOString(),new Date(now+5*60000).toISOString(),0,created.toISOString()];
-  if(row)sh.getRange(row,1,1,6).setValues([rec]);else sh.appendRow(rec);
-  try{sendBrandedEmail_({to:u.email,subject:'[BQLRPH Xuân Lộc] Mã xác minh email tài khoản',heading:'Xác minh địa chỉ email',preheader:'Mã xác minh email có hiệu lực trong 5 phút',body:'Xin chào '+u.name+',\n\nMã xác minh email của bạn là: '+otp+'\nMã có hiệu lực trong 5 phút, chỉ sử dụng một lần. Sau khi xác minh, bạn mới được sử dụng các module chuyên môn.\n\nNếu bạn không thực hiện thao tác này, vui lòng liên hệ Admin.',contentHtml:'<p style="margin:0 0 16px;">Xin chào '+emailEscape_(u.name)+',</p><p style="margin:0 0 12px;">Mã xác minh email của bạn:</p><div style="margin:18px 0;padding:18px;text-align:center;background:#f0f6f1;border:1px dashed #8aa995;border-radius:8px;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:8px;color:#1f5138;">'+otp+'</div><p style="margin:0 0 10px;">Mã có hiệu lực trong <strong>5 phút</strong> và chỉ sử dụng một lần.</p><p style="margin:0;">Sau khi xác minh, bạn mới được sử dụng các module chuyên môn. Nếu bạn không thực hiện thao tác này, vui lòng liên hệ Admin.</p>'});}
-  catch(e){if(row)sh.deleteRow(row);else sh.deleteRow(sh.getLastRow());throw new Error('Không gửi được OTP. Vui lòng thử lại sau hoặc liên hệ Admin.');}
-  return {ok:true,message:'Đã gửi OTP đến email đã đăng ký.'};
+  return sendVerificationOtpForUser_(u);
+}
+function sendVerificationReminders_(data){
+  var admin=requireAdmin_(data),emails=Array.isArray(data.emails)?data.emails:[data.email],unique=[];
+  emails.forEach(function(v){var e=String(v||'').trim().toLowerCase();if(e&&unique.indexOf(e)<0)unique.push(e);});
+  if(!unique.length)throw new Error('Chọn ít nhất một tài khoản.');
+  if(unique.length>50)throw new Error('Mỗi lần chỉ gửi tối đa 50 tài khoản.');
+  var result={ok:true,requested:unique.length,sent:[],skipped:[],failed:[]};
+  unique.forEach(function(email){
+    var u=findUser_(email);
+    if(!u){result.skipped.push({email:email,reason:'Không tìm thấy tài khoản'});return;}
+    if(u.status!=='approved'||u.role==='admin'){result.skipped.push({email:email,reason:'Không thuộc nhóm tài khoản đã duyệt cần xác thực'});return;}
+    if(u.emailVerified){result.skipped.push({email:email,reason:'Email đã xác thực'});return;}
+    try{sendVerificationOtpForUser_(u);result.sent.push(email);}
+    catch(err){result.failed.push({email:email,reason:String(err.message||err)});}
+  });
+  try{logAdminAction_(admin,data,'Gửi nhắc xác thực email','Đã gửi '+result.sent.length+'/'+unique.length+' thư; bỏ qua '+result.skipped.length+', lỗi '+result.failed.length+'.');}catch(e){}
+  return result;
 }
 function verifyEmailOtp_(data){
   var token=String(data.token||data.sessionToken||''),sess=getSession_(token),otp=String(data.otp||'').trim();
