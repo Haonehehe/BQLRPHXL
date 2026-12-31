@@ -88,6 +88,7 @@ function doPost(e) {
     if (action === 'logout') return jsonOut(logout_(data));
     if (action === 'validatesession') return jsonOut(validateSession_(data));
     if (action === 'pcccr_get') return jsonOut(pcccrGet_(data));
+    if (action === 'pcccr_get_progress') return jsonOut(pcccrGetProgress_(data));
     if (action === 'pcccr_save_cap') return jsonOut(pcccrSaveCap_(data));
 
     return jsonOut({ ok: false, error: 'Unknown action: ' + action });
@@ -1214,7 +1215,7 @@ function getSheets_(data) {
     sheets = {};
   }
   // Nguồn PCCCR thống nhất trong tệp BQLRPH-Auth.
-  sheets.pcccr = {sid:'1XtE06-U5kUfsiOro4vxuik3uM7NslWDYg8wMPud-pRI',gid:'581631532',label:'BQLRPH-Auth — Tiến độ PCCCR'};
+  sheets.pcccr = {sid:'1XtE06-U5kUfsiOro4vxuik3uM7NslWDYg8wMPud-pRI',gid:'1792946874',label:'BQLRPH-Auth — PCCCR_TienDo'};
   return { ok: true, sheets: sheets };
 }
 
@@ -1545,3 +1546,86 @@ function pcccrSaveCap_(data) {
   if (found) sh.getRange(found,1,1,8).setValues([values]); else sh.appendRow(values);
   return {ok:true,message:'Đã cập nhật biển báo cấp cháy.'};
 }
+
+/**
+ * Đọc tiến độ PCCCR từ PCCCR_Data (cấu trúc chuẩn hóa).
+ * Tương thích ngược với PCCCR_TienDo dạng bảng ngang; không ghi/sửa dữ liệu nguồn.
+ */
+function pcccrGetProgress_(data) {
+  pcccrUser_(data);
+  var sid = '1XtE06-U5kUfsiOro4vxuik3uM7NslWDYg8wMPud-pRI';
+  var ss = SpreadsheetApp.openById(sid);
+  var normalized = ss.getSheetByName('PCCCR_Data');
+  var items = [];
+  if (normalized && normalized.getLastRow() >= 2) {
+    var values = normalized.getDataRange().getValues();
+    var headers = values[0].map(function(v) {
+      return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'');
+    });
+    function col_(names) {
+      for (var i=0;i<names.length;i++) { var at=headers.indexOf(names[i]); if(at>=0)return at; }
+      return -1;
+    }
+    var ix = {
+      province:col_(['tinh']), station:col_(['phantruong']), group:col_(['nhomcongviec']),
+      detail:col_(['hangmucchitiet','hangmuc']), unit:col_(['dvt','donvitinh']),
+      plan:col_(['kehoach']), done:col_(['thuchien'])
+    };
+    if (ix.station<0 || ix.group<0 || ix.plan<0 || ix.done<0) {
+      throw new Error('Sheet PCCCR_Data thiếu cột bắt buộc: Phân trường, Nhóm công việc, Kế hoạch, Thực hiện.');
+    }
+    for (var r=1;r<values.length;r++) {
+      var row=values[r], station=String(row[ix.station]||'').trim(), group=String(row[ix.group]||'').trim();
+      if(!station || !group) continue;
+      var plan=Number(row[ix.plan]||0), done=Number(row[ix.done]||0);
+      if(!isFinite(plan))plan=0;if(!isFinite(done))done=0;
+      items.push({
+        tinh:ix.province>=0?String(row[ix.province]||''):'',
+        phanTruong:station,nhomCongViec:group,
+        hangMuc:ix.detail>=0?String(row[ix.detail]||group):group,
+        dvt:ix.unit>=0?String(row[ix.unit]||''):'',
+        keHoach:plan,thucHien:done,conLai:Math.max(plan-done,0),
+        tyLe:plan?Math.round(done/plan*1000)/10:0
+      });
+    }
+    return {ok:true,source:'PCCCR_Data',sourceLabel:'PCCCR_Data',items:items};
+  }
+
+  // Fallback: bảng PCCCR_TienDo cũ, chỉ lấy dòng chi tiết để không cộng trùng các dòng tổng hợp.
+  var sh = ss.getSheetByName('PCCCR_TienDo');
+  if (!sh) throw new Error('Không tìm thấy sheet PCCCR_Data hoặc PCCCR_TienDo trong tệp nguồn.');
+  var last = Math.min(sh.getLastRow(),36);
+  if (last < 4) return {ok:true,source:'PCCCR_TienDo',sourceLabel:'PCCCR_TienDo',items:[]};
+  var range=sh.getRange(4,1,last-3,24), values=range.getValues(), formulas=range.getFormulas();
+  var stations=['Gia Huynh','Núi Le','Trản Táo','Lán Cát','Gia Phu','Đầm Voi'];
+  function groupForRow_(sheetRow) {
+    if(sheetRow===4)return 'Ký cam kết PCCCR';
+    if((sheetRow>=7&&sheetRow<=15)||(sheetRow>=27&&sheetRow<=32))return 'Làm đường băng';
+    if((sheetRow>=17&&sheetRow<=22)||(sheetRow>=34&&sheetRow<=36))return 'Hạ cấp thực bì';
+    if(sheetRow===24||sheetRow===25)return 'Xử lý khu vực có nguy cơ cháy lan';
+    return '';
+  }
+  for(var i=0;i<values.length;i++) {
+    var sheetRow=i+4, group=groupForRow_(sheetRow), row=values[i], formulaRow=formulas[i];
+    if(!group || !String(row[1]||'').trim())continue;
+    var hasSubtotalFormula=false;
+    for(var j=0;j<6;j++) {
+      var base=6+j*3;
+      if(formulaRow[base] || formulaRow[base+1]) { hasSubtotalFormula=true; break; }
+    }
+    if(hasSubtotalFormula)continue;
+    var province=sheetRow<=25?'Đồng Nai':'Lâm Đồng';
+    for(var k=0;k<6;k++) {
+      var c=6+k*3, plan=Number(row[c]||0), done=Number(row[c+1]||0);
+      if(!isFinite(plan))plan=0;if(!isFinite(done))done=0;
+      items.push({
+        tinh:province,phanTruong:stations[k],nhomCongViec:group,
+        hangMuc:String(row[1]||''),dvt:String(row[2]||'Ha'),
+        keHoach:plan,thucHien:done,conLai:Math.max(plan-done,0),
+        tyLe:plan?Math.round(done/plan*1000)/10:0
+      });
+    }
+  }
+  return {ok:true,source:'PCCCR_TienDo',sourceLabel:'PCCCR_TienDo (tương thích bảng cũ)',items:items};
+}
+
